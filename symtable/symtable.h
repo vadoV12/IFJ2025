@@ -28,20 +28,6 @@ typedef struct htab_pair {
     htab_value_t  value;        // asociovaná hodnota
 } htab_pair_t;                  // typedef podle zadání
 
-// Tabulka:
-struct htab_item 
-{
-    htab_pair_t pair;        
-    bool occupied;
-    bool deleted;
-};
-
-struct htab
-{
-    size_t size;       
-    size_t arr_size;    
-    struct htab_item arr[]; 
-};
 
 // Rozptylovací (hash) funkce (stejná pro všechny tabulky v programu)
 // Pokud si v programu definujete stejnou funkci, použije se ta vaše.

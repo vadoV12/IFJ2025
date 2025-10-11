@@ -3,6 +3,20 @@
 
 #include "symtable.h"
 
+struct htab_item 
+{
+    htab_pair_t pair;        
+    bool occupied;
+    bool deleted;
+};
+
+struct htab
+{
+    size_t size;       
+    size_t arr_size;    
+    struct htab_item arr[]; 
+};
+
 htab_t *htab_init(size_t n)
 {
     htab_t *tabulka=NULL;
