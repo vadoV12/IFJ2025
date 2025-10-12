@@ -201,7 +201,7 @@ typedef struct {
 
 int lexbuf_init(lexeme_buffer *buf, size_t cap) {
     if (buf == NULL) {
-        return NO_ERROR;
+        return 0;
     }
 
     if (cap == 0) {
@@ -211,7 +211,7 @@ int lexbuf_init(lexeme_buffer *buf, size_t cap) {
     buf->data = (char*)malloc(cap);
     if (buf->data == NULL) {
         buf->length = buf->capacity = 0;
-        return NO_ERROR;
+        return 0;
     }
     buf->length = 0;
     buf->capacity = cap;
@@ -239,7 +239,7 @@ void lexbuf_clear(lexeme_buffer *buf) {
 
 int lexbuf_push(lexeme_buffer *buf, char c) {
     if (buf == NULL) {
-        return NO_ERROR;
+        return 0;
     }
 
     if (buf->length >= buf->capacity) {
@@ -247,7 +247,7 @@ int lexbuf_push(lexeme_buffer *buf, char c) {
         char *lexeme_copy = (char*)realloc(buf->data, newcap);
 
         if (lexeme_copy == NULL) {
-        return NO_ERROR;
+        return 0;
         }
 
         buf->data = lexeme_copy;
@@ -570,26 +570,29 @@ error_code handle_keywords (Token *out) {
 
     // Literál + keyword "null"
     if (strcmp(s, "null") == 0) {
-        free(out->content.ident); out->content.ident = NULL;
+        free(out->content.ident);
         out->content.ident = NULL;
         out->type = TOKEN_KW_NULL;
+        return NO_ERROR;
     }
 
     //boolean literály
-    if (strcmp(s, "true") == 0) {
-        free(out->content.ident); out->content.ident = NULL;
+    else if (strcmp(s, "true") == 0) {
+        free(out->content.ident);
         out->content.ident = NULL;
         out->type = TOKEN_KW_TRUE;
+        return NO_ERROR;
     }
 
-    if (strcmp(s, "false") == 0) {
-        free(out->content.ident); out->content.ident = NULL;
+    else if (strcmp(s, "false") == 0) {
+        free(out->content.ident); 
         out->content.ident = NULL;
-        out->type = TOKEN_KW_FALSE;             
+        out->type = TOKEN_KW_FALSE;  
+        return NO_ERROR;           
     }
 
     //ostatné keywords IFJ25
-    if (strcmp(s, "class")  == 0)  out->type = TOKEN_KW_CLASS;
+    else if (strcmp(s, "class")  == 0)  out->type = TOKEN_KW_CLASS;
     else if (strcmp(s, "if")     == 0)  out->type = TOKEN_KW_IF;
     else if (strcmp(s, "else")   == 0)  out->type = TOKEN_KW_ELSE;
     else if (strcmp(s, "while")  == 0)  out->type = TOKEN_KW_WHILE;
@@ -690,7 +693,10 @@ error_code scanner_next(Token *out) {
             // ident/GID
             if (isalpha((unsigned char)curr_ch) || curr_ch == '_') {
                 lexbuf_clear(&buf);
-                lexbuf_push(&buf, (char)curr_ch);
+                if (!lexbuf_push(&buf, (char)curr_ch)) { 
+                    lexbuf_free(&buf); 
+                    return INTERNAL_ERROR; 
+                }
                 state = STATE_ID;
                 continue;
             }
@@ -698,12 +704,18 @@ error_code scanner_next(Token *out) {
             // čísla: INT/HEX (a prípadný prechod do FLOAT)
             if (isdigit((unsigned char)curr_ch)) {
                 lexbuf_clear(&buf);
-                lexbuf_push(&buf, (char)curr_ch);
+                if (!lexbuf_push(&buf, (char)curr_ch)) { 
+                    lexbuf_free(&buf); 
+                    return INTERNAL_ERROR; 
+                }
 
                 if (curr_ch == '0') {
                     int next_ch = fgetc(g_in);
                     if (next_ch == 'x' || next_ch == 'X') {
-                        lexbuf_push(&buf, (char)next_ch); // "0x"
+                        if (!lexbuf_push(&buf, (char)next_ch)) { // "0x"
+                            lexbuf_free(&buf); 
+                            return INTERNAL_ERROR; 
+                        }
                         hex_digits = 0;
                         state = STATE_HEX;
                         continue;
@@ -723,8 +735,14 @@ error_code scanner_next(Token *out) {
                 if (isdigit((unsigned char)next_ch)) {
                     // začiatok desatinného literálu s bodkou (už máme '.' a prvú číslicu)
                     lexbuf_clear(&buf);
-                    lexbuf_push(&buf, '.');
-                    lexbuf_push(&buf, (char)next_ch);
+                    if (!lexbuf_push(&buf, '.')) { 
+                        lexbuf_free(&buf); 
+                        return INTERNAL_ERROR; 
+                    }
+                    if (!lexbuf_push(&buf, (char)next_ch)) { 
+                        lexbuf_free(&buf); 
+                        return INTERNAL_ERROR; 
+                    }
                     state = STATE_FLOAT;
                     continue;
                 } else {
@@ -860,7 +878,10 @@ error_code scanner_next(Token *out) {
 
         case STATE_ID: {
             if (isalnum((unsigned char)curr_ch) || curr_ch == '_') {
-                lexbuf_push(&buf, (char)curr_ch);
+                if (!lexbuf_push(&buf, (char)curr_ch)) { 
+                        lexbuf_free(&buf); 
+                        return INTERNAL_ERROR; 
+                }
                 continue;
             }
             if (curr_ch != EOF) {
@@ -881,11 +902,17 @@ error_code scanner_next(Token *out) {
 
         case STATE_INT: {
             if (isdigit((unsigned char)curr_ch)) {
-                lexbuf_push(&buf, (char)curr_ch);
+                if (!lexbuf_push(&buf, (char)curr_ch)) { 
+                    lexbuf_free(&buf); 
+                    return INTERNAL_ERROR; 
+                }
                 continue;
             }
             if (curr_ch == '.' || curr_ch == 'e' || curr_ch == 'E') {
-                lexbuf_push(&buf, (char)curr_ch);
+                if (!lexbuf_push(&buf, (char)curr_ch)) { 
+                    lexbuf_free(&buf); 
+                    return INTERNAL_ERROR; 
+                }
                 state = STATE_FLOAT;
                 continue;
             }
@@ -904,7 +931,10 @@ error_code scanner_next(Token *out) {
 
         case STATE_HEX: {
             if (isxdigit((unsigned char)curr_ch)) {
-                lexbuf_push(&buf, (char)curr_ch);
+                if (!lexbuf_push(&buf, (char)curr_ch)) { 
+                    lexbuf_free(&buf); 
+                    return INTERNAL_ERROR; 
+                }
                 hex_digits++;
                 continue;
             }
