@@ -1,0 +1,153 @@
+// - - - --------------- ast.h -------------- - - -
+// Author: Ondrej Rohár (xroharo00)
+
+
+#pragma once
+#include <stdbool.h>
+#include <stddef.h>
+
+typedef enum {
+	AST_PROGRAM,
+	AST_FUNC,
+	AST_BLOCK,
+
+	AST_ST_VAR,
+	AST_ST_RETURN,
+	AST_ST_IF,
+	AST_ST_WHILE,
+	AST_ST_ASSIGN,
+	AST_ST_EX,
+
+	AST_EX_BOOL,
+	AST_EX_NUM,
+	AST_EX_FLOAT,
+	AST_EX_STRING,
+	AST_EX_ID,
+	AST_EX_GID,
+	AST_EX_BINOP,
+	AST_EX_NULL,
+	AST_EX_FUNC_CALL
+} AstType;
+
+typedef struct Ast Ast;
+typedef struct AstList AstList;
+
+struct AstList {
+	Ast *node;
+	Ast *next;
+};
+
+struct Ast {
+	AstType type;
+	union {
+		struct {
+			AstList *functions;
+		} program;
+
+		struct {
+			char *name;
+			bool isStatic;
+			AstList *params;
+			Ast *body;
+		} func;
+
+		struct {
+			AstList *statements;
+		} block;
+
+		struct {
+			char *name;
+		} st_var;
+
+		struct {
+			char *name;
+			Ast *ex;
+		} assign;
+
+		struct {
+			Ast *ex;
+		} st_return;
+		
+		struct {
+			Ast *condition;
+			Ast *ifBlock;
+			Ast *elseBlock;
+		} st_if;
+
+		struct {
+			Ast *condition;
+			Ast *body;
+		} st_while;
+
+		struct {
+			Ast *ex;
+		} st_ex;
+
+		struct {
+			bool value;
+		} ex_bool;
+		
+		struct {
+			double value;
+		} ex_num;
+
+		struct {
+			char *value;
+		} ex_string;
+
+		struct {
+			char *name;
+		} ex_id;
+
+		struct {
+			char *name;
+		} ex_gid;
+
+		struct {
+			int op;
+			Ast *left;
+			Ast *right;
+		} ex_binop;
+
+		struct {
+
+		} ex_null;
+
+		struct {
+			char *name;
+			bool isGid;
+			AstList *args;
+		} ex_func_call;
+
+	} ast;
+} Ast;
+
+Ast *astNew (AstType type);
+
+Ast *astProgram (void);
+
+Ast *astFunc (char *name, bool isStatic);
+
+Ast *astBlock (void);
+
+Ast *astStVar (char *name);
+Ast *astStReturn (Ast *ex);
+Ast *astStIf (Ast *condition, Ast *ifBlock, Ast *elseBlock);
+Ast *astStWhile (Ast *condition, Ast *body);
+Ast *astStAssign (char *name, Ast *ex);
+Ast *astStEx (Ast *ex);
+
+Ast *astExBool (bool value);
+Ast *astExNum (double value);
+Ast *astExString (char *value);
+Ast *astExId (char *name);
+Ast *astExGid (char *name);
+Ast *astExBinop (int op, Ast *left, Ast *right);
+Ast *astExNull (void);
+Ast *astExFuncCall (char *name, bool isGid, AstList *args);
+
+
+AstList *astListAppend (AstList **head, Ast *node);
+
+void astFree (Ast *node);
+void astPrint (const Ast *node, int indent);
