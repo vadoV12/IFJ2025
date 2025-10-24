@@ -1,5 +1,5 @@
 // - - - --------------- ast.h -------------- - - -
-// Author: Ondrej Rohár (xroharo00)
+// Author: Ondrej RohÂ·r (xroharo00)
 
 
 #pragma once
@@ -7,120 +7,116 @@
 #include <stddef.h>
 
 typedef enum {
-	AST_PROGRAM,
-	AST_FUNC,
-	AST_BLOCK,
+    AST_PROGRAM,
+    AST_FUNC,
+    AST_BLOCK,
 
-	AST_ST_VAR,
-	AST_ST_RETURN,
-	AST_ST_IF,
-	AST_ST_WHILE,
-	AST_ST_ASSIGN,
-	AST_ST_EX,
+    AST_ST_VAR,
+    AST_ST_RETURN,
+    AST_ST_IF,
+    AST_ST_WHILE,
+    AST_ST_ASSIGN,
+    AST_ST_EX,
 
-	AST_EX_BOOL,
-	AST_EX_NUM,
-	AST_EX_FLOAT,
-	AST_EX_STRING,
-	AST_EX_ID,
-	AST_EX_GID,
-	AST_EX_BINOP,
-	AST_EX_NULL,
-	AST_EX_FUNC_CALL
+    AST_EX_BOOL,
+    AST_EX_NUM,
+    AST_EX_FLOAT,
+    AST_EX_STRING,
+    AST_EX_ID,
+    AST_EX_GID,
+    AST_EX_BINOP,
+    AST_EX_NULL,
+    AST_EX_FUNC_CALL
 } AstType;
 
 typedef struct Ast Ast;
 typedef struct AstList AstList;
 
 struct AstList {
-	Ast *node;
-	Ast *next;
+    Ast *node;
+    AstList *next;
 };
 
 struct Ast {
-	AstType type;
-	union {
-		struct {
-			AstList *functions;
-		} program;
+    AstType type;
+    union {
+        struct {
+            AstList *functions;
+        } program;
 
-		struct {
-			char *name;
-			bool isStatic;
-			AstList *params;
-			Ast *body;
-		} func;
+        struct {
+            char *name;
+            bool isStatic;
+            AstList *params;
+            Ast *body;
+        } func;
 
-		struct {
-			AstList *statements;
-		} block;
+        struct {
+            AstList *statements;
+        } block;
 
-		struct {
-			char *name;
-		} st_var;
+        struct {
+            char *name;
+        } st_var;
 
-		struct {
-			char *name;
-			Ast *ex;
-		} assign;
+        struct {
+            char *name;
+            Ast *ex;
+        } st_assign;
 
-		struct {
-			Ast *ex;
-		} st_return;
-		
-		struct {
-			Ast *condition;
-			Ast *ifBlock;
-			Ast *elseBlock;
-		} st_if;
+        struct {
+            Ast *ex;
+        } st_return;
+        
+        struct {
+            Ast *condition;
+            Ast *ifBlock;
+            Ast *elseBlock;
+        } st_if;
 
-		struct {
-			Ast *condition;
-			Ast *body;
-		} st_while;
+        struct {
+            Ast *condition;
+            Ast *body;
+        } st_while;
 
-		struct {
-			Ast *ex;
-		} st_ex;
+        struct {
+            Ast *ex;
+        } st_ex;
 
-		struct {
-			bool value;
-		} ex_bool;
-		
-		struct {
-			double value;
-		} ex_num;
+        struct {
+            bool value;
+        } ex_bool;
+        
+        struct {
+            double value;
+        } ex_num;
 
-		struct {
-			char *value;
-		} ex_string;
+        struct {
+            char *value;
+        } ex_string;
 
-		struct {
-			char *name;
-		} ex_id;
+        struct {
+            char *name;
+        } ex_id;
 
-		struct {
-			char *name;
-		} ex_gid;
+        struct {
+            char *name;
+        } ex_gid;
 
-		struct {
-			int op;
-			Ast *left;
-			Ast *right;
-		} ex_binop;
+        struct {
+            int op;
+            Ast *left;
+            Ast *right;
+        } ex_binop;
 
-		struct {
-
-		} ex_null;
-
-		struct {
-			char *name;
+        struct {
+            char *name;
 			bool isGid;
-			AstList *args;
-		} ex_func_call;
+            AstList *args;
+        } ex_func_call;
 
-	} ast;
-} Ast;
+    } ast;
+};
 
 Ast *astNew (AstType type);
 
@@ -146,8 +142,7 @@ Ast *astExBinop (int op, Ast *left, Ast *right);
 Ast *astExNull (void);
 Ast *astExFuncCall (char *name, bool isGid, AstList *args);
 
-
 AstList *astListAppend (AstList **head, Ast *node);
-
+void astFreeList (AstList *list);
 void astFree (Ast *node);
 void astPrint (const Ast *node, int indent);
