@@ -1,0 +1,8 @@
+# Textové súbory normalizovať na LF
+* text=auto
+
+# Špeciálne pre konkrétne typy súborov
+*.sh text eol=lf
+*.bat text eol=crlf
+*.txt text
+*.md text
