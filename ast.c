@@ -138,6 +138,12 @@ Ast *astExFuncCall (char *name, bool isGid, AstList *args) {
     return node;
 }
 
+Ast *AstExType (AstTypeIs type) {
+    Ast *node = astNew(AST_EX_TYPE);
+    node->ast.ex_type.type = type;
+    return node;
+}
+
 // ----------------
 
 AstList *astListAppend(AstList **head, Ast *node) {
@@ -234,6 +240,8 @@ void astFree (Ast *node) {
         case AST_EX_FUNC_CALL:
             free(node->ast.ex_func_call.name);
             astFreeList(node->ast.ex_func_call.args);
+            break;
+        case AST_EX_TYPE:
             break;
         
         default:
@@ -399,6 +407,19 @@ void astPrint (const Ast *node, int ind) {
                     addTab(ind + 1);
                     fputs("arg:\n", stderr);
                     astPrint(it->node, ind + 2);
+            }
+            break;
+        case AST_EX_TYPE:
+            switch (node->ast.ex_type.type) {
+                case TYPE_NUM:
+                    fprintf(stderr, " TYPE_NUM\n");
+                    break;
+                case TYPE_STRING:
+                    fprintf(stderr, " TYPE_STRING\n");
+                    break;
+                case TYPE_NULL:
+                    fprintf(stderr, " TYPE_NULL\n");
+                    break;
             }
             break;
     }

@@ -26,8 +26,19 @@ typedef enum {
     AST_EX_GID,
     AST_EX_BINOP,
     AST_EX_NULL,
-    AST_EX_FUNC_CALL
+    AST_EX_FUNC_CALL,
+    AST_EX_TYPE
 } AstType;
+
+typedef enum {
+    TYPE_NUM,
+    TYPE_STRING,
+    TYPE_NULL
+} AstTypeIs;
+
+typedef struct {
+    AstTypeIs type;
+} AstExType;
 
 typedef struct Ast Ast;
 typedef struct AstList AstList;
@@ -115,6 +126,8 @@ struct Ast {
             AstList *args;
         } ex_func_call;
 
+        AstExType ex_type;
+
     } ast;
 };
 
@@ -141,6 +154,7 @@ Ast *astExGid (char *name);
 Ast *astExBinop (int op, Ast *left, Ast *right);
 Ast *astExNull (void);
 Ast *astExFuncCall (char *name, bool isGid, AstList *args);
+Ast *AstExType (AstTypeIs type);
 
 AstList *astListAppend (AstList **head, Ast *node);
 void astFreeList (AstList *list);
