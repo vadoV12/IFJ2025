@@ -154,7 +154,7 @@ Ast *astExGid (char *name);
 Ast *astExBinop (int op, Ast *left, Ast *right);
 Ast *astExNull (void);
 Ast *astExFuncCall (char *name, bool isGid, AstList *args);
-Ast *AstExType (AstTypeIs type);
+Ast *ast_ex_type (AstTypeIs type);
 
 AstList *astListAppend (AstList **head, Ast *node);
 void astFreeList (AstList *list);

@@ -7,7 +7,7 @@ CC = gcc
 CFLAGS = -std=c11 -Wall -Wextra -pedantic -O2
 
 # všetky zdrojové súbory
-SRC = main.c scanner.c parser.c ast.c symtable.c codegen.c error.c
+SRC = main.c scanner.c parser.c ast.c symtable.c code_gen.c error.c
 OBJ = $(SRC:.c=.o)
 
 # výsledný program
@@ -29,7 +29,7 @@ scanner.o: scanner.c scanner.h error.h
 parser.o: parser.c parser.h scanner.h ast.h error.h
 ast.o: ast.c ast.h scanner.h error.h
 symtable.o: symtable.c symtable.h
-codegen.o: codegen.c codegen.h ast.h parser.h error.h
+code_gen.o: code_gen.c code_gen.h ast.h parser.h error.h
 error.o: error.c error.h
 
 # --------------------------------------------

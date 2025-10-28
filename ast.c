@@ -138,7 +138,7 @@ Ast *astExFuncCall (char *name, bool isGid, AstList *args) {
     return node;
 }
 
-Ast *AstExType (AstTypeIs type) {
+Ast *ast_ex_type (AstTypeIs type) {
     Ast *node = astNew(AST_EX_TYPE);
     node->ast.ex_type.type = type;
     return node;

@@ -893,15 +893,15 @@ static Ast *parseTypeLiteral (Parser *p) {
     switch (currentType(p)) {
         case TOKEN_KW_NUM: {
             updateToken(p);
-            return astExType(TYPE_NUM);
+            return ast_ex_type(TYPE_NUM);
         }
         case TOKEN_KW_STRING_T: {
             updateToken(p);
-            return astExType(TYPE_STRING);
+            return ast_ex_type(TYPE_STRING);
         }
         case TOKEN_KW_NULL_T: {
             updateToken(p);
-            return astExType(TYPE_NULL);
+            return ast_ex_type(TYPE_NULL);
         }
         default:
             p->error = SYNTACTIC_ERROR;
