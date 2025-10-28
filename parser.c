@@ -57,6 +57,79 @@ static void expect (Parser *p, TokenType type) {
     }
 }
 
+static void scopePush(Parser *p) {
+    Scope *newScope = (Scope *)calloc(1, sizeof(Scope));
+    if (newScope == NULL) {
+        p->error = INTERNAL_ERROR;
+        return;
+    }
+    newScope->locals = htab_init(64);
+    if (newScope->locals == NULL) {
+        free(newScope);
+        p->error = INTERNAL_ERROR;
+        return;
+    }
+    newScope->parent = p->scopeTop;
+    p->scopeTop = newScope;
+}
+
+static void scopePop(Parser *p) {
+    if (p->scopeTop == NULL) {
+        return;
+    }
+    Scope *s = p->scopeTop;
+    p->scopeTop = s->parent;
+    htab_free(s->locals);
+    free(s);
+}
+
+static bool scopeAddLocal (Parser *p, const char *name) {
+    if (p->scopeTop == NULL) {
+        return false;
+    }
+    if (htab_find(p->scopeTop->locals, name) != NULL) {
+        return false;  // už existuje v aktuálnom scope
+    }
+    (void)htab_lookup_add(p->scopeTop->locals, name);
+    return true;
+}
+
+static bool scopeHasLocal (Parser *p, const char *name) {
+    return p->scopeTop != NULL && htab_find(p->scopeTop->locals, name) != NULL;
+}
+
+static bool scopeFindAny (Parser *p, const char *name) {
+    for (Scope *s = p->scopeTop; s != NULL; s = s->parent) {
+        if (htab_find(s->locals, name) != NULL) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static bool globalAddVar (Parser *p, const char *name) {
+    if (htab_find(p->globalVars, name) != NULL) {
+        return false;  // už existuje globálna premenná
+    }
+    (void)htab_lookup_add(p->globalVars, name);
+    return true;
+}
+
+static bool globalHasVar (Parser *p, const char *name) {
+    return htab_find(p->globalVars, name) != NULL;
+}
+
+static bool funcAdd (Parser *p, const char *name) {
+    if (htab_find(p->funcTable, name) != NULL) {
+        return false;  // už existuje funkcia
+    }
+    (void)htab_lookup_add(p->funcTable, name);
+    return true;
+}
+
+static bool funcHas (Parser *p, const char *name) {
+    return htab_find(p->funcTable, name) != NULL;
+}
 
 static void parseProlog (Parser *p) {
     expect(p, TOKEN_KW_IMPORT);
@@ -125,6 +198,9 @@ static Ast *parseBlock (Parser *p) {
     expect(p, TOKEN_LBRACE);
     if (p->error) return NULL;
 
+    scopePush(p);
+    if (p->error) return NULL;
+
     // PRESKOČ PRÁZNE RIADKY (voliteľné)
     while (currentType(p) == TOKEN_EOL) {
         updateToken(p);
@@ -135,12 +211,15 @@ static Ast *parseBlock (Parser *p) {
         Ast *statement = parseStatement(p);  // Tento už rieši EOL na konci
         if (p->error){
             astFree(block);
+            scopePop(p);
             return NULL;
         }
         if (statement != NULL) {
             if(astListAppend(&block->ast.block.statements, statement) == NULL){
                 p->error = INTERNAL_ERROR;
                 astFree(statement);
+                astFree(block);
+                scopePop(p);
                 return NULL;
             }
         }
@@ -154,6 +233,7 @@ static Ast *parseBlock (Parser *p) {
     expect(p, TOKEN_RBRACE);
     if (p->error) {
         astFree(block);
+        scopePop(p);
         return NULL;
     }
 
@@ -161,6 +241,7 @@ static Ast *parseBlock (Parser *p) {
         updateToken(p);
     }
     
+    scopePop(p);
     return block;
 }
 
@@ -178,49 +259,88 @@ static Ast *parseFunction (Parser *p) {
     p->currentToken.content.ident = NULL;
     updateToken(p);
 
+    if (!funcAdd(p, funcName)) {
+        p->error = SEM_REDEF_ERROR;
+        free(funcName);
+        return NULL;
+    }
+
     expect(p, TOKEN_LPAREN);
     if (p->error) {
         free(funcName);
         return NULL;
     }
 
+    scopePush(p);
+    if (p->error) {
+        free(funcName);
+        return NULL;
+    }
+
     AstList *params = NULL;
+    int paramCount = 0;
+
     if (currentType(p) == TOKEN_ID) {
         // PARAMETRE MÔŽU BYŤ LEN LOKÁLNE PREMENNÉ
         if (!p->currentToken.content.ident) {
             p->error = SYNTACTIC_ERROR;
             free(funcName);
+            scopePop(p);
             return NULL;
         }
         char *paramName = p->currentToken.content.ident;
         p->currentToken.content.ident = NULL;
+
+        if(!scopeAddLocal(p, paramName)) {
+            p->error = SEM_REDEF_ERROR;
+            free(funcName);
+            free(paramName);
+            scopePop(p);
+            return NULL;
+        }
+
         Ast *paramNode = astExId(paramName);
         if (paramNode == NULL || astListAppend(&params, paramNode) == NULL) {
             p->error = INTERNAL_ERROR;
             free(funcName);
             if (paramNode != NULL) astFree(paramNode);
+            scopePop(p);
             astFreeList(params);
             return NULL;
         }
+        paramCount++;
         updateToken(p);
 
         while (accept(p, TOKEN_COMMA)) {
             if (currentType(p) != TOKEN_ID || !p->currentToken.content.ident) {
                 p->error = SYNTACTIC_ERROR;
                 free(funcName);
+                scopePop(p);
                 astFreeList(params);
                 return NULL;
             }
             char *paramNames = p->currentToken.content.ident;
             p->currentToken.content.ident = NULL;
+
+            if(!scopeAddLocal(p, paramNames)) {
+                p->error = SEM_REDEF_ERROR;
+                free(funcName);
+                free(paramNames);
+                scopePop(p);
+                astFreeList(params);
+                return NULL;
+            }
+
             Ast *newNode = astExId(paramNames);
             if (newNode == NULL || astListAppend(&params, newNode) == NULL) {
                 p->error = INTERNAL_ERROR;
                 free(funcName);
                 if (newNode != NULL) astFree(newNode);
+                scopePop(p);
                 astFreeList(params);
                 return NULL;
             }
+            paramCount++;
             updateToken(p);
         }
     }
@@ -228,6 +348,7 @@ static Ast *parseFunction (Parser *p) {
     expect(p, TOKEN_RPAREN);
     if (p->error) {
         free(funcName);
+        scopePop(p);
         astFreeList(params);
         return NULL;
     }
@@ -235,23 +356,20 @@ static Ast *parseFunction (Parser *p) {
     Ast *body = parseBlock(p);
     if (p->error) {
         free(funcName);
+        scopePop(p);
         astFreeList(params);
         return NULL;
     }
 
-    if (htab_find(p->symTable, funcName) != NULL) {
-        p->error = SEM_REDEF_ERROR;
-        free(funcName);
-        astFreeList(params);
-        astFree(body);
-        return NULL;
-    }
-
-    htab_lookup_add(p->symTable, funcName);
+    scopePop(p);
 
     Ast *func = astFunc(funcName, isStatic);
     func->ast.func.params = params;
     func->ast.func.body = body;
+
+    if (isStatic && strcmp(funcName, "main") == 0 && paramCount == 0) {
+        p->sawMain = true;
+    }
     
     if (currentType(p) == TOKEN_EOL) {
         updateToken(p);
@@ -275,7 +393,7 @@ static Ast *parseStatement (Parser *p) {
             p->currentToken.content.ident = NULL;
             updateToken(p);
 
-            if (htab_find(p->symTable, varName) != NULL) {
+            if (!scopeAddLocal(p, varName)) {
                 p->error = SEM_REDEF_ERROR;
                 free(varName);
                 return NULL;
@@ -305,7 +423,11 @@ static Ast *parseStatement (Parser *p) {
             updateToken(p);
             expect(p, TOKEN_LPAREN);
             if (p->error) return NULL;
+
+            p->allowIs = true;
             Ast *condition = parseExpression(p);
+            p->allowIs = false;
+
             if (p->error) return NULL;
             expect(p, TOKEN_RPAREN);
             if (p->error) {
@@ -339,7 +461,11 @@ static Ast *parseStatement (Parser *p) {
             updateToken(p);
             expect(p, TOKEN_LPAREN);
             if (p->error) return NULL;
+
+            p->allowIs = true;
             Ast *condition = parseExpression(p);
+            p->allowIs = false;
+
             if (p->error) return NULL;
             expect(p, TOKEN_RPAREN);
             if (p->error) {
@@ -376,6 +502,10 @@ static Ast *parseStatement (Parser *p) {
         case TOKEN_ID:  // LOKÁLNA PREMENNÁ/FUNKCIA
         case TOKEN_GID: { // GLOBÁLNA PREMENNÁ/FUNKCIA
             bool isGid = (currentType(p) == TOKEN_GID);
+            if (!p->currentToken.content.ident) {
+                p->error = SYNTACTIC_ERROR;
+                return NULL;
+            }
             char *name = p->currentToken.content.ident;
             p->currentToken.content.ident = NULL;
             updateToken(p);
@@ -432,6 +562,17 @@ static Ast *parseStatement (Parser *p) {
             // POTOM skontroluj ASSIGN pre priradenie
             else if (accept(p, TOKEN_ASSIGN)) {
                 // Priradenie premennej - MÔŽE BYŤ LOKÁLNA ALEBO GLOBÁLNA
+                if (isGid) {
+                    if (!globalHasVar(p, name)) {
+                        globalAddVar(p, name);
+                    }
+                } else {
+                    if (!scopeFindAny(p, name)) {
+                        p->error = SEM_UNDEF_ERROR;
+                        free(name);
+                        return NULL;
+                    }
+                }
                 Ast *expr = parseExpression(p);
                 expect(p, TOKEN_EOL);
                 if (p->error) {
@@ -467,7 +608,7 @@ static inline bool isExprEnd (TokenType t) {
     }
 }
 
-static inline bool isBinOp (TokenType t) {
+static inline bool isBinOp (Parser *p, TokenType t) {
     switch (t) {
         case TOKEN_PLUS:
         case TOKEN_MINUS:
@@ -481,6 +622,8 @@ static inline bool isBinOp (TokenType t) {
         case TOKEN_GE:
         //case TOKEN_ASSIGN:
             return true;
+        case TOKEN_KW_IS:
+            return p->allowIs;
         default:
             return false;
     }
@@ -500,6 +643,7 @@ static int opPrecedence (TokenType t) {
         case TOKEN_LE:
         case TOKEN_GT:
         case TOKEN_GE:
+        case TOKEN_KW_IS:
             return 1;
         //case TOKEN_ASSIGN:
 	    	//return 1; // right associative
@@ -563,6 +707,7 @@ static Ast *parsePrimary (Parser *p) {
                 p->error = SYNTACTIC_ERROR;
                 return NULL;
             }
+
             bool isGid = (currentType(p) == TOKEN_GID);
             char *name = p->currentToken.content.ident;
             p->currentToken.content.ident = NULL;
@@ -596,6 +741,7 @@ static Ast *parsePrimary (Parser *p) {
                         if (astListAppend(&args, nextArgument) == NULL) {
                             p->error = INTERNAL_ERROR;
                             free(name);
+                            astFree(nextArgument);
                             astFreeList(args);
                             return NULL;
                         }
@@ -608,12 +754,27 @@ static Ast *parsePrimary (Parser *p) {
                     astFreeList(args);
                     return NULL;
                 }
+
+                if (!funcHas(p, name)) {
+                    p->error = SEM_UNDEF_ERROR;
+                    free(name);
+                    astFreeList(args);
+                    return NULL;
+                }
                 return astExFuncCall(name, isGid, args);
             }
             // PREMENNÁ V EXPRESII - MÔŽE BYŤ LOKÁLNA ALEBO GLOBÁLNA
             if (isGid) {
+                if (!globalHasVar(p, name)) {
+                    globalAddVar(p, name);
+                }
                 return astExGid(name);
             } else {
+                if (!scopeFindAny(p, name)) {
+                    p->error = SEM_UNDEF_ERROR;
+                    free(name);
+                    return NULL;
+                }
                 return astExId(name);
             }
         }
@@ -728,6 +889,25 @@ static bool reduceOnce (Parser *p, AstStack *values, OpStack *ops) {
     return true;
 }
 
+static Ast *parseTypeLiteral (Parser *p) {
+    switch (currentType(p)) {
+        case TOKEN_KW_NUM: {
+            updateToken(p);
+            return astExType(TYPE_NUM);
+        }
+        case TOKEN_KW_STRING_T: {
+            updateToken(p);
+            return astExType(TYPE_STRING);
+        }
+        case TOKEN_KW_NULL_T: {
+            updateToken(p);
+            return astExType(TYPE_NULL);
+        }
+        default:
+            p->error = SYNTACTIC_ERROR;
+            return NULL;
+    }
+}
 
 
 static Ast *parseExpression (Parser *p) {
@@ -749,7 +929,7 @@ static Ast *parseExpression (Parser *p) {
         if (isExprEnd(t)) {
             break;
         }
-        if (!isBinOp(t)) break;
+        if (!isBinOp(p, t)) break;
 
         int precNew = opPrecedence(t);
         
@@ -803,7 +983,13 @@ static Ast *parseExpression (Parser *p) {
         opStackPush(&ops, t);
         updateToken(p);
 
-        Ast *rhs = parsePrimary(p);
+        Ast *rhs = NULL;
+        if (t == TOKEN_KW_IS) {
+            rhs = parseTypeLiteral(p);
+        } else {
+            rhs = parsePrimary(p);
+        }
+
         if (p->error) {
             if (rhs) astFree(rhs);
             for (int i = 0; i < values.size; i++) {
@@ -856,11 +1042,17 @@ static Ast *parseExpression (Parser *p) {
 void parserInit (Parser *p) {
     if (p == NULL) return;
     
-    p->symTable = htab_init(64);
+    p->funcTable = htab_init(128);
+    p->globalVars = htab_init(128);
+    p->scopeTop = NULL;
+
+
     p->error = NO_ERROR;
     p->currentToken.type = TOKEN_INVALID;
     p->currentToken.content.ident = NULL;
     p->root = NULL;
+    p->allowIs = false;
+    p->sawMain = false;
 
     scanner_init(stdin);
 }
@@ -869,10 +1061,20 @@ void parserFree (Parser *p) {
     if (p == NULL) return;
     token_free(&p->currentToken);
 
-    if (p->symTable) {
-        htab_free(p->symTable);
-        p->symTable = NULL;
+    while (p->scopeTop != NULL) {
+        scopePop(p);
     }
+
+    if (p->funcTable) {
+        htab_free(p->funcTable);
+        p->funcTable = NULL;
+    }
+
+    if (p->globalVars) {
+        htab_free(p->globalVars);
+        p->globalVars = NULL;
+    }
+
     astFree(p->root);
     p->root = NULL;
 
@@ -887,12 +1089,21 @@ error_code parse (Parser *p) {
     parseProlog(p);
     if (p->error) return p->error;
 
+    scopePush(p);
+    if (p->error) return p->error;
+
     parseClass(p);
     if (p->error) return p->error;
 
     while (currentType(p) == TOKEN_EOL) updateToken(p);
     if (currentType(p) != TOKEN_EOF) {
         return SYNTACTIC_ERROR;
+    }
+
+    scopePop(p);
+
+    if (!p->sawMain) {
+        return SEM_UNDEF_ERROR;
     }
 
     // debug:
