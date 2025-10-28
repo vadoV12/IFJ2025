@@ -1,1 +1,3 @@
 .vscode/
+# Ignoruj všetky objektové súbory
+*.o
