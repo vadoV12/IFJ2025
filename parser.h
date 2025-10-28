@@ -13,11 +13,22 @@
 #include "error.h"
 #include "ast.h"
 
+typedef struct htab htab_t;
+
+typedef struct Scope {
+	htab_t *locals;
+	struct Scope *parent;
+} Scope;
+
 typedef struct {
 	Token currentToken;
-	htab_t *symTable;
+	htab_t *funcTable;
+	htab_t *globalVars;
+	Scope *scopeTop;
 	error_code error;
 	Ast *root;
+	bool allowIs;
+	bool sawMain;
 } Parser;
 
 void parserInit (Parser *p);
