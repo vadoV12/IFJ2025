@@ -399,7 +399,7 @@ static Ast *parseStatement (Parser *p) {
                 return NULL;
             }
 
-            htab_lookup_add(p->symTable, varName);
+            //htab_lookup_add(p->symTable, varName);
 
             if (accept(p, TOKEN_ASSIGN)) {
                 Ast *expr = parseExpression(p);
@@ -568,7 +568,7 @@ static Ast *parseStatement (Parser *p) {
                     }
                 } else {
                     if (!scopeFindAny(p, name)) {
-                        p->error = SEM_UNDEF_ERROR;
+                        p->error = SEM_UNDEFINED_ERROR;
                         free(name);
                         return NULL;
                     }
@@ -756,7 +756,7 @@ static Ast *parsePrimary (Parser *p) {
                 }
 
                 if (!funcHas(p, name)) {
-                    p->error = SEM_UNDEF_ERROR;
+                    p->error = SEM_UNDEFINED_ERROR;
                     free(name);
                     astFreeList(args);
                     return NULL;
@@ -771,7 +771,7 @@ static Ast *parsePrimary (Parser *p) {
                 return astExGid(name);
             } else {
                 if (!scopeFindAny(p, name)) {
-                    p->error = SEM_UNDEF_ERROR;
+                    p->error = SEM_UNDEFINED_ERROR;
                     free(name);
                     return NULL;
                 }
@@ -1103,7 +1103,7 @@ error_code parse (Parser *p) {
     scopePop(p);
 
     if (!p->sawMain) {
-        return SEM_UNDEF_ERROR;
+        return SEM_UNDEFINED_ERROR;
     }
 
     // debug:
