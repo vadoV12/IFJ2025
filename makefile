@@ -1,38 +1,69 @@
+# --------------------------------------------
+# IFJ25 Compiler Project - Makefile
+# Author: Andrej Vaďovský (xvadova00)
+# --------------------------------------------
+
 CC = gcc
 CFLAGS = -std=c11 -Wall -Wextra -pedantic -O2
 
-all: lexer_test
+# všetky zdrojové súbory
+SRC = main.c scanner.c parser.c ast.c symtable.c codegen.c error.c
+OBJ = $(SRC:.c=.o)
 
-lexer_test: scanner.o main.o error.o
+# výsledný program
+BIN = ifj25
+
+# --------------------------------------------
+# Default target
+# --------------------------------------------
+all: $(BIN)
+
+$(BIN): $(OBJ)
 	$(CC) $(CFLAGS) -o $@ $^
 
+# --------------------------------------------
+# Individuálne závislosti
+# --------------------------------------------
+main.o: main.c scanner.h parser.h ast.h symtable.h error.h code_gen.h
 scanner.o: scanner.c scanner.h error.h
-main.o: main.c scanner.h error.h
+parser.o: parser.c parser.h scanner.h ast.h error.h
+ast.o: ast.c ast.h scanner.h error.h
+symtable.o: symtable.c symtable.h
+codegen.o: codegen.c codegen.h ast.h parser.h error.h
 error.o: error.c error.h
 
+# --------------------------------------------
+# Utility targets
+# --------------------------------------------
 clean:
-	rm -f *.o lexer_test
+	rm -f $(OBJ) $(BIN)
 
-# - - - ------------------------ test runner ------------------------------------ - - -
-test-ok: lexer_test
+run: $(BIN)
+	./$(BIN)
+
+# --------------------------------------------
+# Test targets
+# --------------------------------------------
+test-ok: $(BIN)
 	@echo ">> OK tests"
 	@ret=0; \
 	for f in samples/ok_*.ifj; do \
 	  printf "  - %s ... " "$$f"; \
-	  ./lexer_test < "$$f" >/dev/null 2>&1; ec=$$?; \
+	  ./$(BIN) < "$$f" >/dev/null 2>&1; ec=$$?; \
 	  if [ $$ec -eq 0 ]; then echo "PASS"; else echo "FAIL (exit $$ec)"; ret=1; fi; \
 	done; \
 	exit $$ret
 
-test-err: lexer_test
+test-err: $(BIN)
 	@echo ">> ERR tests"
 	@ret=0; \
 	for f in samples/err_*.ifj; do \
 	  printf "  - %s ... " "$$f"; \
-	  ./lexer_test < "$$f" >/dev/null 2>&1; ec=$$?; \
+	  ./$(BIN) < "$$f" >/dev/null 2>&1; ec=$$?; \
 	  if [ $$ec -ne 0 ]; then echo "PASS"; else echo "FAIL (exit $$ec)"; ret=1; fi; \
 	done; \
 	exit $$ret
 
 test: test-ok test-err
-# - - - ------------------------------------------------------------------------------- - - -
+
+.PHONY: all clean run test test-ok test-err
