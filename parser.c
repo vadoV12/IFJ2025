@@ -587,6 +587,87 @@ static Ast *parseStatement (Parser *p) {
                 return NULL;
             }
         }
+        case TOKEN_KW_IFJ: {
+            updateToken(p);
+            if (!accept(p, TOKEN_DOT)) {
+                p->error = SYNTACTIC_ERROR;
+                return NULL;
+            }
+            if (currentType(p) != TOKEN_ID || p->currentToken.content.ident == NULL) {
+                p->error = SYNTACTIC_ERROR;
+                return NULL;
+            }
+
+            char *method = p->currentToken.content.ident;
+            p->currentToken.content.ident = NULL;
+            updateToken(p);
+
+            if (!accept(p, TOKEN_LPAREN)) {
+                free(method);
+                p->error = SYNTACTIC_ERROR;
+                return NULL;
+            }
+            AstList *args = NULL;
+            if (currentType(p) != TOKEN_RPAREN) {
+                Ast *argument = parseExpression(p);
+                if (p->error) {
+                    free(method);
+                    astFree(argument);
+                    return NULL;
+                }
+                if (astListAppend(&args, argument) == NULL) {
+                    free(method);
+                    astFree(argument);
+                    p->error = INTERNAL_ERROR;
+                    return NULL;
+                }
+                while (accept(p, TOKEN_COMMA)) {
+                    Ast *nextArgument = parseExpression(p);
+                    if (p->error) {
+                        free(method);
+                        astFreeList(args);
+                        return NULL;
+                    }
+                    if (astListAppend(&args, nextArgument) == NULL) {
+                        free(method);
+                        astFree(nextArgument);
+                        astFreeList(args);
+                        p->error = INTERNAL_ERROR;
+                        return NULL;
+                    }
+                }
+            }
+
+            if (!accept(p, TOKEN_RPAREN)) {
+                free(method);
+                astFreeList(args);
+                p->error = SYNTACTIC_ERROR;
+                return NULL;
+            }
+
+            expect(p, TOKEN_EOL);
+            if (p->error) {
+                free(method);
+                astFreeList(args);
+                return NULL;
+            }
+
+            const char *prefix = "Ifj.";
+            size_t fullNameLen = strlen(prefix) + strlen(method) + 1;
+            char *fullName = (char *)malloc(fullNameLen);
+            if (fullName == NULL) {
+                free(method);
+                astFreeList(args);
+                p->error = INTERNAL_ERROR;
+                return NULL;
+            }
+            memcpy(fullName, prefix, strlen(prefix));
+            memcpy(fullName + strlen(prefix), method, strlen(method) + 1);
+            free(method);
+
+            Ast *funcCall = astExFuncCall(fullName, true, args);
+            return astStEx(funcCall);
+        }
         default: 
             p->error = SYNTACTIC_ERROR;
             return NULL;
@@ -754,13 +835,14 @@ static Ast *parsePrimary (Parser *p) {
                     astFreeList(args);
                     return NULL;
                 }
-
+                /*
                 if (!funcHas(p, name)) {
                     p->error = SEM_UNDEFINED_ERROR;
                     free(name);
                     astFreeList(args);
                     return NULL;
                 }
+                */
                 return astExFuncCall(name, isGid, args);
             }
             // PREMENNÁ V EXPRESII - MÔŽE BYŤ LOKÁLNA ALEBO GLOBÁLNA
@@ -777,6 +859,78 @@ static Ast *parsePrimary (Parser *p) {
                 }
                 return astExId(name);
             }
+        }
+        case TOKEN_KW_IFJ: {
+            updateToken(p);
+            if (!accept(p, TOKEN_DOT)) {
+                p->error = SYNTACTIC_ERROR;
+                return NULL;
+            }
+
+            if (currentType(p) != TOKEN_ID || p->currentToken.content.ident == NULL) {
+                p->error = SYNTACTIC_ERROR;
+                return NULL;
+            }
+
+            char *method = p->currentToken.content.ident;
+            p->currentToken.content.ident = NULL;
+            updateToken(p);
+
+            size_t prefixLen = strlen("Ifj.");
+            size_t methodLen = strlen(method);
+            char *fullName = (char *)malloc(prefixLen + methodLen + 1);
+            if (fullName == NULL) {
+                fprintf(stderr, "Internal error: memory allocation failed\n");
+                exit(INTERNAL_ERROR);
+            }
+            memcpy(fullName, "Ifj.", prefixLen);
+            memcpy(fullName + prefixLen, method, methodLen + 1);
+            free(method);
+
+            if (!accept(p, TOKEN_LPAREN)) {
+                free(fullName);
+                p->error = SYNTACTIC_ERROR;
+                return NULL;
+            }
+
+            AstList *args = NULL;
+            if (currentType(p) != TOKEN_RPAREN) {
+                Ast *argument = parseExpression(p);
+                if (p->error) {
+                    free(fullName);
+                    astFree(argument);
+                    return NULL;
+                }
+                if (astListAppend(&args, argument) == NULL) {
+                    free(fullName);
+                    astFree(argument);
+                    p->error = INTERNAL_ERROR;
+                    return NULL;
+                }
+                while (accept(p, TOKEN_COMMA)) {
+                    Ast *nextArgument = parseExpression(p);
+                    if (p->error) {
+                        free(fullName);
+                        astFreeList(args);
+                        return NULL;
+                    }
+                    if (astListAppend(&args, nextArgument) == NULL) {
+                        free(fullName);
+                        astFree(nextArgument);
+                        astFreeList(args);
+                        p->error = INTERNAL_ERROR;
+                        return NULL;
+                    }
+                }
+            }
+
+            if (!accept(p, TOKEN_RPAREN)) {
+                free(fullName);
+                astFreeList(args);
+                p->error = SYNTACTIC_ERROR;
+                return NULL;
+            }
+            return astExFuncCall(fullName, false, args);
         }
         default:
             p->error = SYNTACTIC_ERROR;

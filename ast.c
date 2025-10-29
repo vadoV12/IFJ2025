@@ -274,6 +274,7 @@ static const char *typeName (AstType type) {
         case AST_EX_BINOP:  return "EX_BINOP";
         case AST_EX_NULL:   return "EX_NULL";
         case AST_EX_FUNC_CALL: return "EX_FUNC_CALL";
+        case AST_EX_TYPE:   return "EX_TYPE";
         default:            return "?";
     }
 }
