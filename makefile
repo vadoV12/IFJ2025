@@ -1,69 +1,79 @@
-# --------------------------------------------
-# IFJ25 Compiler Project - Makefile
-# Author: Andrej Vaďovský (xvadova00)
-# --------------------------------------------
-
 CC = gcc
-CFLAGS = -std=c11 -Wall -Wextra -pedantic -O2
+CFLAGS = -std=c99 -Wall -Wextra -pedantic -g
+TARGET = ifj25
+TEST_INPUT = semantic-tests/factorial.ifj25
 
-# všetky zdrojové súbory
-SRC = main.c scanner.c parser.c ast.c symtable.c code_gen.c error.c
-OBJ = $(SRC:.c=.o)
+# Semantické testy
+SEMANTIC_TEST_DIR = semantic-tests
 
-# výsledný program
-BIN = ifj25
+SRCS = main.c parser.c scanner.c symtable.c ast.c semantic.c
+OBJS = $(SRCS:.c=.o)
+HEADERS = parser.h scanner.h symtable.h ast.h error.h semantic.h
 
-# --------------------------------------------
-# Default target
-# --------------------------------------------
-all: $(BIN)
+$(TARGET): $(OBJS)
+	$(CC) $(CFLAGS) -o $(TARGET) $(OBJS)
 
-$(BIN): $(OBJ)
-	$(CC) $(CFLAGS) -o $@ $^
+main.o: main.c $(HEADERS)
+	$(CC) $(CFLAGS) -c main.c
 
-# --------------------------------------------
-# Individuálne závislosti
-# --------------------------------------------
-main.o: main.c scanner.h parser.h ast.h symtable.h error.h code_gen.h
+parser.o: parser.c $(HEADERS)
+	$(CC) $(CFLAGS) -c parser.c
+
 scanner.o: scanner.c scanner.h error.h
-parser.o: parser.c parser.h scanner.h ast.h error.h
-ast.o: ast.c ast.h scanner.h error.h
+	$(CC) $(CFLAGS) -c scanner.c
+
 symtable.o: symtable.c symtable.h
-code_gen.o: code_gen.c code_gen.h ast.h parser.h error.h
-error.o: error.c error.h
+	$(CC) $(CFLAGS) -c symtable.c
 
-# --------------------------------------------
-# Utility targets
-# --------------------------------------------
+ast.o: ast.c ast.h error.h
+	$(CC) $(CFLAGS) -c ast.c
+
+semantic.o: semantic.c semantic.h parser.h ast.h
+	$(CC) $(CFLAGS) -c semantic.c
+
+test: $(TARGET)
+	@echo "=== Test so súborom $(TEST_INPUT) ==="
+	./$(TARGET) $(TEST_INPUT)
+
+# Semantické testy
+make-semantic: $(TARGET)
+	@echo "=== Running All Semantic Tests ==="
+	@for testfile in $(SEMANTIC_TEST_DIR)/*.ifj25; do \
+		echo "Testing: $$testfile"; \
+		./$(TARGET) "$$testfile"; \
+		result=$$?; \
+		if [ $$result -eq 0 ]; then \
+			echo "✅ PASS: $$testfile"; \
+		else \
+			echo "❌ FAIL: $$testfile (Error code: $$result)"; \
+		fi; \
+		echo "------------------------"; \
+	done
+
+# Test konkrétneho semantického súboru
+test-semantic: $(TARGET)
+	@echo "=== Testing: $(TEST_INPUT) ==="
+	./$(TARGET) $(TEST_INPUT)
+
+# Vypíš všetky dostupné testy
+list-semantic-tests:
+	@echo "=== Available Semantic Tests ==="
+	@ls -la $(SEMANTIC_TEST_DIR)/*.ifj25
+
+# Kompaktná verzia semantických testov
+semantic: $(TARGET)
+	@echo "=== Semantic Analysis Tests ==="
+	@for test in $(SEMANTIC_TEST_DIR)/*ifj25; do \
+		printf "Testing %-30s -> " "$$(basename $$test)"; \
+		./$(TARGET) "$$test" > /dev/null 2>&1; \
+		if [ $$? -eq 0 ]; then \
+			echo "✅ PASS"; \
+		else \
+			echo "❌ FAIL"; \
+		fi; \
+	done
+
 clean:
-	rm -f $(OBJ) $(BIN)
+	rm -f $(TARGET) $(OBJS)
 
-run: $(BIN)
-	./$(BIN)
-
-# --------------------------------------------
-# Test targets
-# --------------------------------------------
-test-ok: $(BIN)
-	@echo ">> OK tests"
-	@ret=0; \
-	for f in samples/ok_*.ifj; do \
-	  printf "  - %s ... " "$$f"; \
-	  ./$(BIN) < "$$f" >/dev/null 2>&1; ec=$$?; \
-	  if [ $$ec -eq 0 ]; then echo "PASS"; else echo "FAIL (exit $$ec)"; ret=1; fi; \
-	done; \
-	exit $$ret
-
-test-err: $(BIN)
-	@echo ">> ERR tests"
-	@ret=0; \
-	for f in samples/err_*.ifj; do \
-	  printf "  - %s ... " "$$f"; \
-	  ./$(BIN) < "$$f" >/dev/null 2>&1; ec=$$?; \
-	  if [ $$ec -ne 0 ]; then echo "PASS"; else echo "FAIL (exit $$ec)"; ret=1; fi; \
-	done; \
-	exit $$ret
-
-test: test-ok test-err
-
-.PHONY: all clean run test test-ok test-err
+.PHONY: test clean make-semantic test-semantic list-semantic-tests semantic
