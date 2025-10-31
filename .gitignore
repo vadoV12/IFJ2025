@@ -1,3 +1,4 @@
 .vscode/
 # Ignoruj všetky objektové súbory
 *.o
+.DS_Store

@@ -1,0 +1,26 @@
+import "ifj25" for Ifj
+
+class Program {
+    static main() {
+        // Test základních vestavěných funkcí
+        Ifj.write("Testing basic built-in functions:\n")
+        
+        // Ifj.write s různými typy
+        Ifj.write("String: ")
+        Ifj.write("Hello")
+        Ifj.write("\nNumber: ")
+        Ifj.write(42)
+        Ifj.write("\nFloat: ")
+        Ifj.write(3.14)
+        Ifj.write("\nNull: ")
+        Ifj.write(null)
+        Ifj.write("\n")
+        
+        // Ifj.read_str
+        Ifj.write("Enter a string: ")
+        var str = Ifj.read_str()
+        Ifj.write("You entered: ")
+        Ifj.write(str)
+        Ifj.write("\n")
+    }
+}

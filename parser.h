@@ -1,34 +1,60 @@
 // - - - ------------------- parser.h -------------------- - - -
 // Project: Implementation of a compiler for the IFJ25 language.
-// Author: Ondrej Roh�r (xroharo00)
+// Author: Ondrej Rohar (xroharo00)
 //
-
 #ifndef PARSER_H
 #define PARSER_H
-
-#include <stdio.h>
 #include <stdbool.h>
 #include "scanner.h"
 #include "symtable.h"
-#include "error.h"
 #include "ast.h"
 
-typedef struct htab htab_t;
+// Symbol types enumeration
+typedef enum {
+    SYM_VARIABLE,
+    SYM_FUNCTION,
+    SYM_PARAMETER,
+    SYM_BUILTIN,
+    SYM_GETTER,
+    SYM_SETTER
+} SymbolType;
 
-typedef struct Scope {
-	htab_t *locals;
-	struct Scope *parent;
-} Scope;
+// Data type alias
+typedef AstTypeIs DataType;
 
-typedef struct {
-	Token currentToken;
-	htab_t *funcTable;
-	htab_t *globalVars;
-	Scope *scopeTop;
-	error_code error;
-	Ast *root;
-	bool allowIs;
-	bool sawMain;
+// Symbol structure
+typedef struct Symbol {
+    char *name;
+    SymbolType symType;
+    DataType dataType;
+    bool isGlobal;
+    bool isStatic;
+    int paramCount;
+    int scopeLevel;
+    struct Ast *definition;
+    struct Symbol *next;
+} Symbol;
+
+// Symbol table structure
+typedef struct SymbolTable {
+    Symbol *symbols;
+    int count;
+} SymbolTable;
+
+typedef struct Scope Scope;
+
+// Parser structure
+typedef struct Parser {
+    Token currentToken;
+    Ast *root;
+    error_code error;
+    htab_t *funcTable;
+    htab_t *globalVars;
+    Scope *scopeTop;
+    bool allowIs;
+    bool sawMain;
+    SymbolTable symbolTable;
+		int currentLine;
 } Parser;
 
 void parserInit (Parser *p);
@@ -36,5 +62,7 @@ void parserInit (Parser *p);
 void parserFree (Parser *p);
 
 error_code parse (Parser *p);
+
+void printSymbolTable(Parser *p);
 
 #endif

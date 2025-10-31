@@ -1,0 +1,11 @@
+import "ifj25" for Ifj
+
+class Program {
+    static main() {
+        Ifj.write("Hello")
+        Ifj.write("dd")
+        var str = Ifj.read_str()    // ← Pridajte var
+        var len = Ifj.length(str)   // ← Pridajte var  
+        Ifj.write(len)
+    }
+}
