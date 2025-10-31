@@ -1,0 +1,30 @@
+import "ifj25" for Ifj
+
+class Program {
+    
+    static main() {
+        greet("John")           // 1 parameter - OK
+        add(5, 3)               // 2 parametre - OK
+        getMessage()            // 0 parametrov - OK
+        var andrej = 6
+        //Ifj.write()
+        
+        // Chybové volania - semantická analýza ich odchytí
+        //greet()                 // 0 parametrov - CHYBA
+        //add(5)                  // 1 parameter - CHYBA  
+       // add(1, 2, 3)           // 3 parametre - CHYBA
+
+    }
+
+    static greet(name) {
+        Ifj.write("Hello " + name)
+    }
+    
+    static add(a, b) {
+        return a + b
+    }
+    
+    static getMessage() {
+        return "Hello World"
+    }
+}

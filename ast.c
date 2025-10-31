@@ -74,9 +74,11 @@ Ast *astStWhile (Ast *condition, Ast *body) {
 }
 
 Ast *astStAssign (char *name, Ast *ex) {
+    //printf("DEBUG: astStAssign - Creating assignment node for '%s'\n", name);
     Ast *node = astNew(AST_ST_ASSIGN);
     node->ast.st_assign.name = name;
     node->ast.st_assign.ex = ex;
+    //printf("DEBUG: astStAssign - Successfully created node type %d\n", node->type);
     return node;
 }
 
@@ -144,21 +146,69 @@ Ast *ast_ex_type (AstTypeIs type) {
     return node;
 }
 
+Ast *astGetter(char *name, bool isStatic, Ast *body) {
+    Ast *node = (Ast *)calloc(1, sizeof(Ast));
+    if (node == NULL) return NULL;
+    
+    node->type = AST_FUNC;  // alebo vytvor nový typ AST_GETTER ak chceš
+    node->ast.func.name = name;
+    node->ast.func.isStatic = isStatic;
+    node->ast.func.params = NULL;  // getter nemá parametre
+    node->ast.func.body = body;
+    
+    return node;
+}
+
+Ast *astSetter(char *name, bool isStatic, char *param, Ast *body) {
+    Ast *node = (Ast *)calloc(1, sizeof(Ast));
+    if (node == NULL) return NULL;
+    
+    node->type = AST_FUNC; 
+    node->ast.func.name = name;
+    node->ast.func.isStatic = isStatic;
+    
+    // Vytvor parameter ako AST uzol
+    Ast *paramNode = astExId(param);
+    if (paramNode == NULL) {
+        free(node);
+        return NULL;
+    }
+    
+    // Pridaj parameter do zoznamu
+    node->ast.func.params = NULL;
+    if (astListAppend(&node->ast.func.params, paramNode) == NULL) {
+        astFree(paramNode);
+        free(node);
+        return NULL;
+    }
+    
+    node->ast.func.body = body;
+    
+    return node;
+}
+
 // ----------------
 
 AstList *astListAppend(AstList **head, Ast *node) {
-    if (head == NULL || node == NULL) return NULL;
+    if (head == NULL || node == NULL) {
+        //printf("DEBUG: astListAppend - ERROR: NULL parameters\n");
+        return NULL;
+    }
 
     AstList *newItem = (AstList *)xcalloc(1, sizeof(AstList));
     if (newItem == NULL) {
+        //printf("DEBUG: astListAppend - ERROR: Memory allocation failed\n");
         exit(INTERNAL_ERROR);  
     }
     
     newItem->node = node;
     newItem->next = NULL;
     
+    //printf("DEBUG: astListAppend - Appending AST node type %d to list\n", node->type);
+    
     if (*head == NULL) {
         *head = newItem;
+        //printf("DEBUG: astListAppend - Created new list head\n");
         return newItem;
     }
     
@@ -167,6 +217,7 @@ AstList *astListAppend(AstList **head, Ast *node) {
         curr = curr->next;
     }
     curr->next = newItem;
+    //printf("DEBUG: astListAppend - Added to end of list\n");
     return newItem;
 }
 
@@ -182,7 +233,12 @@ void astFreeList (AstList *list) {
 void astFree (Ast *node) {
     if (node == NULL) return;
 
-    // debug: fprintf(stderr, "DEBUG astFree: freeing node type %d (%s)\n", node->type, typeName(node->type));
+     if (node->type < AST_PROGRAM || node->type >= AST_MAX_TYPE) {
+        fprintf(stderr, "DEBUG astFree: WARNING - invalid node type %d, skipping\n", node->type);
+        return;
+    }
+
+    //printf("DEBUG astFree: freeing node type %d\n", node->type);  // PRIDAJ
     switch (node->type) {
         case AST_PROGRAM:
             astFreeList(node->ast.program.functions);
@@ -196,7 +252,7 @@ void astFree (Ast *node) {
             astFreeList(node->ast.block.statements);
             break;
         case AST_ST_VAR:
-            free(node->ast.st_var.name);
+            if (node->ast.st_var.name) free(node->ast.st_var.name);
             break;
         case AST_ST_RETURN:
             astFree(node->ast.st_return.ex);
@@ -217,10 +273,11 @@ void astFree (Ast *node) {
         case AST_ST_EX:
             astFree(node->ast.st_ex.ex);
             break;
-
         case AST_EX_BOOL:
             break;
         case AST_EX_NUM:
+            break;
+        case AST_EX_FLOAT:
             break;
         case AST_EX_STRING:
             free(node->ast.ex_string.value);
@@ -243,10 +300,13 @@ void astFree (Ast *node) {
             break;
         case AST_EX_TYPE:
             break;
+        case AST_MAX_TYPE:
+            break;
         
         default:
             fprintf(stderr, "Internal error: unknown AST node type %d\n", node->type);
-            exit(INTERNAL_ERROR);
+            //exit(INTERNAL_ERROR);
+            break;
     }
     free(node);
 }
@@ -378,6 +438,9 @@ void astPrint (const Ast *node, int ind) {
         case AST_EX_NUM:
             fprintf(stderr, " %g\n", node->ast.ex_num.value);
             break;
+        case AST_EX_FLOAT:
+            fprintf(stderr, " %g\n", node->ast.ex_float.value);
+            break;
         case AST_EX_STRING:
             fprintf(stderr, " \"%s\"\n", node->ast.ex_string.value ? node->ast.ex_string.value : "");
             break;
@@ -420,7 +483,17 @@ void astPrint (const Ast *node, int ind) {
                 case TYPE_NULL:
                     fprintf(stderr, " TYPE_NULL\n");
                     break;
+                case TYPE_BOOL:
+                    fprintf(stderr, "TYPE_NUM\n");
+                    break;
+                case TYPE_DYNAMIC:
+                    fprintf(stderr, "TYPE_DYNAMIC\n");
+                    break;
+                default:
+                    fprintf(stderr, "TYPE_UNKNOWN");
             }
+            case AST_MAX_TYPE:
+                break;
             break;
     }
 }

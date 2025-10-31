@@ -27,13 +27,17 @@ typedef enum {
     AST_EX_BINOP,
     AST_EX_NULL,
     AST_EX_FUNC_CALL,
-    AST_EX_TYPE
+    AST_EX_TYPE,
+    AST_MAX_TYPE
 } AstType;
 
 typedef enum {
+    TYPE_UNKNOWN,
     TYPE_NUM,
     TYPE_STRING,
-    TYPE_NULL
+    TYPE_NULL, 
+    TYPE_BOOL,
+    TYPE_DYNAMIC
 } AstTypeIs;
 
 typedef struct {
@@ -103,6 +107,10 @@ struct Ast {
         } ex_num;
 
         struct {
+            float value;
+        } ex_float;
+
+        struct {
             char *value;
         } ex_string;
 
@@ -155,6 +163,9 @@ Ast *astExBinop (int op, Ast *left, Ast *right);
 Ast *astExNull (void);
 Ast *astExFuncCall (char *name, bool isGid, AstList *args);
 Ast *ast_ex_type (AstTypeIs type);
+
+Ast *astGetter(char *name, bool isStatic, Ast *body);
+Ast *astSetter(char *name, bool isStatic, char *param, Ast *body);
 
 AstList *astListAppend (AstList **head, Ast *node);
 void astFreeList (AstList *list);

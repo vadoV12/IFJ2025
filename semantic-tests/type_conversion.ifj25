@@ -1,0 +1,36 @@
+import "ifj25" for Ifj
+
+class Program {
+    static main() {
+        Ifj.write("Testing type conversion:\n")
+        
+        // Ifj.floor
+        var num1 = 3.14
+        var floor1 = Ifj.floor(num1)
+        Ifj.write("Floor of 3.14: ")
+        Ifj.write(floor1)
+        Ifj.write("\n")
+        
+        var num2 = 7.99
+        var floor2 = Ifj.floor(num2)
+        Ifj.write("Floor of 7.99: ")
+        Ifj.write(floor2)
+        Ifj.write("\n")
+        
+        // Ifj.str - konverze na řetězec
+        var str1 = Ifj.str(42)
+        var str2 = Ifj.str(3.14)
+        var str3 = Ifj.str(null)
+        var str4 = Ifj.str("already string")
+        
+        Ifj.write("str(42): ")
+        Ifj.write(str1)
+        Ifj.write("\nstr(3.14): ")
+        Ifj.write(str2)
+        Ifj.write("\nstr(null): ")
+        Ifj.write(str3)
+        Ifj.write("\nstr('text'): ")
+        Ifj.write(str4)
+        Ifj.write("\n")
+    }
+}
