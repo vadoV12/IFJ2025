@@ -1,0 +1,13 @@
+import "ifj25" for Ifj
+
+class Program {
+    static main() {
+        var a = 42          // Num
+        var b = "hello"     // String
+        var c = null        // Null
+
+        Ifj.write(a)        // 42
+        Ifj.write(b)        // hello
+        Ifj.write(c)        // null
+    }
+}

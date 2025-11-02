@@ -2,21 +2,25 @@
 #define SEMANTIC_H
 
 #include "parser.h"
+#include "ast.h"
 
 typedef enum {
-    SEM_CHECK_OK = 0,
+    SEM_CHECK_OK,
     SEM_UNDEFINED_SYMBOL,
-    SEM_PARAM_COUNT_MISMATCH,
-    SEM_REDEFINITION_ERROR
+    SEM_PARAM_COUNT_MISMATCH, 
+    SEM_TYPE_MISMATCH,
+    SEM_INVALID_OPERATION
 } SemanticError;
 
-// Funkcie pre kontrolu volaní funkcií
-SemanticError check_function_call(Parser *p, const char *funcName, int argCount, int line);
-SemanticError check_all_function_calls(Parser *p);
+// Zmeňte deklaráciu:
+DataType inferTypeFromExpression(Ast *expr);
 
-// Nová funkcia pre kontrolu parametrov
+SemanticError check_binary_operation(Parser *p, int op, Ast *left, Ast *right);
+SemanticError check_assignment_operation(Parser *p, const char *targetName, Ast *source);
+SemanticError check_getter_call(Parser *p, const char *getterName);
+SemanticError check_setter_call(Parser *p, const char *setterName, int argCount);
 SemanticError check_parameter_count(Parser *p, const char *funcName, int argCount);
-
+SemanticError check_all_function_calls(Parser *p);
 void semantic_print_error(SemanticError error, const char *details);
 
 #endif

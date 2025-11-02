@@ -1,0 +1,15 @@
+import "ifj25" for Ifj
+
+class Program {
+    counter {
+        return 42
+    }
+    
+    volaco = (value) {
+        Ifj.write(value)
+    }
+
+    static main() {
+        // prázdna main funkcia
+    }
+}
