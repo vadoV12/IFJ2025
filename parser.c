@@ -10,6 +10,7 @@
 #include "parser.h"
 #include "ast.h"
 #include "semantic.h"
+#include "utils.h"
 
 // Scope structure definition
 struct Scope {
@@ -206,7 +207,7 @@ static bool addSymbol(Parser *p, const char *name, SymbolType symType,
         return false;
     }*/
     
-    newSym->name = strdup(name);
+    newSym->name = func_strdup(name);
     newSym->symType = symType;
     newSym->dataType = dataType;
     newSym->isGlobal = isGlobal;
@@ -960,7 +961,7 @@ static Ast *parseStatement(Parser *p) {
                 // Program.member(...)  → volanie funkcie
                 if (accept(p, TOKEN_LPAREN)) {
                     AstList *args = NULL;
-                    int argCount = 0;
+                    //int argCount = 0;
                     
                     if (currentType(p) != TOKEN_RPAREN) {
                         Ast *argument = parseExpression(p);
@@ -978,7 +979,7 @@ static Ast *parseStatement(Parser *p) {
                             astFreeList(args);
                             return NULL;
                         }
-                        argCount++;
+                        //argCount++;
 
                         while (currentType(p) == TOKEN_COMMA) {
                             updateToken(p);
@@ -997,7 +998,7 @@ static Ast *parseStatement(Parser *p) {
                                 astFreeList(args);
                                 return NULL;
                             }
-                            argCount++;
+                            //argCount++;
                         }
                     }
 
@@ -1039,7 +1040,7 @@ static Ast *parseStatement(Parser *p) {
             if (currentType(p) == TOKEN_LPAREN) {
                 updateToken(p);
                 AstList *args = NULL;
-                int argCount = 0;
+               // int argCount = 0;
                 
                 if (currentType(p) != TOKEN_RPAREN) {
                     Ast *argument = parseExpression(p);
@@ -1056,7 +1057,7 @@ static Ast *parseStatement(Parser *p) {
                         return NULL;
                     }
 
-                    argCount++;
+                    //argCount++;
 
                     while (currentType(p) == TOKEN_COMMA) {
                         updateToken(p);
@@ -1073,7 +1074,7 @@ static Ast *parseStatement(Parser *p) {
                             astFreeList(args);
                             return NULL;
                         }
-                        argCount++;
+                        //argCount++;
                     }
                 }
 
@@ -1152,7 +1153,7 @@ static Ast *parseStatement(Parser *p) {
             if (currentType(p) == TOKEN_LPAREN) {
                 updateToken(p);
                 AstList *args = NULL;
-                int argCount = 0;
+               // int argCount = 0;
                 
                 if (currentType(p) != TOKEN_RPAREN) {
                     Ast *argument = parseExpression(p);
@@ -1167,7 +1168,7 @@ static Ast *parseStatement(Parser *p) {
                         astFreeList(args);
                         return NULL;
                     }
-                    argCount++;
+                    //argCount++;
 
                     while (currentType(p) == TOKEN_COMMA) {
                         updateToken(p);
@@ -1184,7 +1185,7 @@ static Ast *parseStatement(Parser *p) {
                             astFreeList(args);
                             return NULL;
                         }
-                        argCount++;
+                        //argCount++;
                     }
                 }
                 
@@ -1412,7 +1413,7 @@ static Ast *parseSetter(Parser *p, bool isStatic, char *name) {
     }
     
     // Pre symbol table musíme vytvoriť kópiu parametra
-    char *paramNameForSymbol = strdup(paramName);
+    char *paramNameForSymbol = func_strdup(paramName);
     if (paramNameForSymbol == NULL) {
         p->error = INTERNAL_ERROR;
         free(name);
@@ -1422,7 +1423,7 @@ static Ast *parseSetter(Parser *p, bool isStatic, char *name) {
     }
     
     // Pre AST musíme vytvoriť kópiu parametra
-    char *paramNameForAst = strdup(paramName);
+    char *paramNameForAst = func_strdup(paramName);
     if (paramNameForAst == NULL) {
         p->error = INTERNAL_ERROR;
         free(name);
@@ -1466,7 +1467,7 @@ static Ast *parseSetter(Parser *p, bool isStatic, char *name) {
     scopePop(p);
     
     // astSetter dostane DUPLIKÁT pôvodného mena parametra
-    char *setterParamName = strdup(paramName);
+    char *setterParamName = func_strdup(paramName);
     if (setterParamName == NULL) {
         p->error = INTERNAL_ERROR;
         free(name);
@@ -1720,7 +1721,7 @@ static Ast *parsePrimary(Parser *p) {
             if (accept(p, TOKEN_LPAREN)) {
                 // ID(...) - volanie funkcie/gettera/settera
                 AstList *args = NULL;
-                int argCount = 0;
+               // int argCount = 0;
 
                 if (currentType(p) != TOKEN_RPAREN) {
                     Ast *argument = parseExpression(p);
@@ -1735,7 +1736,7 @@ static Ast *parsePrimary(Parser *p) {
                         astFreeList(args);
                         return NULL;
                     }
-                    argCount = 1;
+                    //argCount = 1;
                     
                     while (currentType(p) == TOKEN_COMMA) {
                         updateToken(p);
@@ -1752,7 +1753,7 @@ static Ast *parsePrimary(Parser *p) {
                             astFreeList(args);
                             return NULL;
                         }
-                        argCount++;
+                        //argCount++;
                     }
                 }
                 
@@ -1885,7 +1886,7 @@ static Ast *parsePrimary(Parser *p) {
             // Pôvodný GID syntax (bez DOT)
             if (accept(p, TOKEN_LPAREN)) {
                 AstList *args = NULL;
-                int argCount = 0;
+                //int argCount = 0;
 
                 if (currentType(p) != TOKEN_RPAREN) {
                     Ast *argument = parseExpression(p);
@@ -1900,7 +1901,7 @@ static Ast *parsePrimary(Parser *p) {
                         astFreeList(args);
                         return NULL;
                     }
-                    argCount = 1;
+                    //argCount = 1;
                     
                     while (currentType(p) == TOKEN_COMMA) {
                         updateToken(p);
@@ -1917,7 +1918,7 @@ static Ast *parsePrimary(Parser *p) {
                             astFreeList(args);
                             return NULL;
                         }
-                        argCount++;
+                        //argCount++;
                     }
                 }
                 
@@ -2023,12 +2024,13 @@ static Ast *parseIfjCall(Parser *p) {
     
     // Vytvor plný názov funkcie
     char *fullName;
-    if (asprintf(&fullName, "Ifj.%s", methodName) < 0) {
+    if (func_asprintf(&fullName, "Ifj.%s", methodName) == -1) {
         p->error = INTERNAL_ERROR;
         free(methodName);
         astFreeList(args);
         return NULL;
     }
+
     
     //printf("DEBUG: Ifj call %s with %d arguments\n", fullName, argCount);
     
