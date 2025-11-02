@@ -6,9 +6,9 @@ TEST_INPUT = semantic-tests/factorial.ifj25
 # Semantické testy
 SEMANTIC_TEST_DIR = semantic-tests
 
-SRCS = main.c parser.c scanner.c symtable.c ast.c semantic.c
+SRCS = main.c parser.c scanner.c symtable.c ast.c semantic.c code_gen.c
 OBJS = $(SRCS:.c=.o)
-HEADERS = parser.h scanner.h symtable.h ast.h error.h semantic.h
+HEADERS = parser.h scanner.h symtable.h ast.h error.h semantic.h code_gen.h
 
 $(TARGET): $(OBJS)
 	$(CC) $(CFLAGS) -o $(TARGET) $(OBJS)
@@ -30,6 +30,9 @@ ast.o: ast.c ast.h error.h
 
 semantic.o: semantic.c semantic.h parser.h ast.h
 	$(CC) $(CFLAGS) -c semantic.c
+
+code_gen.o: code_gen.c code_gen.h parser.h ast.h
+	$(CC) $(CFLAGS) -c code_gen.c
 
 test: $(TARGET)
 	@echo "=== Test so súborom $(TEST_INPUT) ==="

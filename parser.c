@@ -11,7 +11,6 @@
 #include "ast.h"
 #include "semantic.h"
 
-
 // Scope structure definition
 struct Scope {
     htab_t *locals;
