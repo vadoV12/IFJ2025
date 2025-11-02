@@ -2,11 +2,7 @@
 #include <stdlib.h>
 #include "parser.h"
 #include "scanner.h"
-
-void signal_handler(void) {
-    printf("\n=== PROGRAM INTERRUPTED ===\n");
-    exit(1);
-}
+#include "code_gen.h"
 
 int main(int argc, char *argv[]) {
     if (argc != 2) {
@@ -20,37 +16,25 @@ int main(int argc, char *argv[]) {
         return 1;
     }
     
-    printf("=== IFJ25 Compiler Test ===\n");
-    printf("Input file: %s\n", argv[1]);
-    
     scanner_init(input);
-    printf("Scanner initialized with file\n");
     
     Parser parser;
     parserInit(&parser);
-    printf("Parser initialized\n");
-    
-    printf("Step 4: Starting parse function...\n");
+
     fflush(stdout);
     
-    // Parsovanie (už obsahuje semantické kontroly)
     error_code result = parse(&parser);
     
-    printf("Step 5: Parse function returned: %d\n", result);
     
     if (result != NO_ERROR) {
         fprintf(stderr, "Error: %d\n", result);
-    } else {
-        printf("✓ Compilation completed successfully!\n\n");
-        
-        // Výpis symbol table
-        printSymbolTable(&parser);
-    }
+        return result;
+    } 
     
-    // Čistenie
+    Ast *root=parser.root;
+    generate_code(root,&parser);
     parserFree(&parser);
     fclose(input);
     
-    printf("Step 6: Cleanup completed\n");
     return result;
 }
