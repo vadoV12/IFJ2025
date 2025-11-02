@@ -52,7 +52,9 @@ void escape_sequence(Ast *expression){
                             printf("\\%03d",val);
                         }
                         i=i+2;
+                        break;
                     }
+                    printf("\\092");
                     break;
                 default:
                     printf("\\092%c",name[i]);
@@ -147,8 +149,16 @@ void code_gen_wrenfunctions(){
     printf("JUMP str_done\n");
 
     printf("LABEL str_float\n");
+    printf("DEFVAR LF@int_part\n");
+    printf("FLOAT2INT LF@int_part LF@value\n");
+    printf("INT2FLOAT LF@int_part LF@int_part\n");
+    printf("JUMPIFEQ str_float_is_int LF@value LF@int_part\n");
     printf("FLOAT2STR LF@result LF@value\n");
     printf("JUMP str_done\n");
+
+    printf("LABEL str_float_is_int\n");
+    printf("FLOAT2INT LF@int_part LF@value\n");
+    printf("INT2STR LF@result LF@int_part\n");
 
     printf("LABEL str_done\n");
     printf("PUSHS LF@result\n");
@@ -227,15 +237,20 @@ void code_gen_wrenfunctions(){
     printf("LABEL Ifj_substring\n");
     printf("CREATEFRAME\n");
     printf("PUSHFRAME\n");
-    printf("DEFVAR LF@j\n");
-    printf("POPS LF@j\n");
-    printf("DEFVAR LF@i\n");
-    printf("POPS LF@i\n");
+    printf("DEFVAR LF@j_f\n");
+    printf("POPS LF@j_f\n");
+    printf("DEFVAR LF@i_f\n");
+    printf("POPS LF@i_f\n");
     printf("DEFVAR LF@string\n");
     printf("POPS LF@string\n");
     printf("DEFVAR LF@cond\n");
     printf("DEFVAR LF@result\n");
     printf("MOVE LF@result string@\n");
+
+    printf("DEFVAR LF@i\n");
+    printf("DEFVAR LF@j\n");
+    printf("FLOAT2INT LF@i LF@i_f\n");
+    printf("FLOAT2INT LF@j LF@j_f\n");
 
     printf("LT LF@cond LF@i int@0\n");
     printf("JUMPIFEQ substring_null LF@cond bool@true\n");
@@ -243,7 +258,7 @@ void code_gen_wrenfunctions(){
     printf("LT LF@cond LF@j int@0\n");
     printf("JUMPIFEQ substring_null LF@cond bool@true\n");
 
-    printf("LT LF@cond LF@j LF@i\n");
+    printf("GT LF@cond LF@i LF@j\n");
     printf("JUMPIFEQ substring_null LF@cond bool@true\n");
 
     printf("DEFVAR LF@length\n");
@@ -293,12 +308,12 @@ void code_gen_wrenfunctions(){
     printf("GE LF@cond LF@result LF@length\n");       
     printf("JUMPIFEQ ord_ERROR LF@cond bool@true\n");
 
-    printf("STRI2INT LF@result2 LF@string LF@i\n");
-    printf("INT2FLOAT LF@result LF@result\n"); 
+    printf("STRI2INT LF@result2 LF@string LF@result\n");
+    printf("INT2FLOAT LF@result2 LF@result2\n"); 
     printf("JUMP ord_DONE\n");
 
     printf("LABEL ord_ERROR\n");
-    printf("MOVE LF@result2 float@0\n");
+    printf("MOVE LF@result2 float@0.0\n");
 
     printf("LABEL ord_DONE\n");
     printf("PUSHS LF@result2\n");
