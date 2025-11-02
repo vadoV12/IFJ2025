@@ -75,7 +75,7 @@ void code_gen_globalvar(htab_pair_t *pair){
 
 void code_gen_wrenfunctions(){
     //write
-    printf("LABEL Ifj.write\n");
+    printf("LABEL Ifj_write\n");
     printf("CREATEFRAME\n");        
     printf("PUSHFRAME\n");
     printf("DEFVAR LF@var\n");
@@ -84,7 +84,7 @@ void code_gen_wrenfunctions(){
     printf("POPFRAME\n");
     printf("RETURN\n\n");
     //read_str
-    printf("LABEL Ifj.read_str\n");
+    printf("LABEL Ifj_read_str\n");
     printf("CREATEFRAME\n");
     printf("PUSHFRAME\n");
     printf("DEFVAR LF@result\n");
@@ -93,7 +93,7 @@ void code_gen_wrenfunctions(){
     printf("POPFRAME\n");
     printf("RETURN\n\n");
     //read_num
-    printf("LABEL Ifj.read_num\n");
+    printf("LABEL Ifj_read_num\n");
     printf("CREATEFRAME\n");
     printf("PUSHFRAME\n");
     printf("DEFVAR LF@result\n");
@@ -102,7 +102,7 @@ void code_gen_wrenfunctions(){
     printf("POPFRAME\n");
     printf("RETURN\n\n");
     //floor
-    printf("LABEL Ifj.floor\n");
+    printf("LABEL Ifj_floor\n");
     printf("CREATEFRAME\n");
     printf("PUSHFRAME\n");
     printf("DEFVAR LF@float\n");
@@ -114,7 +114,7 @@ void code_gen_wrenfunctions(){
     printf("POPFRAME\n");
     printf("RETURN\n\n");
     //str       
-    printf("LABEL Ifj.str\n");
+    printf("LABEL Ifj_str\n");
     printf("CREATEFRAME\n");
     printf("PUSHFRAME\n");
     printf("DEFVAR LF@value\n");
@@ -155,7 +155,7 @@ void code_gen_wrenfunctions(){
     printf("POPFRAME\n");
     printf("RETURN\n\n");
     //length
-    printf("LABEL Ifj.length\n");
+    printf("LABEL Ifj_length\n");
     printf("CREATEFRAME\n");
     printf("PUSHFRAME\n");
     printf("DEFVAR LF@string\n");
@@ -167,7 +167,7 @@ void code_gen_wrenfunctions(){
     printf("POPFRAME\n");
     printf("RETURN\n\n");   
     //strcmp
-    printf("LABEL Ifj.strcmp\n");
+    printf("LABEL Ifj_strcmp\n");
     printf("CREATEFRAME\n");
     printf("PUSHFRAME\n");
     printf("DEFVAR LF@string2\n");
@@ -212,7 +212,7 @@ void code_gen_wrenfunctions(){
     printf("JUMP strcmp_DONE\n");
 
     printf("LABEL strcmp_ONE\n");
-    printf("MOVE LF@result3 float@1.0n");   
+    printf("MOVE LF@result3 float@1.0\n");   
     printf("JUMP strcmp_DONE\n");
 
     printf("LABEL strcmp_ZERO\n");
@@ -224,39 +224,88 @@ void code_gen_wrenfunctions(){
     printf("POPFRAME\n");
     printf("RETURN\n\n");
     //substring     
-    printf("LABEL Ifj.substring\n");
+    printf("LABEL Ifj_substring\n");
     printf("CREATEFRAME\n");
     printf("PUSHFRAME\n");
+    printf("DEFVAR LF@j\n");
+    printf("POPS LF@j\n");
+    printf("DEFVAR LF@i\n");
+    printf("POPS LF@i\n");
+    printf("DEFVAR LF@string\n");
+    printf("POPS LF@string\n");
+    printf("DEFVAR LF@cond\n");
+    printf("DEFVAR LF@result\n");
+    printf("MOVE LF@result string@\n");
 
+    printf("LT LF@cond LF@i int@0\n");
+    printf("JUMPIFEQ substring_null LF@cond bool@true\n");
+
+    printf("LT LF@cond LF@j int@0\n");
+    printf("JUMPIFEQ substring_null LF@cond bool@true\n");
+
+    printf("LT LF@cond LF@j LF@i\n");
+    printf("JUMPIFEQ substring_null LF@cond bool@true\n");
+
+    printf("DEFVAR LF@length\n");
+    printf("STRLEN LF@length LF@string\n");
+    printf("GE LF@cond LF@i LF@length\n");
+    printf("JUMPIFEQ substring_null LF@cond bool@true\n");
+    printf("GT LF@cond LF@j LF@length\n");
+    printf("JUMPIFEQ substring_null LF@cond bool@true\n");
+
+    printf("DEFVAR LF@count\n");
+    printf("MOVE LF@count LF@i\n");
+    printf("DEFVAR LF@char\n");
+
+    printf("LABEL substring_loop\n");
+    printf("GE LF@cond LF@count LF@j\n");
+    printf("JUMPIFEQ substring_done LF@cond bool@true\n");
+    printf("GETCHAR LF@char LF@string LF@count\n");
+    printf("CONCAT LF@result LF@result LF@char\n");
+    printf("ADD LF@count LF@count int@1\n");
+    printf("JUMP substring_loop\n");
+
+    printf("LABEL substring_null\n");
+    printf("MOVE LF@result nil@nil\n");
+
+    printf("LABEL substring_done\n");
+    printf("PUSHS LF@result\n");
     printf("POPFRAME\n");
     printf("RETURN\n\n");
     //ord           
-    printf("LABEL Ifj.ord\n");
+    printf("LABEL Ifj_ord\n");
     printf("CREATEFRAME\n");
     printf("PUSHFRAME\n");
-    printf("DEFVAR LF@char\n");
     printf("DEFVAR LF@i\n");
     printf("POPS LF@i\n");
     printf("DEFVAR LF@string\n");
     printf("POPS LF@string\n");
     printf("DEFVAR LF@result\n");
-    printf("DEFVAR LF@result2\n");
-    printf("STRLEN LF@result LF@string\n");
+    printf("DEFVAR LF@length\n");
+    printf("STRLEN LF@length LF@string\n");
     printf("DEFVAR LF@cond\n");
-    printf("LT LF@cond LF@result LF@i\n");
+    printf("DEFVAR LF@result2\n");
+
+    printf("JUMPIFEQ ord_ERROR LF@length int@0\n");   
+    printf("FLOAT2INT LF@result LF@i\n");          
+    printf("LT LF@cond LF@result int@0\n");        
     printf("JUMPIFEQ ord_ERROR LF@cond bool@true\n");
-    printf("JUMPIFEQ ord_ERROR LF@result float@0.0\n");
-    printf("GETCHAR LF@char LF@string LF@i\n");
+    printf("GE LF@cond LF@result LF@length\n");       
+    printf("JUMPIFEQ ord_ERROR LF@cond bool@true\n");
+
     printf("STRI2INT LF@result2 LF@string LF@i\n");
+    printf("INT2FLOAT LF@result LF@result\n"); 
     printf("JUMP ord_DONE\n");
+
     printf("LABEL ord_ERROR\n");
     printf("MOVE LF@result2 float@0\n");
+
     printf("LABEL ord_DONE\n");
     printf("PUSHS LF@result2\n");
     printf("POPFRAME\n");
     printf("RETURN\n\n");
     //chr
-    printf("LABEL Ifj.chr\n");
+    printf("LABEL Ifj_chr\n");
     printf("CREATEFRAME\n");
     printf("PUSHFRAME\n");
     printf("DEFVAR LF@value\n");
@@ -267,8 +316,6 @@ void code_gen_wrenfunctions(){
     printf("PUSHS LF@result\n");
     printf("POPFRAME\n");
     printf("RETURN\n\n");
-
-
 }
 
 void generate_code(Ast *root,Parser *parser){
@@ -351,31 +398,28 @@ void code_gen_statements(Ast *statements){
         else
             printf("POPS LF@%s\n",statements->ast.st_assign.name);
         break;
-    case AST_ST_IF:
-    {
+    case AST_ST_IF:{
         static unsigned long int count_if=0;
-        printf("LABEL if_start%lu\n",count_if);
+        printf("LABEL $if_start%lu\n",count_if);
         code_gen_expression(statements->ast.st_if.condition);
         printf("PUSHS bool@true\n");
-        printf("JUMPIFNEQS if_else%lu\n",count_if);
+        printf("JUMPIFNEQS $if_else%lu\n",count_if);
         code_gen_block(statements->ast.st_if.ifBlock);
-        printf("JUMP if_end%lu\n",count_if);
-        printf("LABEL if_else%lu\n",count_if);
+        printf("JUMP $if_end%lu\n",count_if);
+        printf("LABEL $if_else%lu\n",count_if);
         if(statements->ast.st_if.elseBlock!=NULL)
         {
             code_gen_block(statements->ast.st_if.elseBlock);
         }
-        printf("LABEL if_end%lu\n",count_if);
+        printf("LABEL $if_end%lu\n",count_if);
         count_if++;
         break;
     }
     case AST_ST_RETURN:
-        if(statements->ast.st_return.ex!=NULL)
-        {
+        if(statements->ast.st_return.ex!=NULL){
             code_gen_expression(statements->ast.st_return.ex);
         }
-        else
-        {
+        else{
             printf("PUSHS nil@nil\n");
         }
         printf("POPFRAME\n");
@@ -385,16 +429,15 @@ void code_gen_statements(Ast *statements){
         printf("DEFVAR LF@%s\n",statements->ast.st_var.name);
         printf("MOVE LF@%s nil@nil\n",statements->ast.st_var.name); 
         break;
-    case AST_ST_WHILE:
-    {
+    case AST_ST_WHILE:{
         static unsigned long int count_while=0;
-        printf("LABEL while_start%lu\n",count_while);
+        printf("LABEL $while_start%lu\n",count_while);
         code_gen_expression(statements->ast.st_while.condition);
         printf("PUSHS bool@true\n");
-        printf("JUMPIFNEQS while_end%lu\n",count_while);
+        printf("JUMPIFNEQS $while_end%lu\n",count_while);
         code_gen_block(statements->ast.st_while.body);
-        printf("JUMP while_start%lu\n",count_while);
-        printf("LABEL while_end%lu\n",count_while);
+        printf("JUMP $while_start%lu\n",count_while);
+        printf("LABEL $while_end%lu\n",count_while);
         count_while++;
         break;
     }
@@ -409,8 +452,7 @@ void code_gen_statements(Ast *statements){
 }
 
 void code_gen_expression(Ast *expression){
-    if(expression==NULL)
-    {
+    if(expression==NULL){
         return;
     }
     switch(expression->type){
@@ -492,13 +534,17 @@ void code_gen_expression(Ast *expression){
             printf("PUSHS bool@false\n");
         }
         break;
-    case AST_EX_FUNC_CALL:
-    {
+    case AST_EX_FUNC_CALL:{
         AstList *arguments=expression->ast.ex_func_call.args;
         for(;arguments!=NULL;arguments=arguments->next){
             code_gen_expression(arguments->node);
         }
+        if(strncmp(expression->ast.ex_func_call.name,"Ifj.",4)==0){
+            printf("CALL Ifj_%s\n",expression->ast.ex_func_call.name+4);
+        }
+        else{
         printf("CALL %s\n",expression->ast.ex_func_call.name);
+        }
         break;
     }
     case AST_EX_GID:
@@ -510,8 +556,7 @@ void code_gen_expression(Ast *expression){
     case AST_EX_NULL:
         printf("PUSHS nil@nil\n");
         break;
-    case AST_EX_NUM:
-    {
+    case AST_EX_NUM:{
         double value=expression->ast.ex_num.value;
         if(value==(long long)value){
             printf("PUSHS float@%lld.0\n",(long long)value);
