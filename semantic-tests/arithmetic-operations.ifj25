@@ -1,0 +1,13 @@
+import "ifj25" for Ifj
+
+class Program {
+    static main() {
+        var x = 10 + 5.5    // 15.5
+        var y = 3.0 * 2     // 6.0
+        var z = 8 / 2       // 4.0
+
+        Ifj.write(x)
+        Ifj.write(y)
+        Ifj.write(z)
+    }
+}
