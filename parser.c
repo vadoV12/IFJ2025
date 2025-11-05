@@ -50,7 +50,7 @@ static bool globalAddVar(Parser *p, const char *name);
 static bool globalHasVar(Parser *p, const char *name);
 
 // Function table management
-static bool funcAdd(Parser *p, const char *name);
+static bool funcAdd(Parser *p, const char *name, int paramCount);
 //static bool funcHas(Parser *p, const char *name);
 
 // Parsing functions
@@ -133,29 +133,27 @@ static void initBuiltinFunctions(Parser *p) {
     
     printf("DEBUG: Added built-in functions with and without Ifj. prefix\n");
     
-    // Pridaj do funcTable
-    funcAdd(p, "Ifj.read_str");
-    funcAdd(p, "Ifj.read_num"); 
-    funcAdd(p, "Ifj.write");
-    funcAdd(p, "Ifj.floor");
-    funcAdd(p, "Ifj.str");
-    funcAdd(p, "Ifj.length");
-    funcAdd(p, "Ifj.substring");
-    funcAdd(p, "Ifj.strcmp");
-    funcAdd(p, "Ifj.ord");
-    funcAdd(p, "Ifj.chr");
+    funcAdd(p, "Ifj.read_str", 0);
+    funcAdd(p, "Ifj.read_num", 0); 
+    funcAdd(p, "Ifj.write", 1);
+    funcAdd(p, "Ifj.floor", 1);
+    funcAdd(p, "Ifj.str", 1);
+    funcAdd(p, "Ifj.length", 1);
+    funcAdd(p, "Ifj.substring", 3);
+    funcAdd(p, "Ifj.strcmp", 2);
+    funcAdd(p, "Ifj.ord", 2);
+    funcAdd(p, "Ifj.chr", 1);
     
-    // Pridaj do funcTable aj bez prefixu
-    funcAdd(p, "write");
-    funcAdd(p, "read_str");
-    funcAdd(p, "read_num");
-    funcAdd(p, "floor");
-    funcAdd(p, "str");
-    funcAdd(p, "length");
-    funcAdd(p, "substring");
-    funcAdd(p, "strcmp");
-    funcAdd(p, "ord");
-    funcAdd(p, "chr");
+    funcAdd(p, "write", 1);
+    funcAdd(p, "read_str", 0);
+    funcAdd(p, "read_num", 0);
+    funcAdd(p, "floor", 1);
+    funcAdd(p, "str", 1);
+    funcAdd(p, "length", 1);
+    funcAdd(p, "substring", 3);
+    funcAdd(p, "strcmp", 2);
+    funcAdd(p, "ord", 2);
+    funcAdd(p, "chr", 1);
     
     printf("DEBUG: Finished adding built-in functions to funcTable\n");
 }
@@ -177,37 +175,92 @@ static void freeSymbolTable(Parser *p) {
     p->symbolTable.count = 0;
 }
 
+static char* make_function_key_typed(const char *name, int paramCount, SymbolType symType) {
+    char *key;
+    const char *prefix = "";
+    
+    switch (symType) {
+        case SYM_GETTER:
+            prefix = "getter:";
+            break;
+        case SYM_SETTER:
+            prefix = "setter:";
+            break;
+        case SYM_FUNCTION:
+        case SYM_BUILTIN:
+            prefix = "func:";
+            break;
+        default:
+            prefix = "unknown:";
+    }
+    
+    if (func_asprintf(&key, "%s%s#%d", prefix, name, paramCount) == -1) {
+        return NULL;
+    }
+    return key;
+}
+
+static bool funcAddTyped(Parser *p, const char *name, int paramCount, SymbolType symType) {
+    char *key = make_function_key_typed(name, paramCount, symType);
+    if (!key) {
+        p->error = INTERNAL_ERROR;
+        return false;
+    }
+    
+    if (htab_find(p->funcTable, key) != NULL) {
+        free(key);
+        return false;
+    }
+    
+    (void)htab_lookup_add(p->funcTable, key);
+    free(key);
+    return true;
+}
+
+static bool funcAdd(Parser *p, const char *name, int paramCount) {
+    return funcAddTyped(p, name, paramCount, SYM_FUNCTION);
+}
 static bool addSymbol(Parser *p, const char *name, SymbolType symType, 
                      DataType dataType, bool isGlobal, bool isStatic,
                      int paramCount, Ast *definition) {
-    //printf("DEBUG: addSymbol - Attempting to add: %s (type: %d)\n", name, symType);
     
-    // ✅ Kontrola duplicity LEN pre globálne symboly (funkcie, gettery, settery)
     if (symType == SYM_FUNCTION || symType == SYM_BUILTIN || 
         symType == SYM_GETTER || symType == SYM_SETTER) {
         
         Symbol *existing = p->symbolTable.symbols;
         while (existing != NULL) {
-            // Kontroluj iba symboly rovnakého globálneho typu
-            if ((existing->symType == SYM_FUNCTION || existing->symType == SYM_BUILTIN ||
-                 existing->symType == SYM_GETTER || existing->symType == SYM_SETTER) &&
-                strcmp(existing->name, name) == 0) {
-                //printf("DEBUG: addSymbol - DUPLICATE FUNCTION/GETTER/SETTER: %s\n", name);
-                p->error = SEM_REDEF_ERROR;
-                return false;
+            if (strcmp(existing->name, name) == 0) {
+                
+                //dva gettery = konflikt
+                if (symType == SYM_GETTER && existing->symType == SYM_GETTER) {
+                    printf("DEBUG: addSymbol - DUPLICATE: getter '%s'\n", name);
+                    p->error = SEM_REDEF_ERROR;
+                    return false;
+                }
+                // dva settery = konflikt
+                if (symType == SYM_SETTER && existing->symType == SYM_SETTER) {
+                    printf("DEBUG: addSymbol - DUPLICATE: setter '%s'\n", name);
+                    p->error = SEM_REDEF_ERROR;
+                    return false;
+                }
+                
             }
             existing = existing->next;
         }
     }
     
     Symbol *newSym = (Symbol *)calloc(1, sizeof(Symbol));
-    /*
-    if (!newSym) {
+    if (newSym == NULL) {
         p->error = INTERNAL_ERROR;
         return false;
-    }*/
+    }
     
     newSym->name = func_strdup(name);
+    if (newSym->name == NULL) {
+        free(newSym);
+        p->error = INTERNAL_ERROR;
+        return false;
+    }
     newSym->symType = symType;
     newSym->dataType = dataType;
     newSym->isGlobal = isGlobal;
@@ -218,7 +271,11 @@ static bool addSymbol(Parser *p, const char *name, SymbolType symType,
     p->symbolTable.symbols = newSym;
     p->symbolTable.count++;
     
-    //printf("DEBUG: addSymbol - SUCCESSFULLY added: %s\n", name);
+    printf("DEBUG: addSymbol - SUCCESSFULLY added: %s '%s' with %d params\n", 
+           (symType == SYM_GETTER ? "getter" : 
+            symType == SYM_SETTER ? "setter" : 
+            symType == SYM_BUILTIN ? "builtin" : "function"),
+           name, paramCount);
     return true;
 }
 
@@ -231,11 +288,11 @@ static error_code updateToken(Parser *p) {
         printf(" ('%s')", p->currentToken.content.ident ? p->currentToken.content.ident : "NULL");
     }
     printf("\n");
-    fflush(stdout);  // ← PRIDAJTE TOTO
+    fflush(stdout);  
     
     if (status != NO_ERROR) {
         printf("DEBUG: scanner_next returned ERROR: %d\n", status);
-        fflush(stdout);  // ← A TOTO
+        fflush(stdout);  
         p->error = status;
     }
     return status;
@@ -327,10 +384,6 @@ static bool scopeAddLocal (Parser *p, const char *name) {
     return true;
 }
 
-/*
-static bool scopeHasLocal(Parser *p, const char *name) {
-    return p->scopeTop != NULL && htab_find(p->scopeTop->locals, name) != NULL;
-}*/
 
 static bool scopeFindAny(Parser *p, const char *name) {
     for (Scope *s = p->scopeTop; s != NULL; s = s->parent) {
@@ -363,31 +416,6 @@ static bool globalHasVar(Parser *p, const char *name) {
     return htab_find(p->globalVars, name) != NULL;
 }
 
-static bool funcAdd(Parser *p, const char *name) {
-    if (htab_find(p->funcTable, name) != NULL) {
-        return false;
-    }
-    (void)htab_lookup_add(p->funcTable, name);
-    return true;
-}
-/*
-static bool funcHas (Parser *p, const char *name) {
-    // Skontroluj najprv funcTable
-    if (htab_find(p->funcTable, name) != NULL) {
-        return true;
-    }
-    
-    // Potom skontroluj built-in funkcie v symbol table
-    Symbol *current = p->symbolTable.symbols;
-    while (current != NULL) {
-        if (current->symType == SYM_BUILTIN && strcmp(current->name, name) == 0) {
-            return true;
-        }
-        current = current->next;
-    }
-    
-    return false;
-}*/
 
 static void parseProlog(Parser *p) {
     expect(p, TOKEN_KW_IMPORT);
@@ -403,14 +431,7 @@ static void parseProlog(Parser *p) {
     expect(p, TOKEN_KW_FOR);
     if (p->error) return;
 
-    // KONTROLA "Ifj" ako ID
-    /*
-    if (currentType(p) != TOKEN_ID || 
-        strcmp(p->currentToken.content.ident, "Ifj") != 0) {
-        p->error = SYNTACTIC_ERROR;
-        return;
-    }*/
-    //updateToken(p);
+    
     expect(p, TOKEN_KW_IFJ);
     if (p->error) return;
     
@@ -418,11 +439,12 @@ static void parseProlog(Parser *p) {
 }
 
 static void parseClass(Parser *p) {
-    //printf("DEBUG: parseClass - expecting CLASS\n");
+    printf("DEBUG: parseClass - START\n");
+    fflush(stdout);
+    
     expect(p, TOKEN_KW_CLASS);
     if (p->error) return;
 
-    //printf("DEBUG: parseClass - checking ID 'Program'\n");
     if (currentType(p) != TOKEN_ID || p->currentToken.content.ident == NULL || 
         strcmp(p->currentToken.content.ident, "Program") != 0) {
         p->error = SYNTACTIC_ERROR;
@@ -430,11 +452,9 @@ static void parseClass(Parser *p) {
     }
     updateToken(p);
 
-    //printf("DEBUG: parseClass - expecting LBRACE\n");
     expect(p, TOKEN_LBRACE);
     if (p->error) return;
 
-    //printf("DEBUG: parseClass - skipping EOLs\n");
     while (currentType(p) == TOKEN_EOL) {
         updateToken(p);
     }
@@ -443,15 +463,27 @@ static void parseClass(Parser *p) {
         p->root = astProgram();
     }
 
-    //printf("DEBUG: parseClass - starting to parse functions\n");
+    printf("DEBUG: parseClass - starting to parse functions\n");
+    fflush(stdout);
+    
+    int funcCount = 0;
+    printf("DEBUG: parseClass - before while loop, token=%d\n", currentType(p));
     while (currentType(p) != TOKEN_RBRACE && currentType(p) != TOKEN_EOF && p->error == NO_ERROR) {
         if (currentType(p) == TOKEN_EOL) {
             updateToken(p);
             continue;
         }
-        //printf("DEBUG: parseClass - parsing function\n");
+        
+        printf("DEBUG: parseClass - parsing function #%d\n", ++funcCount);
+        fflush(stdout);
+        
         Ast *func = parseFunction(p);
-        if (p->error) return;
+        if (p->error) {
+            printf("DEBUG: parseClass - ERROR in parseFunction: %d\n", p->error);
+            fflush(stdout);
+            return;
+        }
+        
         if (astListAppend(&p->root->ast.program.functions, func) == NULL) {
             p->error = INTERNAL_ERROR;
             astFree(func);
@@ -463,8 +495,13 @@ static void parseClass(Parser *p) {
         }
     }
 
-    //printf("DEBUG: parseClass - expecting RBRACE\n");
+    printf("DEBUG: parseClass - parsed %d functions\n", funcCount);
+    fflush(stdout);
+
     expect(p, TOKEN_RBRACE);
+    
+    printf("DEBUG: parseClass - DONE\n");
+    fflush(stdout);
 }
 
 static Ast *parseBlock(Parser *p) {
@@ -552,20 +589,6 @@ static Ast *parseBlock(Parser *p) {
 }
 
 static Ast *parseRegularFunction(Parser *p, bool isStatic, char *funcName) {
-    if (!addSymbol(p, funcName, SYM_FUNCTION, TYPE_DYNAMIC, false, isStatic, 0, NULL)) {
-        free(funcName);
-        if (p->error == NO_ERROR) {
-            p->error = SEM_REDEF_ERROR;
-        }
-        return NULL;
-    }
-
-    if (!funcAdd(p, funcName)) {
-        p->error = SEM_REDEF_ERROR;
-        free(funcName);
-        return NULL;
-    }
-
     expect(p, TOKEN_LPAREN);
     if (p->error) {
         free(funcName);
@@ -581,9 +604,7 @@ static Ast *parseRegularFunction(Parser *p, bool isStatic, char *funcName) {
     AstList *params = NULL;
     int paramCount = 0;
 
-    // ⭐⭐ SPRÁVNA ČASŤ - kontrola či nie je hneď RPAREN ⭐⭐
     if (currentType(p) != TOKEN_RPAREN) {
-        // Spracuj prvý parameter
         if (currentType(p) != TOKEN_ID || !p->currentToken.content.ident) {
             p->error = SYNTACTIC_ERROR;
             free(funcName);
@@ -616,8 +637,6 @@ static Ast *parseRegularFunction(Parser *p, bool isStatic, char *funcName) {
         DataType paramType = TYPE_DYNAMIC;
         if (!addSymbol(p, paramName, SYM_PARAMETER, paramType, false, false, 0, paramNode)) {
             free(funcName);
-            //free(paramName);
-            //astFree(paramNode);
             scopePop(p);
             astFreeList(params);
             return NULL;
@@ -625,9 +644,8 @@ static Ast *parseRegularFunction(Parser *p, bool isStatic, char *funcName) {
         paramCount++;
         updateToken(p);
 
-        // ⭐⭐ SPRÁVNA ČASŤ - while s kontrolou currentType ⭐⭐
         while (currentType(p) == TOKEN_COMMA) {
-            updateToken(p);  // zjedz čiarku
+            updateToken(p);
             
             if (currentType(p) != TOKEN_ID || !p->currentToken.content.ident) {
                 p->error = SYNTACTIC_ERROR;
@@ -667,12 +685,30 @@ static Ast *parseRegularFunction(Parser *p, bool isStatic, char *funcName) {
                 return NULL;
             }
             paramCount++;
-            updateToken(p);  // zjedz parameter
+            updateToken(p);
         }
     }
 
     expect(p, TOKEN_RPAREN);
     if (p->error) {
+        free(funcName);
+        scopePop(p);
+        astFreeList(params);
+        return NULL;
+    }
+
+    if (!addSymbol(p, funcName, SYM_FUNCTION, TYPE_DYNAMIC, false, isStatic, paramCount, NULL)) {
+        free(funcName);
+        scopePop(p);
+        astFreeList(params);
+        if (p->error == NO_ERROR) {
+            p->error = SEM_REDEF_ERROR;
+        }
+        return NULL;
+    }
+
+    if (!funcAddTyped(p, funcName, paramCount, SYM_FUNCTION)) {
+        p->error = SEM_REDEF_ERROR;
         free(funcName);
         scopePop(p);
         astFreeList(params);
@@ -697,11 +733,11 @@ static Ast *parseRegularFunction(Parser *p, bool isStatic, char *funcName) {
         p->sawMain = true;
     }
 
-    
     Symbol *current = p->symbolTable.symbols;
     while (current != NULL) {
-        if (current->symType == SYM_FUNCTION && strcmp(current->name, funcName) == 0) {
-            current->paramCount = paramCount;
+        if (current->symType == SYM_FUNCTION && 
+            strcmp(current->name, funcName) == 0 && 
+            current->paramCount == paramCount) {
             current->definition = func;
             break;
         }
@@ -742,7 +778,11 @@ static Ast *parseFunction(Parser *p) {
 
 static Ast *parseStatement(Parser *p) {
     switch (currentType(p)) {
-        case TOKEN_KW_VAR: {
+        case TOKEN_LBRACE: {  
+            printf("DEBUG: Found standalone block\n");
+            return parseBlock(p);
+        }
+       case TOKEN_KW_VAR: {
             updateToken(p);
             
             if (currentType(p) != TOKEN_ID || p->currentToken.content.ident == NULL) {
@@ -780,11 +820,12 @@ static Ast *parseStatement(Parser *p) {
                     return NULL;
                 }
 
-                DataType inferredType = inferTypeFromExpression(expr);
+                DataType inferredType = inferTypeFromExpression(p, expr);
                 Symbol *current = p->symbolTable.symbols;
                 while (current != NULL) {
                     if (current->symType == SYM_VARIABLE && strcmp(current->name, varName) == 0) {
                         current->dataType = inferredType;
+                        printf("DEBUG: Variable '%s' initialized with type %d\n", varName, inferredType);
                         break;
                     }
                     current = current->next;
@@ -900,6 +941,153 @@ static Ast *parseStatement(Parser *p) {
             return astStEx(ifjCall);
         }
 
+        case TOKEN_ID: {
+            bool isGid = false;
+            if (!p->currentToken.content.ident) {
+                p->error = SYNTACTIC_ERROR;
+                return NULL;
+            }
+            char *name = p->currentToken.content.ident;
+            p->currentToken.content.ident = NULL;
+            updateToken(p);
+
+            if (currentType(p) == TOKEN_LPAREN) {
+                // ID(...) - volanie funkcie
+                updateToken(p);
+                AstList *args = NULL;
+                
+                if (currentType(p) != TOKEN_RPAREN) {
+                    Ast *argument = parseExpression(p);
+                    if (p->error) {
+                        free(name);
+                        astFree(argument);
+                        return NULL;
+                    }
+                    if (astListAppend(&args, argument) == NULL) {
+                        p->error = INTERNAL_ERROR;
+                        free(name);
+                        astFreeList(args);
+                        return NULL;
+                    }
+
+                    while (currentType(p) == TOKEN_COMMA) {
+                        updateToken(p);
+                        Ast *nextArgument = parseExpression(p);
+                        if (p->error) {
+                            free(name);
+                            astFreeList(args);
+                            return NULL;
+                        }
+                        if (astListAppend(&args, nextArgument) == NULL) {
+                            p->error = INTERNAL_ERROR;
+                            free(name);
+                            astFree(nextArgument);
+                            astFreeList(args);
+                            return NULL;
+                        }
+                    }
+                }
+                
+                expect(p, TOKEN_RPAREN);
+                if (p->error) {
+                    free(name);
+                    astFreeList(args);
+                    return NULL;
+                }
+                
+                expect(p, TOKEN_EOL);
+                if (p->error) {
+                    free(name);
+                    astFreeList(args);
+                    return NULL;
+                }
+
+                Ast *funcCall = astExFuncCall(name, isGid, args);
+                return astStEx(funcCall);
+            }
+            else if (accept(p, TOKEN_ASSIGN)) {
+                // ID = expr
+                
+                Symbol *setter = NULL;
+                Symbol *current = p->symbolTable.symbols;
+                while (current != NULL) {
+                    if (current->symType == SYM_SETTER && 
+                        strcmp(current->name, name) == 0) {
+                        setter = current;
+                        break;
+                    }
+                    current = current->next;
+                }
+                
+                if (setter != NULL) {
+                    Ast *expr = parseExpression(p);
+                    if (p->error) {
+                        free(name);
+                        astFree(expr);
+                        return NULL;
+                    }
+
+                    expect(p, TOKEN_EOL);
+                    if (p->error) {
+                        free(name);
+                        astFree(expr);
+                        return NULL;
+                    }
+
+                    AstList *args = NULL;
+                    if (astListAppend(&args, expr) == NULL) {
+                        p->error = INTERNAL_ERROR;
+                        free(name);
+                        astFree(expr);
+                        return NULL;
+                    }
+                    
+                    printf("DEBUG: ID = value interpreted as setter call: %s\n", name);
+                    Ast *setterCall = astExFuncCall(name, false, args);
+                    return astStEx(setterCall);
+                }
+                
+                if (!scopeFindAny(p, name)) {
+                    p->error = SEM_UNDEFINED_ERROR;
+                    free(name);
+                    return NULL;
+                }
+                
+                Ast *expr = parseExpression(p);
+                if (p->error) {
+                    free(name);
+                    astFree(expr);
+                    return NULL;
+                }
+
+            Symbol *symbolToUpdate = p->symbolTable.symbols;  
+                while (symbolToUpdate != NULL) {
+                    if (symbolToUpdate->symType == SYM_VARIABLE && 
+                        strcmp(symbolToUpdate->name, name) == 0) {
+                        DataType newType = inferTypeFromExpression(p, expr);
+                        if (newType != TYPE_UNKNOWN) {
+                            printf("DEBUG: Updating symbol '%s' type from %d to %d\n", 
+                                name, symbolToUpdate->dataType, newType);
+                            symbolToUpdate->dataType = newType;
+                        }
+                        break;
+                    }
+                    symbolToUpdate = symbolToUpdate->next;
+                }
+
+                if (currentType(p) == TOKEN_EOL) {
+                    updateToken(p);
+                }
+
+                return astStAssign(name, expr);
+            } 
+            else {
+                p->error = SYNTACTIC_ERROR;
+                free(name);
+                return NULL;
+            }
+        }
+
         case TOKEN_GID: {
             bool isGid = (currentType(p) == TOKEN_GID);
             if (!p->currentToken.content.ident) {
@@ -910,7 +1098,6 @@ static Ast *parseStatement(Parser *p) {
             p->currentToken.content.ident = NULL;
             updateToken(p);
 
-            // ✅ NOVÉ: Spracovanie GID.ID syntax (Program.member)
             if (isGid && currentType(p) == TOKEN_DOT) {
                 updateToken(p); // Zjedz DOT
                 
@@ -924,7 +1111,6 @@ static Ast *parseStatement(Parser *p) {
                 p->currentToken.content.ident = NULL;
                 updateToken(p);
                 
-                // Program.member = value  → setter
                 if (accept(p, TOKEN_ASSIGN)) {
                     Ast *expr = parseExpression(p);
                     if (p->error) {
@@ -942,7 +1128,6 @@ static Ast *parseStatement(Parser *p) {
                         return NULL;
                     }
                     
-                    // Vytvor volanie settera: member(expr)
                     AstList *args = NULL;
                     if (astListAppend(&args, expr) == NULL) {
                         p->error = INTERNAL_ERROR;
@@ -952,16 +1137,14 @@ static Ast *parseStatement(Parser *p) {
                         return NULL;
                     }
                     
-                    free(name); // Program prefix ignorujeme
+                    free(name); 
                     printf("DEBUG: Parsed Program.setter = value as setter(%s)\n", memberName);
                     Ast *setterCall = astExFuncCall(memberName, false, args);
                     return astStEx(setterCall);
                 }
                 
-                // Program.member(...)  → volanie funkcie
                 if (accept(p, TOKEN_LPAREN)) {
                     AstList *args = NULL;
-                    //int argCount = 0;
                     
                     if (currentType(p) != TOKEN_RPAREN) {
                         Ast *argument = parseExpression(p);
@@ -979,7 +1162,6 @@ static Ast *parseStatement(Parser *p) {
                             astFreeList(args);
                             return NULL;
                         }
-                        //argCount++;
 
                         while (currentType(p) == TOKEN_COMMA) {
                             updateToken(p);
@@ -998,7 +1180,6 @@ static Ast *parseStatement(Parser *p) {
                                 astFreeList(args);
                                 return NULL;
                             }
-                            //argCount++;
                         }
                     }
 
@@ -1018,12 +1199,11 @@ static Ast *parseStatement(Parser *p) {
                         return NULL;
                     }
 
-                    free(name); // Program prefix ignorujeme
+                    free(name); 
                     Ast *funcCall = astExFuncCall(memberName, false, args);
                     return astStEx(funcCall);
                 }
                 
-                // Program.member  → getter call (ako statement)
                 expect(p, TOKEN_EOL);
                 if (p->error) {
                     free(name);
@@ -1036,11 +1216,9 @@ static Ast *parseStatement(Parser *p) {
                 return astStEx(getterCall);
             }
 
-            // ✅ PÔVODNÝ KÓD: ID(...) alebo GID(...) - volanie funkcie
             if (currentType(p) == TOKEN_LPAREN) {
                 updateToken(p);
                 AstList *args = NULL;
-               // int argCount = 0;
                 
                 if (currentType(p) != TOKEN_RPAREN) {
                     Ast *argument = parseExpression(p);
@@ -1057,8 +1235,6 @@ static Ast *parseStatement(Parser *p) {
                         return NULL;
                     }
 
-                    //argCount++;
-
                     while (currentType(p) == TOKEN_COMMA) {
                         updateToken(p);
                         Ast *nextArgument = parseExpression(p);
@@ -1074,7 +1250,6 @@ static Ast *parseStatement(Parser *p) {
                             astFreeList(args);
                             return NULL;
                         }
-                        //argCount++;
                     }
                 }
 
@@ -1096,12 +1271,32 @@ static Ast *parseStatement(Parser *p) {
                 return astStEx(funcCall);
             }
             
-            // ✅ PÔVODNÝ KÓD: ID = expr alebo GID = expr - priradenie
             else if (accept(p, TOKEN_ASSIGN)) {
                 if (isGid) {
+                    Symbol *existing = p->symbolTable.symbols;
+                    bool isFunction = false;
+                    while (existing != NULL) {
+                        if (existing->name && strcmp(existing->name, name) == 0) {
+                            if (existing->symType == SYM_FUNCTION || 
+                                existing->symType == SYM_GETTER || 
+                                existing->symType == SYM_SETTER ||
+                                existing->symType == SYM_BUILTIN) {
+                                isFunction = true;
+                                break;
+                            }
+                        }
+                        existing = existing->next;
+                    }
+                    
+                    if (isFunction) {
+                        printf("SEMANTIC: Cannot use '%s' as variable - already defined as function/getter/setter\n", name);
+                        p->error = SEM_REDEF_ERROR;
+                        free(name);
+                        return NULL;
+                    }
+                    
                     if (!globalHasVar(p, name)) {
                         if (!globalAddVar(p, name)) {
-                            printf("DEBUG: globalAddVar failed for '%s'\n", name);
                             printf("DEBUG: globalAddVar failed for '%s'\n", name);
                             p->error = SEM_REDEF_ERROR;
                             free(name);
@@ -1113,7 +1308,18 @@ static Ast *parseStatement(Parser *p) {
                         }
                     }
                 } else {
-                    if (!scopeFindAny(p, name)) {
+                    Symbol *setter = NULL;
+                    Symbol *current = p->symbolTable.symbols;
+                    while (current != NULL) {
+                        if (current->symType == SYM_SETTER && 
+                            strcmp(current->name, name) == 0) {
+                            setter = current;
+                            break;
+                        }
+                        current = current->next;
+                    }
+                    
+                    if (setter == NULL && !scopeFindAny(p, name)) {
                         p->error = SEM_UNDEFINED_ERROR;
                         free(name);
                         return NULL;
@@ -1139,146 +1345,20 @@ static Ast *parseStatement(Parser *p) {
                 return NULL;
             }
         }
-
-        case TOKEN_ID: {
-            bool isGid = false;
-            if (!p->currentToken.content.ident) {
-                p->error = SYNTACTIC_ERROR;
-                return NULL;
-            }
-            char *name = p->currentToken.content.ident;
-            p->currentToken.content.ident = NULL;
-            updateToken(p);
-
-            if (currentType(p) == TOKEN_LPAREN) {
-                updateToken(p);
-                AstList *args = NULL;
-               // int argCount = 0;
-                
-                if (currentType(p) != TOKEN_RPAREN) {
-                    Ast *argument = parseExpression(p);
-                    if (p->error) {
-                        free(name);
-                        astFree(argument);
-                        return NULL;
-                    }
-                    if (astListAppend(&args, argument) == NULL) {
-                        p->error = INTERNAL_ERROR;
-                        free(name);
-                        astFreeList(args);
-                        return NULL;
-                    }
-                    //argCount++;
-
-                    while (currentType(p) == TOKEN_COMMA) {
-                        updateToken(p);
-                        Ast *nextArgument = parseExpression(p);
-                        if (p->error) {
-                            free(name);
-                            astFreeList(args);
-                            return NULL;
-                        }
-                        if (astListAppend(&args, nextArgument) == NULL) {
-                            p->error = INTERNAL_ERROR;
-                            free(name);
-                            astFree(nextArgument);
-                            astFreeList(args);
-                            return NULL;
-                        }
-                        //argCount++;
-                    }
-                }
-                
-                expect(p, TOKEN_RPAREN);
-                if (p->error) {
-                    free(name);
-                    astFreeList(args);
-                    return NULL;
-                }
-                
-                expect(p, TOKEN_EOL);
-                if (p->error) {
-                    free(name);
-                    astFreeList(args);
-                    return NULL;
-                }
-
-                Ast *funcCall = astExFuncCall(name, isGid, args);
-                return astStEx(funcCall);
-            }
-            else if (accept(p, TOKEN_ASSIGN)) {
-                if (!scopeFindAny(p, name)) {
-                    p->error = SEM_UNDEFINED_ERROR;
-                    free(name);
-                    return NULL;
-                }
-                
-                Ast *expr = parseExpression(p);
-                if (p->error) {
-                    free(name);
-                    astFree(expr);
-                    return NULL;
-                }
-
-                if (currentType(p) == TOKEN_EOL) {
-                    updateToken(p);
-                }
-
-                return astStAssign(name, expr);
-            } else {
-                p->error = SYNTACTIC_ERROR;
-                free(name);
-                return NULL;
-            }
-        }
-
-        default: 
-            p->error = SYNTACTIC_ERROR;
-            return NULL;
-    }
+    } 
 }
         
-// Kompletne opravené parseGetter a parseSetter funkcie pre parser.c
-
 static Ast *parseGetter(Parser *p, bool isStatic, char *name) {
     printf("DEBUG: Parsing getter '%s'\n", name);
     
-    // ✅ PRIDANÉ: Kontrola duplicity s funkciami a settermi
-    Symbol *existing = p->symbolTable.symbols;
-    while (existing != NULL) {
-        if (existing->name && strcmp(existing->name, name) == 0) {
-            if (existing->symType == SYM_FUNCTION) {
-                printf("SEMANTIC: Getter '%s' conflicts with existing function\n", name);
-                p->error = SEM_REDEF_ERROR;
-                free(name);
-                return NULL;
-            }
-            if (existing->symType == SYM_SETTER) {
-                printf("SEMANTIC: Getter '%s' conflicts with existing setter\n", name);
-                p->error = SEM_REDEF_ERROR;
-                free(name);
-                return NULL;
-            }
-            if (existing->symType == SYM_GETTER) {
-                printf("SEMANTIC: Duplicate getter '%s'\n", name);
-                p->error = SEM_REDEF_ERROR;
-                free(name);
-                return NULL;
-            }
-        }
-        existing = existing->next;
-    }
     
-    // ✅ PRIDANÉ: Gettery môžu byť volané ako funkcie bez parametrov
-    // Pridaj do funcTable pre možnosť volania
-    if (!funcAdd(p, name)) {
+   if (!funcAddTyped(p, name, 0, SYM_GETTER)) {  // ✅ OPRAVENÉ
         printf("DEBUG: Failed to add getter '%s' to funcTable\n", name);
         p->error = SEM_REDEF_ERROR;
         free(name);
         return NULL;
     }
     
-    // ✅ PRIDANÉ: Getter má vlastný scope (aj keď nemá parametre)
     scopePush(p);
     if (p->error) {
         free(name);
@@ -1288,11 +1368,11 @@ static Ast *parseGetter(Parser *p, bool isStatic, char *name) {
     Ast *body = parseBlock(p);
     if (p->error) {
         free(name);
-        scopePop(p);  // ✅ PRIDANÉ: Upratanie scope
+        scopePop(p);
         return NULL;
     }
     
-    scopePop(p);  // ✅ PRIDANÉ: Pop scope po parsovaní tela
+    scopePop(p);
     
     Ast *getterNode = astGetter(name, isStatic, body);
     if (getterNode == NULL) {
@@ -1302,14 +1382,12 @@ static Ast *parseGetter(Parser *p, bool isStatic, char *name) {
         return NULL;
     }
     
-    // ✅ OPRAVENÉ: Getter má 0 parametrov, ale je callable
     if (!addSymbol(p, name, SYM_GETTER, TYPE_DYNAMIC, false, isStatic, 0, getterNode)) {
         free(name);
         astFree(getterNode);
         return NULL;
     }
     
-    // ✅ PRIDANÉ: Preskoč voliteľný EOL po getter definícii
     if (currentType(p) == TOKEN_EOL) {
         updateToken(p);
     }
@@ -1320,27 +1398,6 @@ static Ast *parseGetter(Parser *p, bool isStatic, char *name) {
 
 static Ast *parseSetter(Parser *p, bool isStatic, char *name) {
     printf("DEBUG: Parsing setter '%s'\n", name);
-    
-    // Kontrola duplicity - GETTER JE OK, len funkcia a duplicitný setter nie
-    Symbol *existing = p->symbolTable.symbols;
-    while (existing != NULL) {
-        if (existing->name && strcmp(existing->name, name) == 0) {
-            if (existing->symType == SYM_FUNCTION) {
-                printf("SEMANTIC: Setter '%s' conflicts with existing function\n", name);
-                p->error = SEM_REDEF_ERROR;
-                free(name);
-                return NULL;
-            }
-            
-            if (existing->symType == SYM_SETTER) {
-                printf("SEMANTIC: Duplicate setter '%s'\n", name);
-                p->error = SEM_REDEF_ERROR;
-                free(name);
-                return NULL;
-            }
-        }
-        existing = existing->next;
-    }
     
     expect(p, TOKEN_ASSIGN);
     if (p->error) {
@@ -1360,7 +1417,6 @@ static Ast *parseSetter(Parser *p, bool isStatic, char *name) {
         return NULL;
     }
     
-    // Prevezmi ownership parametra
     char *paramName = p->currentToken.content.ident;
     p->currentToken.content.ident = NULL;
     updateToken(p);
@@ -1372,30 +1428,13 @@ static Ast *parseSetter(Parser *p, bool isStatic, char *name) {
         return NULL;
     }
     
-    // Settery môžu byť volané ako funkcie s 1 parametrom
-    bool funcAddResult = funcAdd(p, name);
-    if (!funcAddResult) {
-        Symbol *getterCheck = p->symbolTable.symbols;
-        bool hasGetter = false;
-        while (getterCheck != NULL) {
-            if (getterCheck->name && strcmp(getterCheck->name, name) == 0 && 
-                getterCheck->symType == SYM_GETTER) {
-                hasGetter = true;
-                break;
-            }
-            getterCheck = getterCheck->next;
-        }
-        
-        if (!hasGetter) {
-            printf("DEBUG: Failed to add setter '%s' to funcTable\n", name);
-            p->error = SEM_REDEF_ERROR;
-            free(name);
-            free(paramName);
-            return NULL;
-        }
-        printf("DEBUG: Setter '%s' shares funcTable entry with existing getter\n", name);
+    if (!funcAddTyped(p, name, 1, SYM_SETTER)) {  
+        printf("DEBUG: Failed to add setter '%s' to funcTable\n", name);
+        p->error = SEM_REDEF_ERROR;
+        free(name);
+        free(paramName);
+        return NULL;
     }
-    
     scopePush(p);
     if (p->error) {
         free(name);
@@ -1403,7 +1442,6 @@ static Ast *parseSetter(Parser *p, bool isStatic, char *name) {
         return NULL;
     }
     
-    // Pridaj parameter do scope
     if (!scopeAddLocal(p, paramName)) {
         p->error = SEM_REDEF_ERROR;
         free(name);
@@ -1412,7 +1450,6 @@ static Ast *parseSetter(Parser *p, bool isStatic, char *name) {
         return NULL;
     }
     
-    // Pre symbol table musíme vytvoriť kópiu parametra
     char *paramNameForSymbol = func_strdup(paramName);
     if (paramNameForSymbol == NULL) {
         p->error = INTERNAL_ERROR;
@@ -1422,7 +1459,6 @@ static Ast *parseSetter(Parser *p, bool isStatic, char *name) {
         return NULL;
     }
     
-    // Pre AST musíme vytvoriť kópiu parametra
     char *paramNameForAst = func_strdup(paramName);
     if (paramNameForAst == NULL) {
         p->error = INTERNAL_ERROR;
@@ -1433,7 +1469,6 @@ static Ast *parseSetter(Parser *p, bool isStatic, char *name) {
         return NULL;
     }
     
-    // Vytvor AST uzol pre parameter
     Ast *paramNode = astExId(paramNameForAst);
     if (paramNode == NULL) {
         p->error = INTERNAL_ERROR;
@@ -1445,17 +1480,14 @@ static Ast *parseSetter(Parser *p, bool isStatic, char *name) {
         return NULL;
     }
     
-    // Pridaj parameter do symbol table
     if (!addSymbol(p, paramNameForSymbol, SYM_PARAMETER, TYPE_UNKNOWN, false, false, 0, paramNode)) {
         free(name);
         free(paramName);
-        // paramNameForSymbol už vlastní addSymbol
-        astFree(paramNode); // Toto uvoľní paramNameForAst
+        astFree(paramNode);
         scopePop(p);
         return NULL;
     }
     
-    // Parse telo settera
     Ast *body = parseBlock(p);
     if (p->error) {
         free(name);
@@ -1466,7 +1498,6 @@ static Ast *parseSetter(Parser *p, bool isStatic, char *name) {
     
     scopePop(p);
     
-    // astSetter dostane DUPLIKÁT pôvodného mena parametra
     char *setterParamName = func_strdup(paramName);
     if (setterParamName == NULL) {
         p->error = INTERNAL_ERROR;
@@ -1476,7 +1507,6 @@ static Ast *parseSetter(Parser *p, bool isStatic, char *name) {
         return NULL;
     }
     
-    // Vytvor setter AST uzol
     Ast *setterNode = astSetter(name, isStatic, setterParamName, body);
     if (setterNode == NULL) {
         p->error = INTERNAL_ERROR;
@@ -1487,26 +1517,20 @@ static Ast *parseSetter(Parser *p, bool isStatic, char *name) {
         return NULL;
     }
     
-    // Uvoľníme pôvodný paramName - už ho nikde nepoužijeme
     free(paramName);
     
-    // Pridaj setter do symbol table
     if (!addSymbol(p, name, SYM_SETTER, TYPE_NULL, false, isStatic, 1, setterNode)) {
-        // name už vlastní setterNode, netreba free
-        // setterParamName už vlastní setterNode, netreba free
-        astFree(setterNode); // Toto uvoľní všetko
+        astFree(setterNode);
         return NULL;
     }
     
-    // Preskoč voliteľné EOL
     if (currentType(p) == TOKEN_EOL) {
         updateToken(p);
     }
     
-    printf("DEBUG: Setter '%s' parsed successfully\n", name);
+    //printf("DEBUG: Setter 'status' parsed successfully\n", name);
     return setterNode;
 }
-// --------------------------- EXPRESSION -------------------------------
 
 static inline bool isExprEnd(TokenType t) {
     switch (t) {
@@ -1562,8 +1586,6 @@ static int opPrecedence(TokenType t) {
     }
 }
 
-// Kompletná opravená verzia parsePrimary s podporou ID.ID aj GID.ID syntax
-// Pre parser.c
 
 static Ast *parsePrimary(Parser *p) {
     printf("DEBUG: parsePrimary START, token=%d\n", currentType(p));
@@ -1634,7 +1656,6 @@ static Ast *parsePrimary(Parser *p) {
             p->currentToken.content.ident = NULL;
             updateToken(p);
 
-            // ✅ PRIDANÉ: Kontrola pre ID.ID syntax (Program.status)
             if (currentType(p) == TOKEN_DOT) {
                 printf("DEBUG: Found ID.DOT, checking if it's qualified member access\n");
                 updateToken(p); // Zjedz DOT
@@ -1652,11 +1673,8 @@ static Ast *parsePrimary(Parser *p) {
                 printf("DEBUG: Parsed %s.%s\n", name, memberName);
                 
                 // Teraz máme Class.member
-                // Skontroluj či nasledujú zátvorky
                 if (accept(p, TOKEN_LPAREN)) {
-                    // Class.member(...) - volanie funkcie/settera
                     AstList *args = NULL;
-                    int argCount = 0;
                     
                     if (currentType(p) != TOKEN_RPAREN) {
                         Ast *argument = parseExpression(p);
@@ -1673,7 +1691,6 @@ static Ast *parsePrimary(Parser *p) {
                             astFreeList(args);
                             return NULL;
                         }
-                        argCount = 1;
                         
                         while (currentType(p) == TOKEN_COMMA) {
                             updateToken(p);
@@ -1692,7 +1709,6 @@ static Ast *parsePrimary(Parser *p) {
                                 astFreeList(args);
                                 return NULL;
                             }
-                            argCount++;
                         }
                     }
                     
@@ -1704,24 +1720,19 @@ static Ast *parsePrimary(Parser *p) {
                         return NULL;
                     }
                     
-                    // Ignorujeme Class prefix, voláme len memberName
                     free(name);
-                    printf("DEBUG: Parsed ID.member() call: %s with %d args\n", memberName, argCount);
+                    printf("DEBUG: Parsed ID.member() call: %s\n", memberName);
                     return astExFuncCall(memberName, false, args);
                     
                 } else {
-                    // Class.member - getter bez zátvoriek
                     free(name);
-                    printf("DEBUG: Parsed ID.member getter: %s\n", memberName);
+                    printf("DEBUG: Parsed ID.member: %s (treating as function call with 0 args)\n", memberName);
                     return astExFuncCall(memberName, false, NULL);
                 }
             }
 
-            // Pôvodný ID syntax (bez DOT)
             if (accept(p, TOKEN_LPAREN)) {
-                // ID(...) - volanie funkcie/gettera/settera
                 AstList *args = NULL;
-               // int argCount = 0;
 
                 if (currentType(p) != TOKEN_RPAREN) {
                     Ast *argument = parseExpression(p);
@@ -1736,7 +1747,6 @@ static Ast *parsePrimary(Parser *p) {
                         astFreeList(args);
                         return NULL;
                     }
-                    //argCount = 1;
                     
                     while (currentType(p) == TOKEN_COMMA) {
                         updateToken(p);
@@ -1753,7 +1763,6 @@ static Ast *parsePrimary(Parser *p) {
                             astFreeList(args);
                             return NULL;
                         }
-                        //argCount++;
                     }
                 }
                 
@@ -1764,36 +1773,17 @@ static Ast *parsePrimary(Parser *p) {
                     return NULL;
                 }
                 
+                printf("DEBUG: ID '%s' with parentheses - function call\n", name);
                 return astExFuncCall(name, false, args);
             }
             
-            // ID bez zátvoriek - lokálna premenná alebo getter
-            if (!scopeFindAny(p, name)) {
-                // Skús nájsť getter s týmto menom
-                Symbol *sym = NULL;
-                Symbol *current = p->symbolTable.symbols;
-                while (current != NULL) {
-                    if (current->name && strcmp(current->name, name) == 0 &&
-                        current->symType == SYM_GETTER) {
-                        sym = current;
-                        break;
-                    }
-                    current = current->next;
-                }
-                
-                if (sym != NULL) {
-                    // Je to getter - volaj ho bez argumentov
-                    printf("DEBUG: ID '%s' is getter, calling without args\n", name);
-                    return astExFuncCall(name, false, NULL);
-                }
-                
-                // Nie je ani premenná ani getter
-                p->error = SEM_UNDEFINED_ERROR;
-                free(name);
-                return NULL;
+            if (scopeFindAny(p, name)) {
+                printf("DEBUG: ID '%s' found in scope - treating as variable\n", name);
+                return astExId(name);
             }
-            
-            return astExId(name);
+
+            printf("DEBUG: ID '%s' not in scope - treating as function/getter call with 0 args\n", name);
+            return astExFuncCall(name, false, NULL);
         }
         
         case TOKEN_GID: {
@@ -1808,7 +1798,7 @@ static Ast *parsePrimary(Parser *p) {
 
             // ✅ Kontrola pre GID.ID syntax
             if (currentType(p) == TOKEN_DOT) {
-                updateToken(p); // Zjedz DOT
+                updateToken(p);
                 
                 if (currentType(p) != TOKEN_ID || !p->currentToken.content.ident) {
                     p->error = SYNTACTIC_ERROR;
@@ -1821,9 +1811,7 @@ static Ast *parsePrimary(Parser *p) {
                 updateToken(p);
                 
                 if (accept(p, TOKEN_LPAREN)) {
-                    // GID.member(...) - volanie funkcie/settera
                     AstList *args = NULL;
-                    int argCount = 0;
                     
                     if (currentType(p) != TOKEN_RPAREN) {
                         Ast *argument = parseExpression(p);
@@ -1840,7 +1828,6 @@ static Ast *parsePrimary(Parser *p) {
                             astFreeList(args);
                             return NULL;
                         }
-                        argCount = 1;
                         
                         while (currentType(p) == TOKEN_COMMA) {
                             updateToken(p);
@@ -1859,7 +1846,6 @@ static Ast *parsePrimary(Parser *p) {
                                 astFreeList(args);
                                 return NULL;
                             }
-                            argCount++;
                         }
                     }
                     
@@ -1872,21 +1858,18 @@ static Ast *parsePrimary(Parser *p) {
                     }
                     
                     free(gidName);
-                    printf("DEBUG: Parsed GID.member() call: %s with %d args\n", memberName, argCount);
+                    printf("DEBUG: Parsed GID.member() call: %s\n", memberName);
                     return astExFuncCall(memberName, false, args);
                     
                 } else {
-                    // GID.member - getter bez zátvoriek
                     free(gidName);
-                    printf("DEBUG: Parsed GID.member getter: %s\n", memberName);
+                    printf("DEBUG: Parsed GID.member: %s (treating as function call with 0 args)\n", memberName);
                     return astExFuncCall(memberName, false, NULL);
                 }
             }
             
-            // Pôvodný GID syntax (bez DOT)
             if (accept(p, TOKEN_LPAREN)) {
                 AstList *args = NULL;
-                //int argCount = 0;
 
                 if (currentType(p) != TOKEN_RPAREN) {
                     Ast *argument = parseExpression(p);
@@ -1901,7 +1884,6 @@ static Ast *parsePrimary(Parser *p) {
                         astFreeList(args);
                         return NULL;
                     }
-                    //argCount = 1;
                     
                     while (currentType(p) == TOKEN_COMMA) {
                         updateToken(p);
@@ -1918,7 +1900,6 @@ static Ast *parsePrimary(Parser *p) {
                             astFreeList(args);
                             return NULL;
                         }
-                        //argCount++;
                     }
                 }
                 
@@ -2426,19 +2407,34 @@ error_code parse(Parser *p) {
     scopePush(p);
     if (p->error) return p->error;
 
-    // FÁZA 1: Parsovanie deklarácií (bez akejkoľvek semantickej kontroly)
     parseClass(p);
     if (p->error) return p->error;
 
-    while (currentType(p) == TOKEN_EOL) updateToken(p);
+    printf("DEBUG: After class parsing, current token: %d\n", currentType(p));
+    while (currentType(p) == TOKEN_EOL) {
+        printf("DEBUG: Skipping EOL\n");
+        updateToken(p);
+    }
+    printf("DEBUG: Final token: %d (EOF=%d)\n", currentType(p), TOKEN_EOF);
+
     if (currentType(p) != TOKEN_EOF) {
         return SYNTACTIC_ERROR;
     }
 
     scopePop(p);
 
-    // FÁZA 2: Kompletná semantická analýza (až po naplnení celej symbol table)
+    printf("\n=== SYMBOL TABLE BEFORE SEMANTIC ANALYSIS ===\n");
+    fflush(stdout);
+    printSymbolTable(p);
+    printf("=== END SYMBOL TABLE ===\n\n");
+    fflush(stdout);
+
+    printf("DEBUG: Skipping semantic analysis for debugging\n");
+    fflush(stdout);
+    return NO_ERROR;
+
     printf("=== Starting Comprehensive Semantic Analysis ===\n");
+    fflush(stdout);
     
     // Kontrola existencie main funkcie
     if (!p->sawMain) {
@@ -2454,7 +2450,6 @@ error_code parse(Parser *p) {
 
     return NO_ERROR;
 }
-
 void printSymbolTable(Parser *p) {
     printf("=== SYMBOL TABLE ===\n");
     printf("Total symbols: %d\n\n", p->symbolTable.count);

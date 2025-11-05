@@ -13,7 +13,7 @@ typedef enum {
 } SemanticError;
 
 // Zmeňte deklaráciu:
-DataType inferTypeFromExpression(Ast *expr);
+DataType inferTypeFromExpression(Parser *p, Ast *expr);
 
 SemanticError check_binary_operation(Parser *p, int op, Ast *left, Ast *right);
 SemanticError check_assignment_operation(Parser *p, const char *targetName, Ast *source);

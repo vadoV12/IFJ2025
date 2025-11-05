@@ -28,7 +28,7 @@ class Program {
     
     static calculateSum(a, b) {
         var result = a + b
-        Ifj.write("Sum: " + result)
+        Ifj.write("Sum: " + Ifj.str(result))
         return result
     }
     
