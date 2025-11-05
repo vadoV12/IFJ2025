@@ -460,7 +460,7 @@ void code_gen_statements(Ast *statements){
     case AST_ST_EX:
         code_gen_expression(statements->ast.st_ex.ex);
         printf("DEFVAR LF@discard\n"); 
-        printf("POPS GF@$discard\n");
+        printf("POPS LF@discard\n");
         break;
     
     default:
