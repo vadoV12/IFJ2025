@@ -5,6 +5,12 @@
 
 #include "code_gen.h"
 
+unsigned long int counter=0;
+
+unsigned long new_label_id(){
+    return counter++;
+}
+
 int hex(char s){
     if(s>='0' && s<='9'){
         s=s-'0';
@@ -246,7 +252,7 @@ void code_gen_wrenfunctions(){
     printf("POPS LF@string\n");
     printf("DEFVAR LF@cond\n");
     printf("DEFVAR LF@result\n");
-    printf("MOVE LF@result LFstring@\n");
+    printf("MOVE LF@result string@\n");
 
     printf("DEFVAR LF@i\n");
     printf("DEFVAR LF@j\n");
@@ -264,7 +270,8 @@ void code_gen_wrenfunctions(){
 
     printf("DEFVAR LF@str_len\n");
     printf("STRLEN LF@str_len LF@string\n");
-    printf("GE LF@cond LF@i LF@str_len\n");
+    printf("LT LF@cond LF@i LF@str_len\n");
+    printf("NOT LF@cond LF@cond\n");
     printf("JUMPIFEQ substring_null LF@cond bool@true\n");
     printf("GT LF@cond LF@j LF@str_len\n");
     printf("JUMPIFEQ substring_null LF@cond bool@true\n");
@@ -274,7 +281,8 @@ void code_gen_wrenfunctions(){
     printf("DEFVAR LF@char\n");
 
     printf("LABEL substring_loop\n");
-    printf("GE LF@cond LF@count LF@j\n");
+    printf("LT LF@cond LF@count LF@j\n");
+    printf("NOT LF@cond LF@cond\n");
     printf("JUMPIFEQ substring_done LF@cond bool@true\n");
     printf("GETCHAR LF@char LF@string LF@count\n");
     printf("CONCAT LF@result LF@result LF@char\n");
@@ -306,7 +314,8 @@ void code_gen_wrenfunctions(){
     printf("FLOAT2INT LF@result LF@i\n");          
     printf("LT LF@cond LF@result int@0\n");        
     printf("JUMPIFEQ ord_ERROR LF@cond bool@true\n");
-    printf("GE LF@cond LF@result LF@str_len\n");       
+    printf("LT LF@cond LF@result LF@str_len\n");
+    printf("NOT LF@cond LF@cond\n");
     printf("JUMPIFEQ ord_ERROR LF@cond bool@true\n");
 
     printf("STRI2INT LF@result2 LF@string LF@result\n");
@@ -339,12 +348,13 @@ void generate_code(Ast *root,Parser *parser){
         return;
     }
     printf(".IFJcode25\n");
-    printf("JUMP $main\n\n");
-
-    code_gen_wrenfunctions();
 
     printf("DEFVAR GF@$tmp\n");
     printf("DEFVAR GF@$discard\n");
+    
+    printf("JUMP $main\n\n");
+
+    code_gen_wrenfunctions();
 
     htab_for_each(parser->globalVars,code_gen_globalvar);
 
@@ -415,7 +425,7 @@ void code_gen_statements(Ast *statements){
             printf("POPS LF@%s\n",statements->ast.st_assign.name);
         break;
     case AST_ST_IF:{
-        static unsigned long int count_if=0;
+        unsigned long int count_if=new_label_id();
         printf("LABEL $if_start%lu\n",count_if);
         code_gen_expression(statements->ast.st_if.condition);
         printf("PUSHS bool@true\n");
@@ -436,7 +446,7 @@ void code_gen_statements(Ast *statements){
             code_gen_expression(statements->ast.st_return.ex);
         }
         else{
-            printf("PUSHS nil@nil\n");          //toto mozno sa da odtranit ???
+            printf("PUSHS nil@nil\n");  
         }
         printf("POPFRAME\n");
         printf("RETURN\n");
@@ -446,7 +456,7 @@ void code_gen_statements(Ast *statements){
         printf("MOVE LF@%s nil@nil\n",statements->ast.st_var.name); 
         break;
     case AST_ST_WHILE:{
-        static unsigned long int count_while=0;
+        unsigned long int count_while=new_label_id();
         printf("LABEL $while_start%lu\n",count_while);
         code_gen_expression(statements->ast.st_while.condition);
         printf("PUSHS bool@true\n");
@@ -512,8 +522,36 @@ void code_gen_expression(Ast *expression){
                 printf("MULS\n");
                 break;
             case TOKEN_PLUS:
+            {
+                unsigned long int counter=new_label_id();
+                printf("CREATEFRAME\n");
+                printf("DEFVAR TF@op1\n");
+                printf("DEFVAR TF@op2\n");
+                printf("DEFVAR TF@type1\n");
+                printf("DEFVAR TF@type2\n");
+                printf("DEFVAR TF@res\n");
+
+                printf("POPS TF@op2\n");  
+                printf("POPS TF@op1\n");  
+
+
+                printf("TYPE TF@type1 TF@op1\n");
+                printf("TYPE TF@type2 TF@op2\n");
+
+                printf("JUMPIFEQ $str_add%ld TF@type1 string@string\n",counter);
+
+                printf("PUSHS TF@op1\n");
+                printf("PUSHS TF@op2\n");
                 printf("ADDS\n");
+                printf("JUMP $plus_end%ld\n",counter);
+
+                printf("LABEL $str_add%ld\n",counter);
+                printf("CONCAT TF@res TF@op1 TF@op2\n");
+                printf("PUSHS TF@res\n");
+
+                printf("LABEL $plus_end%ld\n",counter);
                 break;
+            }
             case TOKEN_MINUS:
                 printf("SUBS\n");
                 break;
