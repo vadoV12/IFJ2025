@@ -1,10 +1,11 @@
 CC = gcc
 CFLAGS = -std=c99 -Wall -Wextra -pedantic -g
 TARGET = ifj25
-TEST_INPUT = semantic-tests/factorial.ifj25
+TEST_INPUT = semantic-tests/test_overloading.ifj25
 
 # Semantické testy
 SEMANTIC_TEST_DIR = semantic-tests
+MOODLE_TEST_DIR = moodle-tests
 
 SRCS = main.c parser.c scanner.c symtable.c ast.c semantic.c code_gen.c utils.c
 OBJS = $(SRCS:.c=.o)
@@ -56,6 +57,18 @@ make-semantic: $(TARGET)
 		echo "------------------------"; \
 	done
 
+#testy z moodle
+moodle: 
+	@echo "=== Semantic Analysis Tests ==="
+	@for test in $(MOODLE_TEST_DIR)/*.wren; do \
+		printf "Testing %-30s -> " "$$(basename $$test)"; \
+		./$(TARGET) "$$test" > /dev/null 2>&1; \
+		if [ $$? -eq 0 ]; then \
+			echo "✅ PASS"; \
+		else \
+			echo "❌ FAIL"; \
+		fi; \
+	done
 # Test konkrétneho semantického súboru
 test-semantic: $(TARGET)
 	@echo "=== Testing: $(TEST_INPUT) ==="
