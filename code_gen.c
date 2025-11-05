@@ -218,15 +218,15 @@ void code_gen_wrenfunctions(){
     printf("JUMP strcmp_ONE\n");
 
     printf("LABEL strcmp_MINUSONE\n");
-    printf("MOVE LF@result3 float@-1.0\n");   
+    printf("MOVE LF@result3 float@-0x1p+0\n");   
     printf("JUMP strcmp_DONE\n");
 
     printf("LABEL strcmp_ONE\n");
-    printf("MOVE LF@result3 float@1.0\n");   
+    printf("MOVE LF@result3 float@0x1p+0\n");   
     printf("JUMP strcmp_DONE\n");
 
     printf("LABEL strcmp_ZERO\n");
-    printf("MOVE LF@result3 float@0.0\n");
+    printf("MOVE LF@result3 float@0x0p+0\n");
 
     printf("LABEL strcmp_DONE\n");
 
@@ -313,7 +313,7 @@ void code_gen_wrenfunctions(){
     printf("JUMP ord_DONE\n");
 
     printf("LABEL ord_ERROR\n");
-    printf("MOVE LF@result2 float@0.0\n");
+    printf("MOVE LF@result2 float@0x0p+0\n");
 
     printf("LABEL ord_DONE\n");
     printf("PUSHS LF@result2\n");
@@ -435,7 +435,7 @@ void code_gen_statements(Ast *statements){
             code_gen_expression(statements->ast.st_return.ex);
         }
         else{
-            printf("PUSHS nil@nil\n");
+            printf("PUSHS nil@nil\n");          //toto mozno sa da odtranit ???
         }
         printf("POPFRAME\n");
         printf("RETURN\n");
@@ -571,16 +571,9 @@ void code_gen_expression(Ast *expression){
     case AST_EX_NULL:
         printf("PUSHS nil@nil\n");
         break;
-    case AST_EX_NUM:{
-        double value=expression->ast.ex_num.value;
-        if(value==(long long)value){
-            printf("PUSHS float@%lld.0\n",(long long)value);
-        }
-        else{
-            printf("PUSHS float@%a\n",value);
-        }
+    case AST_EX_NUM:
+        printf("PUSHS float@%a\n",expression->ast.ex_num.value);
         break;
-    }
     case AST_EX_STRING:
         printf("PUSHS string@");
         escape_sequence(expression);
