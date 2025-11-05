@@ -83,6 +83,7 @@ void code_gen_wrenfunctions(){
     printf("DEFVAR LF@var\n");
     printf("POPS LF@var\n");
     printf("WRITE LF@var\n");
+    printf("PUSHS nil@nil\n");
     printf("POPFRAME\n");
     printf("RETURN\n\n");
     //read_str
@@ -245,7 +246,7 @@ void code_gen_wrenfunctions(){
     printf("POPS LF@string\n");
     printf("DEFVAR LF@cond\n");
     printf("DEFVAR LF@result\n");
-    printf("MOVE LF@result string@\n");
+    printf("MOVE LF@result LFstring@\n");
 
     printf("DEFVAR LF@i\n");
     printf("DEFVAR LF@j\n");
@@ -261,11 +262,11 @@ void code_gen_wrenfunctions(){
     printf("GT LF@cond LF@i LF@j\n");
     printf("JUMPIFEQ substring_null LF@cond bool@true\n");
 
-    printf("DEFVAR LF@length\n");
-    printf("STRLEN LF@length LF@string\n");
-    printf("GE LF@cond LF@i LF@length\n");
+    printf("DEFVAR LF@str_len\n");
+    printf("STRLEN LF@str_len LF@string\n");
+    printf("GE LF@cond LF@i LF@str_len\n");
     printf("JUMPIFEQ substring_null LF@cond bool@true\n");
-    printf("GT LF@cond LF@j LF@length\n");
+    printf("GT LF@cond LF@j LF@str_len\n");
     printf("JUMPIFEQ substring_null LF@cond bool@true\n");
 
     printf("DEFVAR LF@count\n");
@@ -296,16 +297,16 @@ void code_gen_wrenfunctions(){
     printf("DEFVAR LF@string\n");
     printf("POPS LF@string\n");
     printf("DEFVAR LF@result\n");
-    printf("DEFVAR LF@length\n");
-    printf("STRLEN LF@length LF@string\n");
+    printf("DEFVAR LF@str_len\n");
+    printf("STRLEN LF@str_len LF@string\n");
     printf("DEFVAR LF@cond\n");
     printf("DEFVAR LF@result2\n");
 
-    printf("JUMPIFEQ ord_ERROR LF@length int@0\n");   
+    printf("JUMPIFEQ ord_ERROR LF@str_len int@0\n");   
     printf("FLOAT2INT LF@result LF@i\n");          
     printf("LT LF@cond LF@result int@0\n");        
     printf("JUMPIFEQ ord_ERROR LF@cond bool@true\n");
-    printf("GE LF@cond LF@result LF@length\n");       
+    printf("GE LF@cond LF@result LF@str_len\n");       
     printf("JUMPIFEQ ord_ERROR LF@cond bool@true\n");
 
     printf("STRI2INT LF@result2 LF@string LF@result\n");
@@ -458,6 +459,7 @@ void code_gen_statements(Ast *statements){
     }
     case AST_ST_EX:
         code_gen_expression(statements->ast.st_ex.ex);
+        printf("DEFVAR LF@discard\n"); 
         printf("POPS GF@$discard\n");
         break;
     
