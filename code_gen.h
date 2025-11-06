@@ -25,4 +25,5 @@ void code_gen_params(AstList *params);
 void escape_sequence(Ast *expression);
 int hex(char s);
 unsigned long new_label_id();
+unsigned long new_label_id2();
 #endif 
