@@ -24,4 +24,5 @@ void code_gen_globalvar(htab_pair_t *pair);
 void code_gen_params(AstList *params);
 void escape_sequence(Ast *expression);
 int hex(char s);
+unsigned long new_label_id();
 #endif 
