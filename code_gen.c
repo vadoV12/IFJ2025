@@ -185,6 +185,7 @@ void code_gen_wrenfunctions(){
     printf("CREATEFRAME\n");
     printf("PUSHFRAME\n");
     printf("DEFVAR LF@string\n");
+    printf("DEFVAR LF@type\n");
     printf("POPS LF@string\n");
     printf("TYPE LF@type LF@string\n");
     printf("JUMPIFNEQ length_error$ LF@type string@string\n");
@@ -625,11 +626,13 @@ void code_gen_expression(Ast *expression){
                 printf("LABEL str_int_mul_%ld$\n", counter);
                 printf("ISINT TF@is_int_2 TF@op2\n");
                 printf("JUMPIFNEQ type_err_%ld$ TF@is_int_2 bool@true\n", counter);
+                printf("DEFVAR TF@int_op2\n");               
+                printf("FLOAT2INT TF@int_op2 TF@op2\n");
                 printf("MOVE TF@res string@\n");
                 printf("DEFVAR TF@i\n");
                 printf("MOVE TF@i int@0\n");
                 printf("LABEL str_int_loop_%ld$\n", counter);
-                printf("JUMPIFEQ str_int_done_%ld$ TF@i TF@op2\n", counter);
+                printf("JUMPIFEQ str_int_done_%ld$ TF@i TF@int_op2\n", counter);
                 printf("CONCAT TF@res TF@res TF@op1\n");
                 printf("ADD TF@i TF@i int@1\n");
                 printf("JUMP str_int_loop_%ld$\n", counter);
@@ -640,11 +643,13 @@ void code_gen_expression(Ast *expression){
                 printf("LABEL int_str_mul_%ld$\n", counter);
                 printf("ISINT TF@is_int_1 TF@op1\n");
                 printf("JUMPIFNEQ type_err_%ld$ TF@is_int_1 bool@true\n", counter);
+                printf("DEFVAR TF@int_op1\n");               
+                printf("FLOAT2INT TF@int_op1 TF@op1\n"); 
                 printf("MOVE TF@res string@\n");
                 printf("DEFVAR TF@i\n");
                 printf("MOVE TF@i int@0\n");
                 printf("LABEL int_str_loop_%ld$\n", counter);
-                printf("JUMPIFEQ int_str_done_%ld$ TF@i TF@op1\n", counter);
+                printf("JUMPIFEQ int_str_done_%ld$ TF@i TF@int_op1\n", counter);
                 printf("CONCAT TF@res TF@res TF@op2\n");
                 printf("ADD TF@i TF@i int@1\n");
                 printf("JUMP int_str_loop_%ld$\n", counter);
@@ -774,11 +779,11 @@ void code_gen_expression(Ast *expression){
                 printf("POPS TF@op1\n");
                 printf("TYPE TF@type1 TF@op1\n");
                 printf("TYPE TF@type2 TF@op2\n");
-                printf("JUMPIFEQ lt$%ld TF@type1 string@nil\n",counter);
-                printf("JUMPIFEQ lt$%ld  TF@type2 string@nil\n",counter);
+                printf("JUMPIFEQ lt%ld$ TF@type1 string@nil\n",counter);
+                printf("JUMPIFEQ lt%ld$  TF@type2 string@nil\n",counter);
                 printf("JUMPIFNEQ lt%ld$ TF@type1 TF@type2\n",counter);
                 printf("JUMPIFEQ lt_int%ld$ TF@type1 string@float\n",counter);
-                printf("LABEL lt_continue$%ld\n",counter);
+                printf("LABEL lt_continue%ld$\n",counter);
                 printf("PUSHS TF@op1\n");
                 printf("PUSHS TF@op2\n");
                 printf("LTS\n");
@@ -792,7 +797,7 @@ void code_gen_expression(Ast *expression){
                 printf("ISINT TF@is_int_1 TF@op1\n");
                 printf("ISINT TF@is_int_2 TF@op2\n");
                 printf("JUMPIFNEQ lt%ld$ TF@is_int_1 TF@is_int_2\n",counter);
-                printf("JUMP lt_continue$%ld\n",counter);
+                printf("JUMP lt_continue%ld$\n",counter);
 
                 printf("LABEL lt_end%ld$\n",counter);
                 break;
@@ -811,11 +816,11 @@ void code_gen_expression(Ast *expression){
                 printf("POPS TF@op1\n");
                 printf("TYPE TF@type1 TF@op1\n");
                 printf("TYPE TF@type2 TF@op2\n");
-                printf("JUMPIFEQ gt$%ld TF@type1 string@nil\n",counter);
-                printf("JUMPIFEQ gt$%ld  TF@type2 string@nil\n",counter);
+                printf("JUMPIFEQ gt%ld$ TF@type1 string@nil\n",counter);
+                printf("JUMPIFEQ gt%ld$  TF@type2 string@nil\n",counter);
                 printf("JUMPIFNEQ gt%ld$ TF@type1 TF@type2\n",counter);
                 printf("JUMPIFEQ gt_int%ld$ TF@type1 string@float\n",counter);
-                printf("LABEL gt_continue$%ld\n",counter);
+                printf("LABEL gt_continue%ld$\n",counter);
 
                 printf("PUSHS TF@op1\n");
                 printf("PUSHS TF@op2\n");
@@ -830,7 +835,7 @@ void code_gen_expression(Ast *expression){
                 printf("ISINT TF@is_int_1 TF@op1\n");
                 printf("ISINT TF@is_int_2 TF@op2\n");
                 printf("JUMPIFNEQ gt%ld$ TF@is_int_1 TF@is_int_2\n",counter);
-                printf("JUMP gt_continue$%ld\n",counter);
+                printf("JUMP gt_continue%ld$\n",counter);
                 printf("LABEL gt_end%ld$\n",counter);
                 break;
             }
@@ -850,11 +855,11 @@ void code_gen_expression(Ast *expression){
                 printf("TYPE TF@type1 TF@op1\n");
                 printf("TYPE TF@type2 TF@op2\n");
 
-                printf("JUMPIFEQ eq_continue$%ld TF@type1 string@nil\n",counter);
-                printf("JUMPIFEQ eq_continue$%ld  TF@type2 string@nil\n",counter);
+                printf("JUMPIFEQ eq_continue%ld$ TF@type1 string@nil\n",counter);
+                printf("JUMPIFEQ eq_continue%ld$  TF@type2 string@nil\n",counter);
                 printf("JUMPIFNEQ eq%ld$ TF@type1 TF@type2\n",counter);
                 printf("JUMPIFEQ eq_int%ld$ TF@type1 string@float\n",counter);
-                printf("LABEL eq_continue$%ld\n",counter);
+                printf("LABEL eq_continue%ld$\n",counter);
 
                 printf("PUSHS TF@op1\n");
                 printf("PUSHS TF@op2\n");
@@ -869,7 +874,7 @@ void code_gen_expression(Ast *expression){
                 printf("ISINT TF@is_int_1 TF@op1\n");
                 printf("ISINT TF@is_int_2 TF@op2\n");
                 printf("JUMPIFNEQ eq%ld$ TF@is_int_1 TF@is_int_2\n",counter);
-                printf("JUMP eq_continue$%ld\n",counter);
+                printf("JUMP eq_continue%ld$\n",counter);
                 printf("LABEL eq_end%ld$\n",counter);
                 break;
             }
@@ -889,11 +894,11 @@ void code_gen_expression(Ast *expression){
                 printf("TYPE TF@type1 TF@op1\n");
                 printf("TYPE TF@type2 TF@op2\n");
 
-                printf("JUMPIFEQ neq_continue$%ld TF@type1 string@nil\n",counter);
-                printf("JUMPIFEQ neq_continue$%ld  TF@type2 string@nil\n",counter);
+                printf("JUMPIFEQ neq_continue%ld$ TF@type1 string@nil\n",counter);
+                printf("JUMPIFEQ neq_continue%ld$  TF@type2 string@nil\n",counter);
                 printf("JUMPIFNEQ neq%ld$ TF@type1 TF@type2\n",counter);
-                printf("JUMPIFEQ neq_int%ld TF@type1 string@float\n",counter);
-                printf("LABEL neq_continue$%ld\n",counter);
+                printf("JUMPIFEQ neq_int%ld$ TF@type1 string@float\n",counter);
+                printf("LABEL neq_continue%ld$\n",counter);
 
                 printf("PUSHS TF@op1\n");
                 printf("PUSHS TF@op2\n");
@@ -909,7 +914,7 @@ void code_gen_expression(Ast *expression){
                 printf("ISINT TF@is_int_1 TF@op1\n");
                 printf("ISINT TF@is_int_2 TF@op2\n");
                 printf("JUMPIFNEQ neq%ld$ TF@is_int_1 TF@is_int_2\n",counter);
-                printf("JUMP neq_continue$%ld\n",counter);
+                printf("JUMP neq_continue%ld$\n",counter);
                 printf("LABEL neq_end%ld$\n",counter);
                 break;
             }
@@ -927,11 +932,11 @@ void code_gen_expression(Ast *expression){
                 printf("POPS TF@op1\n");
                 printf("TYPE TF@type1 TF@op1\n");
                 printf("TYPE TF@type2 TF@op2\n");
-                printf("JUMPIFEQ ge$%ld TF@type1 string@nil\n",counter);
-                printf("JUMPIFEQ ge$%ld  TF@type2 string@nil\n",counter);
+                printf("JUMPIFEQ ge%ld$ TF@type1 string@nil\n",counter);
+                printf("JUMPIFEQ ge%ld$  TF@type2 string@nil\n",counter);
                 printf("JUMPIFNEQ ge%ld$ TF@type1 TF@type2\n",counter);
-                printf("JUMPIFEQ ge_int%ld TF@type1 string@float\n",counter);
-                printf("LABEL ge_continue$%ld\n",counter);
+                printf("JUMPIFEQ ge_int%ld$ TF@type1 string@float\n",counter);
+                printf("LABEL ge_continue%ld$\n",counter);
 
                 printf("PUSHS TF@op1\n");
                 printf("PUSHS TF@op2\n");
@@ -947,7 +952,7 @@ void code_gen_expression(Ast *expression){
                 printf("ISINT TF@is_int_1 TF@op1\n");
                 printf("ISINT TF@is_int_2 TF@op2\n");
                 printf("JUMPIFNEQ ge%ld$ TF@is_int_1 TF@is_int_2\n",counter);
-                printf("JUMP ge_continue$%ld\n",counter);
+                printf("JUMP ge_continue%ld$\n",counter);
                 printf("LABEL ge_end%ld$\n",counter);
                 break;
             }
@@ -965,11 +970,11 @@ void code_gen_expression(Ast *expression){
                 printf("POPS TF@op1\n");
                 printf("TYPE TF@type1 TF@op1\n");
                 printf("TYPE TF@type2 TF@op2\n");
-                printf("JUMPIFEQ le$%ld TF@type1 string@nil\n",counter);
-                printf("JUMPIFEQ le$%ld  TF@type2 string@nil\n",counter);
+                printf("JUMPIFEQ le%ld$ TF@type1 string@nil\n",counter);
+                printf("JUMPIFEQ le%ld$  TF@type2 string@nil\n",counter);
                 printf("JUMPIFNEQ le%ld$ TF@type1 TF@type2\n",counter);
-                printf("JUMPIFEQ le_int%ld TF@type1 string@float\n",counter);
-                printf("LABEL le_continue$%ld\n",counter);
+                printf("JUMPIFEQ le_int%ld$ TF@type1 string@float\n",counter);
+                printf("LABEL le_continue%ld$\n",counter);
 
                 printf("PUSHS TF@op1\n");
                 printf("PUSHS TF@op2\n");
@@ -985,7 +990,7 @@ void code_gen_expression(Ast *expression){
                 printf("ISINT TF@is_int_1 TF@op1\n");
                 printf("ISINT TF@is_int_2 TF@op2\n");
                 printf("JUMPIFNEQ le%ld$ TF@is_int_1 TF@is_int_2\n",counter);
-                printf("JUMP le_continue$%ld\n",counter);
+                printf("JUMP le_continue%ld$\n",counter);
                 printf("LABEL le_end%ld$\n",counter);
                 break;
             }
