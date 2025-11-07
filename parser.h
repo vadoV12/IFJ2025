@@ -54,7 +54,7 @@ typedef struct Parser {
     bool allowIs;
     bool sawMain;
     SymbolTable symbolTable;
-		int currentLine;
+	int functionDepth;
 } Parser;
 
 void parserInit (Parser *p);
