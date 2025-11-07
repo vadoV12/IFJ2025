@@ -1,98 +1,109 @@
-CC = gcc
-CFLAGS = -std=c99 -Wall -Wextra -pedantic -g
-TARGET = ifj25
-TEST_INPUT = semantic-tests/test_overloading.ifj25
+# ---------------------------- Kompilátor a flagy ----------------------------
+CC      = gcc
+CFLAGS  = -std=c99 -Wall -Wextra -pedantic -g
+TARGET  = ifj25
 
-# Semantické testy
-SEMANTIC_TEST_DIR = semantic-tests
-MOODLE_TEST_DIR = moodle-tests
-
-SRCS = main.c parser.c scanner.c symtable.c ast.c semantic.c code_gen.c utils.c
-OBJS = $(SRCS:.c=.o)
+# ---------------------------- Zdroje a hlavičky -----------------------------
+SRCS    = main.c parser.c scanner.c symtable.c ast.c semantic.c code_gen.c utils.c
+OBJS    = $(SRCS:.c=.o)
 HEADERS = parser.h scanner.h symtable.h ast.h error.h semantic.h code_gen.h utils.h
 
+# ---------------------------- Test priečinky -------------------------------
+SEMANTIC_TEST_DIR = semantic-tests
+MOODLE_TEST_DIR   = moodle-tests
+TEST_INPUT        = semantic-tests/test_overloading.ifj25
+
+# ---------------------------- Default build --------------------------------
+all: $(TARGET)
+
+# Link
 $(TARGET): $(OBJS)
-	$(CC) $(CFLAGS) -o $(TARGET) $(OBJS)
+	$(CC) $(CFLAGS) -o $@ $(OBJS)
 
-main.o: main.c $(HEADERS)
-	$(CC) $(CFLAGS) -c main.c
+# Generic compile rule
+%.o: %.c $(HEADERS)
+	$(CC) $(CFLAGS) -c $< -o $@
 
-parser.o: parser.c $(HEADERS)
-	$(CC) $(CFLAGS) -c parser.c
+# ---------------------------- Spúšťanie / testy ----------------------------
+# run s parsovaním/codegenom: make run ARGS="path.ifj"
+run: $(TARGET)
+	./$(TARGET) $(ARGS)
 
-scanner.o: scanner.c scanner.h error.h
-	$(CC) $(CFLAGS) -c scanner.c
+# lexer debug cez unified main: make run-lex ARGS="samples/ok_strings.ifj"
+run-lex: $(TARGET)
+	./$(TARGET) --lex $(ARGS)
 
-symtable.o: symtable.c symtable.h
-	$(CC) $(CFLAGS) -c symtable.c
-
-ast.o: ast.c ast.h error.h
-	$(CC) $(CFLAGS) -c ast.c
-
-semantic.o: semantic.c semantic.h parser.h ast.h
-	$(CC) $(CFLAGS) -c semantic.c
-
-code_gen.o: code_gen.c code_gen.h parser.h ast.h
-	$(CC) $(CFLAGS) -c code_gen.c
-
-utils.o: utils.c utils.h
-	$(CC) $(CFLAGS) -c utils.c
-
-test: $(TARGET)
-	@echo "=== Test so súborom $(TEST_INPUT) ==="
-	./$(TARGET) $(TEST_INPUT)
-
-# Semantické testy
-make-semantic: $(TARGET)
-	@echo "=== Running All Semantic Tests ==="
-	@for testfile in $(SEMANTIC_TEST_DIR)/*.ifj25; do \
-		echo "Testing: $$testfile"; \
-		./$(TARGET) "$$testfile"; \
-		result=$$?; \
-		if [ $$result -eq 0 ]; then \
-			echo "✅ PASS: $$testfile"; \
-		else \
-			echo "❌ FAIL: $$testfile (Error code: $$result)"; \
-		fi; \
-		echo "------------------------"; \
-	done
-
-#testy z moodle
-moodle: 
-	@echo "=== Semantic Analysis Tests ==="
-	@for test in $(MOODLE_TEST_DIR)/*.wren; do \
-		printf "Testing %-30s -> " "$$(basename $$test)"; \
-		./$(TARGET) "$$test" > /dev/null 2>&1; \
-		if [ $$? -eq 0 ]; then \
-			echo "✅ PASS"; \
-		else \
-			echo "❌ FAIL"; \
-		fi; \
-	done
-# Test konkrétneho semantického súboru
-test-semantic: $(TARGET)
+# rýchly jednotkový test na súbor
+test-one: $(TARGET)
 	@echo "=== Testing: $(TEST_INPUT) ==="
 	./$(TARGET) $(TEST_INPUT)
 
-# Vypíš všetky dostupné testy
-list-semantic-tests:
-	@echo "=== Available Semantic Tests ==="
-	@ls -la $(SEMANTIC_TEST_DIR)/*.ifj25
-
-# Kompaktná verzia semantických testov
+# Semantické testy (.ifj25 súbory)
 semantic: $(TARGET)
 	@echo "=== Semantic Analysis Tests ==="
-	@for test in $(SEMANTIC_TEST_DIR)/*ifj25; do \
-		printf "Testing %-30s -> " "$$(basename $$test)"; \
-		./$(TARGET) "$$test" > /dev/null 2>&1; \
-		if [ $$? -eq 0 ]; then \
-			echo "✅ PASS"; \
-		else \
-			echo "❌ FAIL"; \
-		fi; \
-	done
+	@ret=0; \
+	if ls $(SEMANTIC_TEST_DIR)/*.ifj25 >/dev/null 2>&1; then \
+	  for test in $(SEMANTIC_TEST_DIR)/*.ifj25; do \
+	    printf "  %-35s -> " "$$(basename $$test)"; \
+	    ./$(TARGET) "$$test" >/dev/null 2>&1; ec=$$?; \
+	    if [ $$ec -eq 0 ]; then echo "✅ PASS"; else echo "❌ FAIL ($$ec)"; ret=1; fi; \
+	  done; \
+	else \
+	  echo "  (no tests found in $(SEMANTIC_TEST_DIR))"; \
+	fi; \
+	exit $$ret
 
+# Moodle testy (uprav príponu ak nie sú .wren)
+moodle: $(TARGET)
+	@echo "=== Moodle Tests ==="
+	@ret=0; \
+	if ls $(MOODLE_TEST_DIR)/*.wren >/dev/null 2>&1; then \
+	  for test in $(MOODLE_TEST_DIR)/*.wren; do \
+	    printf "  %-35s -> " "$$(basename $$test)"; \
+	    ./$(TARGET) "$$test" >/dev/null 2>&1; ec=$$?; \
+	    if [ $$ec -eq 0 ]; then echo "✅ PASS"; else echo "❌ FAIL ($$ec)"; ret=1; fi; \
+	  done; \
+	else \
+	  echo "  (no tests found in $(MOODLE_TEST_DIR))"; \
+	fi; \
+	exit $$ret
+
+# Lexer OK testy (samples/ok_*.ifj) – očakávajú návratový kód 0
+test-ok: $(TARGET)
+	@echo ">> OK lexer tests"
+	@ret=0; \
+	if ls samples/ok_*.ifj >/dev/null 2>&1; then \
+	  for f in samples/ok_*.ifj; do \
+	    printf "  - %s ... " "$$f"; \
+	    ./$(TARGET) --lex "$$f" >/dev/null 2>&1; ec=$$?; \
+	    if [ $$ec -eq 0 ]; then echo "PASS"; else echo "FAIL (exit $$ec)"; ret=1; fi; \
+	  done; \
+	else \
+	  echo "  (no tests found in samples/)"; \
+	fi; \
+	exit $$ret
+
+# Lexer ERR testy (samples/err_*.ifj) – očakávajú nenulový návratový kód
+test-err: $(TARGET)
+	@echo ">> ERR lexer tests"
+	@ret=0; \
+	if ls samples/err_*.ifj >/dev/null 2>&1; then \
+	  for f in samples/err_*.ifj; do \
+	    printf "  - %s ... " "$$f"; \
+	    ./$(TARGET) --lex "$$f" >/dev/null 2>&1; ec=$$?; \
+	    if [ $$ec -ne 0 ]; then echo "PASS"; else echo "FAIL (exit $$ec)"; ret=1; fi; \
+	  done; \
+	else \
+	  echo "  (no tests found in samples/)"; \
+	fi; \
+	exit $$ret
+
+# Agregovaný test – spustí oboje
+test: test-ok test-err
+
+# ---------------------------- Upratovanie ----------------------------------
 clean:
 	rm -f $(TARGET) $(OBJS)
 
-.PHONY: test clean make-semantic test-semantic list-semantic-tests semantic
+# ---------------------------- PHONY ciele -----------------------------------
+.PHONY: all run run-lex test-one semantic moodle test-ok test-err test clean

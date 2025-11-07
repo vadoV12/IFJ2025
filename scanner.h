@@ -55,6 +55,12 @@ typedef enum {
     TOKEN_DOT
 } TokenType;
 
+typedef enum {
+    EOL_FORBIDDEN,
+    EOL_OPTIONAL,
+    EOL_REQUIRED
+} EOLRule;
+
 
 typedef struct {
     TokenType type;
@@ -75,10 +81,12 @@ typedef struct {
 void scanner_init(FILE *in);
 void scanner_deinit(void);
 
-/* Inicializácia/ukončenie lexéra.
- * Ak zavoláte scanner_init(NULL), bude sa čítať zo stdin.
- */
-error_code scanner_next(Token *out);
+/* Hlavná funkcia lexera - jedna výzva -> jeden token.
+   Parser určuje politiku koncov riadkov cez EOLRule. */
+
+//error_code scanner_next(Token *out);
+
+error_code scanner_next(Token *out, EOLRule rule);
 
 /* Uvoľní dynamické polia v tokene (len ak je to potrebné).
  * Volajte po spracovaní tokenu, najmä pre T_ID/T_GID/T_STRING/T_MLSTRING.

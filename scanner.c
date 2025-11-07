@@ -103,7 +103,7 @@ const char *scanner_token_name(TokenType t) {
         case TOKEN_KW_NULL:     return "KW_NULL";
         case TOKEN_KW_TRUE:     return "KW_TRUE";
         case TOKEN_KW_FALSE:    return "KW_FALSE";
-        case TOKEN_KW_IFJ:      return "KW_IFJ";
+        case TOKEN_KW_IFJ:      return "KW_IFJ";                        /////////////////
         case TOKEN_KW_STATIC:   return "KW_STATIC";
         case TOKEN_KW_NUM:      return "KW_NUM";
         case TOKEN_KW_STRING_T: return "KW_STRING";
@@ -298,7 +298,7 @@ error_code set_int_from_buf(Token *out, const lexeme_buffer *buf) {
     if (!out || !buf) {
         return INTERNAL_ERROR;
     }
-    if(buf->length == 0) {
+    if (buf->length == 0) {
         return LEXICAL_ERROR;
     }
 
@@ -311,12 +311,18 @@ error_code set_int_from_buf(Token *out, const lexeme_buffer *buf) {
         return INTERNAL_ERROR;
     }
 
+    for (size_t index = 0; index < buf->length; ++index) {
+        if(!isdigit((unsigned char)buf->data[index])) {
+            free(lexeme_copy);
+            return LEXICAL_ERROR;
+        }
+    }
+
     errno = 0;
     char *end = NULL;
     long long val = strtoll(lexeme_copy, &end, 10);
 
                                                                                     //POPREHADZOVAT TO TREBA
-   
 
     if (errno == ERANGE || end == lexeme_copy || *end != '\0' || val < 0) {
         free(lexeme_copy);
@@ -330,19 +336,33 @@ error_code set_int_from_buf(Token *out, const lexeme_buffer *buf) {
 }
 
 error_code set_float_from_buf(Token *out, const lexeme_buffer *buf) {
-    if (!out || !buf) return INTERNAL_ERROR;
-    if (buf->length == 0) return LEXICAL_ERROR;
+    if (!out || !buf) {
+        return INTERNAL_ERROR;
+    }
+    if (buf->length == 0) {
+        return LEXICAL_ERROR;
+    }
 
     char *lexeme_copy = lexbuf_to_str(buf);
-    if (!lexeme_copy) return INTERNAL_ERROR;
+
+    if (!lexeme_copy) {
+        return INTERNAL_ERROR;
+    }
 
     // 1) Musí existovať aspoň jedna číslica a aspoň '.' alebo 'e/E'
-    int has_digit = 0, has_point_or_exp = 0;
+    int has_digit = 0;
+    int has_point_or_exp = 0;
+
     for (size_t i = 0; i < buf->length; ++i) {
         unsigned char c = (unsigned char)buf->data[i];
-        if (isdigit(c)) has_digit = 1;
-        if (c == '.' || c == 'e' || c == 'E') has_point_or_exp = 1;
+        if (isdigit(c)) {
+            has_digit = 1;
+        }
+        if (c == '.' || c == 'e' || c == 'E') {
+            has_point_or_exp = 1;
+        }
     }
+
     if (!has_digit || !has_point_or_exp) {
         free(lexeme_copy);
         return LEXICAL_ERROR;
@@ -355,38 +375,56 @@ error_code set_float_from_buf(Token *out, const lexeme_buffer *buf) {
     // integer-part (musí mať aspoň 1 číslicu)
     while (isdigit((unsigned char)*p)) {
         p++;
+        
     }
+
     size_t int_len = (size_t)(p - start);
+
+    size_t frac_len = 0;
+
+    /** 
     if (int_len == 0) { // zakazuje aj ".5"
         free(lexeme_copy);
         return LEXICAL_ERROR;
     }
-    // zákaz vedúcich núl v integer časti (okrem samotného "0")
+     zákaz vedúcich núl v integer časti (okrem samotného "0")
     if (int_len > 1 && start[0] == '0') {
         free(lexeme_copy);
         return LEXICAL_ERROR;
-    }
+    }**/
 
     // fraction (ak je bodka, MUSÍ nasledovať aspoň 1 číslica pred exponentom)
     if (*p == '.') {
-        const char *frac = ++p; // preskoč '.'
-        const char *frac_start = frac;
+        p++;
+        //const char *frac = ++p; // preskoč '.'
+        const char *frac_start = p;
 
         while (isdigit((unsigned char)*p)) {
             p++;
         }
-        size_t frac_len = (size_t)(p - frac_start);
-        if (frac_len == 0) { // zakáže "1." podľa špecifikácie
+
+        frac_len = (size_t)(p - frac_start);
+
+        /**if (frac_len == 0) { // zakáže "1." podľa špecifikácie
             free(lexeme_copy);
             return LEXICAL_ERROR;
-        }
+        }**/
+    }
+
+    if (int_len == 0 && frac_len == 0) {
+        free(lexeme_copy);
+        return LEXICAL_ERROR;
     }
 
     // exponent (ak je, musí byť 'e|E' [+|-]? DIGITS+ )
     if (*p == 'e' || *p == 'E') {
         p++; // preskoč e/E
-        if (*p == '+' || *p == '-') p++;
+        if (*p == '+' || *p == '-') {
+            p++;
+        }
+
         size_t exp_digits = 0;
+
         while (isdigit((unsigned char)*p)) { 
             p++; 
             exp_digits++; 
@@ -394,8 +432,13 @@ error_code set_float_from_buf(Token *out, const lexeme_buffer *buf) {
         if (exp_digits == 0) { // zakáže "1e" alebo "1.2e+"
             free(lexeme_copy);
             return LEXICAL_ERROR;
+        }
     }
-}
+
+    if(*p != '\0') {
+        free(lexeme_copy);
+        return LEXICAL_ERROR;
+    }
 
 
     // 3) Over, že celý reťazec je spotrebovaný a číslo je v rozsahu
@@ -600,7 +643,7 @@ error_code handle_keywords (Token *out) {
     else if (strcmp(s, "var")    == 0)  out->type = TOKEN_KW_VAR;
     else if (strcmp(s, "is")     == 0)  out->type = TOKEN_KW_IS;
     else if (strcmp(s, "static") == 0)  out->type = TOKEN_KW_STATIC;
-    else if (strcmp(s, "Ifj")    == 0)  out->type = TOKEN_KW_IFJ;       // presná kapitalizácia
+    else if (strcmp(s, "Ifj")    == 0)  out->type = TOKEN_KW_IFJ;      ///pozriet zadanie ci s malym alebo velkym a este 25
     else if (strcmp(s, "Num")    == 0)  out->type = TOKEN_KW_NUM;
     else if (strcmp(s, "String") == 0)  out->type = TOKEN_KW_STRING_T;        //TU NEVIEM CI NEMA BYT TOKEN_STRING / TOKEN_KW_STRING_T
     else if (strcmp(s, "Null")   == 0)  out->type = TOKEN_KW_NULL_T;
@@ -615,7 +658,7 @@ error_code handle_keywords (Token *out) {
 
 }
 
-error_code scanner_next(Token *out) {
+error_code scanner_next(Token *out, EOLRule rule) {
     if (out == NULL) {
         return INTERNAL_ERROR;
     }
@@ -653,36 +696,36 @@ error_code scanner_next(Token *out) {
             }
 
             if (curr_ch == '\n') {
-                 // Ak je EOL po „mäkkom“ tokene, ignoruj ho (neukončuje príkaz)
-                switch (last_significant_token) {
-                    case TOKEN_DOT:
-                    case TOKEN_LPAREN:
-                    case TOKEN_LBRACE:
-                    case TOKEN_COMMA:
-                    case TOKEN_PLUS: case TOKEN_MINUS: case TOKEN_MUL: case TOKEN_DIV:
-                    case TOKEN_ASSIGN:
-                    case TOKEN_EQ: case TOKEN_NEQ:
-                    case TOKEN_LT: case TOKEN_LE: case TOKEN_GT: case TOKEN_GE:
-                        // prehltnúť EOL a čítať ďalej
-                        continue;
-                    default:
-                        break;
+                if (rule == EOL_REQUIRED) {
+                    int look = fgetc(g_in);
+                    while (look == '\n') { 
+                        look = fgetc(g_in);
+                    }
+                    if (look != EOF) {
+                        ungetc(look, g_in);
+                    }
+
+                    out->type = TOKEN_EOL;
+                    last_significant_token = TOKEN_EOL;
+                    lexbuf_free(&buf);
+                    return NO_ERROR;
+            
+                } else {
+                    // EOL_FORBIDEN alebo EOL_OPTIONAL -> prehltnúť všetky
+                    int look = fgetc(g_in);
+                    while (look == '\n') { 
+                        look = fgetc(g_in);
+                    }
+
+                    if (look != EOF) {
+                        ungetc(curr_ch, g_in);
+                    }
+
+                    continue;
                 }
 
-                // Inak vráť presne jeden EOL (aj keby ich bolo viac za sebou)
-                int look = fgetc(g_in);
-                while (look == '\n') {
-                    look = fgetc(g_in);
-                }
-                if (look != EOF) {
-                    ungetc(look, g_in);
-                }
-
-                out->type = TOKEN_EOL;
-                last_significant_token = TOKEN_EOL;   // po „tvrdých“ EOL už nie sme v mäkkom kontexte
-                lexbuf_free(&buf);
-                return NO_ERROR;
             }
+        
 
 
             // preskoč ostatné whitespace (space, \t, \r, \v, \f)
@@ -733,7 +776,7 @@ error_code scanner_next(Token *out) {
             if (curr_ch == '.') {
                 int next_ch = fgetc(g_in);
                 if (isdigit((unsigned char)next_ch)) {
-                    // začiatok desatinného literálu s bodkou (už máme '.' a prvú číslicu)
+                    // začiatok desatinného literal (máme '.' a prvú číslicu)
                     lexbuf_clear(&buf);
                     if (!lexbuf_push(&buf, '.')) { 
                         lexbuf_free(&buf); 
@@ -757,13 +800,53 @@ error_code scanner_next(Token *out) {
                 }
             }
 
-            // string
+            // string alebo MULTILINE STRING
             if (curr_ch == '"') {
-                lexbuf_clear(&buf);
-                escaped = 0;
-                state = STATE_STRING;
-                continue;
+                int firtst_qoute = fgetc(g_in);
+
+                if (firtst_qoute == '"') {
+                    int second_qoute = fgetc(g_in);
+
+                    if (second_qoute == '"') {
+                        //fprintf(stderr, "[DEBUG] MLSTRING\n");
+                        lexbuf_clear(&buf);
+                        state = STATE_MLSTRING;
+
+                        int c = fgetc(g_in);
+                        if (c != '\n'&& c!= '\r' && c!= EOF) {
+                            ungetc(c, g_in);
+                        }
+                        continue;
+                    
+                    } else {
+                        if (second_qoute != EOF) {
+                            ungetc(second_qoute, g_in);
+                        }
+
+                        out->type = TOKEN_STRING;
+                        out->content.str_val = (char*)malloc(1);
+                        if (!out->content.str_val) {
+                            lexbuf_clear(&buf);
+                            return INTERNAL_ERROR;
+                        }
+
+                        out->content.str_val[0] = '\0';
+                        last_significant_token = TOKEN_STRING;
+                        lexbuf_free(&buf);
+                        return NO_ERROR;
+                    }
+                } else {
+                    if (firtst_qoute != EOF) {
+                        ungetc(firtst_qoute, g_in);
+                    }
+                    lexbuf_clear(&buf);
+                    escaped = 0;
+                    state = STATE_STRING;
+                    continue;
+                    
+                }
             }
+            
 
             // komentáre / alebo operator '/'
             if (curr_ch == '/') {
@@ -776,7 +859,9 @@ error_code scanner_next(Token *out) {
                     nest = 1;
                     continue;
                 } else {
-                    if (next_ch != EOF) ungetc(next_ch, g_in);
+                    if (next_ch != EOF) {
+                        ungetc(next_ch, g_in);
+                    }
                     out->type = TOKEN_DIV;
                     last_significant_token = TOKEN_DIV;
                     lexbuf_free(&buf);
@@ -852,7 +937,7 @@ error_code scanner_next(Token *out) {
                 return NO_ERROR;
             }
 
-            // (dočasne) netolerujeme & a | 
+            // (dočasne) netolerujeme & a | *******************************
             if (curr_ch == '&' || curr_ch == '|') {
                 out->type = TOKEN_INVALID;
                 lexbuf_free(&buf);
@@ -984,7 +1069,7 @@ error_code scanner_next(Token *out) {
             return NO_ERROR;
         }
 
-        case STATE_FLOAT: {
+        case STATE_FLOAT: {                                                         //** TU NIE SME GREEDY !!!!!!!!!!!!! */
             // povol '+' alebo '-' iba bezprostredne po 'e'/'E'
             if (curr_ch == '+' || curr_ch == '-') {
                 size_t n = buf.length;
@@ -1010,6 +1095,7 @@ error_code scanner_next(Token *out) {
                     ungetc(curr_ch, g_in);
                 }
             }
+
 
             // ukonči a validuj ako float
             error_code status = set_float_from_buf(out, &buf);
@@ -1048,41 +1134,105 @@ error_code scanner_next(Token *out) {
             continue;
         }
 
+        case STATE_MLSTRING: {
+            if (curr_ch == EOF) {
+                out->type = TOKEN_INVALID;
+                lexbuf_free(&buf);
+                return LEXICAL_ERROR;
+            }
+
+            if (curr_ch != '"') {
+                if (!lexbuf_push(&buf, (char)curr_ch)) {
+                    lexbuf_free(&buf);
+                    return INTERNAL_ERROR;
+                }
+                continue;
+            }
+
+            int ending_control1 = fgetc(g_in);
+            if (ending_control1 == '"') {
+                int ending_control2 = fgetc(g_in);
+                if (ending_control2 == '"') {
+
+                    if (buf.length > 0 && buf.data[buf.length - 1] == '\n') {
+                        buf.length -= 1;
+                        buf.data[buf.length] = '\0';
+                    }
+                    
+
+                    char *final_text = lexbuf_to_str(&buf);
+                    if (!final_text) {
+                        lexbuf_free(&buf);
+                        return INTERNAL_ERROR;
+                    }
+
+                    out->type = TOKEN_STRING;
+                    out->content.str_val = final_text;
+                    last_significant_token = TOKEN_STRING;
+
+                    lexbuf_free(&buf);
+                    return NO_ERROR;
+                } else {
+                    if (ending_control2 != EOF) {
+                        ungetc(ending_control2, g_in);
+                    }
+
+                    if (!lexbuf_push(&buf, '"') || !lexbuf_push(&buf, '"')) {
+                        lexbuf_free(&buf);
+                        return INTERNAL_ERROR;
+                    }
+                    continue;
+                }
+            } else {
+                if (ending_control1 != EOF) {
+                    ungetc(ending_control1, g_in);
+                }
+
+                if (!lexbuf_push(&buf, '"')) {
+                    lexbuf_free(&buf);
+                    return INTERNAL_ERROR;
+                }
+                continue;
+            }
+        }
+
         case STATE_COMMENT_LINE: {
             if (curr_ch == EOF) { 
-                out->type = TOKEN_EOF; 
+                out->type = TOKEN_EOF;
                 last_significant_token = TOKEN_EOF;
-                lexbuf_free(&buf); 
-                return NO_ERROR; 
+                lexbuf_free(&buf);
+                return NO_ERROR;
             }
-            if (curr_ch == '\n') { 
-                // kopíruj soft-EOL logiku zo STATE_START
-                switch (last_significant_token) {
-                    case TOKEN_DOT:
-                    case TOKEN_LPAREN:
-                    case TOKEN_LBRACE:
-                    case TOKEN_COMMA:
-                    case TOKEN_PLUS: case TOKEN_MINUS: case TOKEN_MUL: case TOKEN_DIV:
-                    case TOKEN_ASSIGN:
-                    case TOKEN_EQ: case TOKEN_NEQ:
-                    case TOKEN_LT: case TOKEN_LE: case TOKEN_GT: case TOKEN_GE:
-                        // prehltnúť EOL a čítať ďalej
-                        // (nechaj lexovanie pokračovať od STATE_START)
-                        out->type = TOKEN_INVALID; // nič nevraciame, len pokračujeme
-                        // plynule prejdeme na ďalší cyklus
-                        // najjednoduchšie: nastav state späť a pokračuj
-                        state = STATE_START;
-                        continue;
-                    default:
-                        break;
-            }       
-                out->type = TOKEN_EOL; 
-                last_significant_token = TOKEN_EOL;
-                lexbuf_free(&buf); 
-                return NO_ERROR; 
-            }
-            continue;
-        }
+
+            if (curr_ch  != '\n') {
+                if (rule == EOL_REQUIRED) {
+                    int look = fgetc(g_in);
+                    while (look == '\n') {
+                        look = fgetc(g_in);
+                    }
+                    if (look != EOF) {
+                        ungetc(look, g_in);
+                    }
+                
+                    out->type = TOKEN_EOF; 
+                    last_significant_token = TOKEN_EOF;
+                    lexbuf_free(&buf); 
+                    return NO_ERROR; 
+            } else {
+                int look = fgetc(g_in);
+                while (look == '\n') { 
+                    look = fgetc(g_in);
+                }
+                if (look != EOF) {
+                    ungetc(curr_ch, g_in);
+                }
+
+                state = STATE_START;
+                continue;
+            }        
+        }   
+        continue; 
+    }
 
         case STATE_COMMENT_BLOCK: {
              if (curr_ch == EOF) {
@@ -1126,7 +1276,5 @@ error_code scanner_next(Token *out) {
     }
 }
 // ---------------------------------------------------------------------------------
-
-//TBD: MULTISTRING /** ..... **/
 
 // ************** IMPLEMENTOVAT BONUS *************************
