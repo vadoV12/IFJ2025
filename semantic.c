@@ -59,33 +59,33 @@ static Symbol* find_function_with_params(Parser *p, const char *name, int argCou
 
 DataType inferTypeFromExpression(Parser *p, Ast *expr) {
     if (expr == NULL) {
-        printf("DEBUG inferType: expr is NULL, returning TYPE_NULL\n");
+        //printf("DEBUG inferType: expr is NULL, returning TYPE_NULL\n");
         return TYPE_NULL;
     }
     
-    printf("DEBUG inferType: AST type=%d\n", expr->type);
+    //printf("DEBUG inferType: AST type=%d\n", expr->type);
 
     switch (expr->type) {
         case AST_EX_NUM:
-            printf("DEBUG inferType: Returning TYPE_NUM for AST_EX_NUM (value=%g)\n", 
-                   expr->ast.ex_num.value);
+            //printf("DEBUG inferType: Returning TYPE_NUM for AST_EX_NUM (value=%g)\n", 
+                   //expr->ast.ex_num.value);
             return TYPE_NUM;
             
         case AST_EX_STRING:
-            printf("DEBUG inferType: Returning TYPE_STRING for AST_EX_STRING\n");
+            //printf("DEBUG inferType: Returning TYPE_STRING for AST_EX_STRING\n");
             return TYPE_STRING;
             
         case AST_EX_NULL:
-            printf("DEBUG inferType: Returning TYPE_NULL for AST_EX_NULL\n");
+            //printf("DEBUG inferType: Returning TYPE_NULL for AST_EX_NULL\n");
             return TYPE_NULL;
             
         case AST_EX_BOOL:
-            printf("DEBUG inferType: Returning TYPE_BOOL for AST_EX_BOOL\n");
+            //printf("DEBUG inferType: Returning TYPE_BOOL for AST_EX_BOOL\n");
             return TYPE_BOOL;
             
         case AST_EX_ID: {
             if (expr->ast.ex_id.name == NULL) {
-                printf("DEBUG inferType: AST_EX_ID with NULL name, returning TYPE_DYNAMIC\n");
+                //printf("DEBUG inferType: AST_EX_ID with NULL name, returning TYPE_DYNAMIC\n");
                 return TYPE_DYNAMIC;
             }
             
@@ -98,8 +98,8 @@ DataType inferTypeFromExpression(Parser *p, Ast *expr) {
                     DataType varType = current->dataType;
                     
                     if (varType != TYPE_UNKNOWN) {
-                        printf("DEBUG inferType: AST_EX_ID '%s' found in symtable with type %d\n", 
-                               expr->ast.ex_id.name, varType);
+                        //printf("DEBUG inferType: AST_EX_ID '%s' found in symtable with type %d\n", 
+                               //expr->ast.ex_id.name, varType);
                         return varType;
                     }
                     break;
@@ -107,8 +107,8 @@ DataType inferTypeFromExpression(Parser *p, Ast *expr) {
                 current = current->next;
             }
             
-            printf("DEBUG inferType: AST_EX_ID '%s' not in symtable or has TYPE_UNKNOWN, using heuristics\n", 
-                   expr->ast.ex_id.name);
+            //printf("DEBUG inferType: AST_EX_ID '%s' not in symtable or has TYPE_UNKNOWN, using heuristics\n", 
+                   //expr->ast.ex_id.name);
             
             if (strcmp(expr->ast.ex_id.name, "name") == 0 ||
                 strcmp(expr->ast.ex_id.name, "input") == 0 ||
@@ -118,8 +118,8 @@ DataType inferTypeFromExpression(Parser *p, Ast *expr) {
                 strcmp(expr->ast.ex_id.name, "all") == 0 ||
                 strcmp(expr->ast.ex_id.name, "text") == 0 ||
                 strstr(expr->ast.ex_id.name, "str") != NULL) {
-                printf("DEBUG inferType: AST_EX_ID '%s' inferred as TYPE_STRING (heuristic)\n", 
-                       expr->ast.ex_id.name);
+                //printf("DEBUG inferType: AST_EX_ID '%s' inferred as TYPE_STRING (heuristic)\n", 
+                       //expr->ast.ex_id.name);
                 return TYPE_STRING;
             }
             
@@ -128,19 +128,19 @@ DataType inferTypeFromExpression(Parser *p, Ast *expr) {
                 strcmp(expr->ast.ex_id.name, "count") == 0 ||
                 strcmp(expr->ast.ex_id.name, "result") == 0 ||
                 strcmp(expr->ast.ex_id.name, "strcmpResult") == 0) {
-                printf("DEBUG inferType: AST_EX_ID '%s' inferred as TYPE_NUM (heuristic)\n", 
-                       expr->ast.ex_id.name);
+                //printf("DEBUG inferType: AST_EX_ID '%s' inferred as TYPE_NUM (heuristic)\n", 
+                       //expr->ast.ex_id.name);
                 return TYPE_NUM;
             }
             
-            printf("DEBUG inferType: AST_EX_ID '%s' returning TYPE_DYNAMIC (no match)\n", 
-                   expr->ast.ex_id.name);
+            //printf("DEBUG inferType: AST_EX_ID '%s' returning TYPE_DYNAMIC (no match)\n", 
+                   //expr->ast.ex_id.name);
             return TYPE_DYNAMIC;
         }
             
         case AST_EX_GID: {
             if (expr->ast.ex_gid.name == NULL) {
-                printf("DEBUG inferType: AST_EX_GID with NULL name, returning TYPE_DYNAMIC\n");
+                //printf("DEBUG inferType: AST_EX_GID with NULL name, returning TYPE_DYNAMIC\n");
                 return TYPE_DYNAMIC;
             }
             
@@ -152,8 +152,8 @@ DataType inferTypeFromExpression(Parser *p, Ast *expr) {
                     strcmp(current->name, expr->ast.ex_gid.name) == 0) {
                     
                     if (current->dataType != TYPE_UNKNOWN) {
-                        printf("DEBUG inferType: AST_EX_GID '%s' found with type %d\n", 
-                               expr->ast.ex_gid.name, current->dataType);
+                        //printf("DEBUG inferType: AST_EX_GID '%s' found with type %d\n", 
+                              // expr->ast.ex_gid.name, current->dataType);
                         return current->dataType;
                     }
                     break;
@@ -161,8 +161,8 @@ DataType inferTypeFromExpression(Parser *p, Ast *expr) {
                 current = current->next;
             }
             
-            printf("DEBUG inferType: AST_EX_GID '%s' returning TYPE_DYNAMIC\n", 
-                   expr->ast.ex_gid.name);
+            //printf("DEBUG inferType: AST_EX_GID '%s' returning TYPE_DYNAMIC\n", 
+                  // expr->ast.ex_gid.name);
             return TYPE_DYNAMIC;
         }
             
@@ -176,8 +176,8 @@ DataType inferTypeFromExpression(Parser *p, Ast *expr) {
                         current->name && 
                         strcmp(current->name, expr->ast.ex_func_call.name) == 0) {
                         
-                        printf("DEBUG inferType: AST_EX_FUNC_CALL '%s' found in symtable with return type %d\n", 
-                               expr->ast.ex_func_call.name, current->dataType);
+                        //printf("DEBUG inferType: AST_EX_FUNC_CALL '%s' found in symtable with return type %d\n", 
+                               //expr->ast.ex_func_call.name, current->dataType);
                         return current->dataType;
                     }
                     current = current->next;
@@ -205,8 +205,8 @@ DataType inferTypeFromExpression(Parser *p, Ast *expr) {
                 }
                 if (strcmp(expr->ast.ex_func_call.name, "Ifj.str") == 0 ||
                     strcmp(expr->ast.ex_func_call.name, "str") == 0) {
-                    printf("DEBUG inferType: AST_EX_FUNC_CALL '%s' returning TYPE_STRING\n", 
-                        expr->ast.ex_func_call.name);
+                    //printf("DEBUG inferType: AST_EX_FUNC_CALL '%s' returning TYPE_STRING\n", 
+                        //expr->ast.ex_func_call.name);
                     return TYPE_STRING;
                 }
                 if (strcmp(expr->ast.ex_func_call.name, "Ifj.substring") == 0 ||
@@ -216,13 +216,13 @@ DataType inferTypeFromExpression(Parser *p, Ast *expr) {
                     return TYPE_STRING;
                 }
             }
-            printf("DEBUG inferType: AST_EX_FUNC_CALL returning TYPE_DYNAMIC\n");
+            //printf("DEBUG inferType: AST_EX_FUNC_CALL returning TYPE_DYNAMIC\n");
             return TYPE_DYNAMIC;
         }
             
         case AST_EX_BINOP:
             if (expr->ast.ex_binop.left == NULL || expr->ast.ex_binop.right == NULL) {
-                printf("DEBUG inferType: AST_EX_BINOP with NULL operands, returning TYPE_UNKNOWN\n");
+                //printf("DEBUG inferType: AST_EX_BINOP with NULL operands, returning TYPE_UNKNOWN\n");
                 return TYPE_UNKNOWN;
 
             }
@@ -241,16 +241,16 @@ DataType inferTypeFromExpression(Parser *p, Ast *expr) {
                 }
                 case TOKEN_MUL: {
                     if (leftType == TYPE_STRING && rightType == TYPE_NUM) {
-                        printf("DEBUG inferType: AST_EX_BINOP * with STRING*NUM, returning TYPE_STRING\n");
+                        //printf("DEBUG inferType: AST_EX_BINOP * with STRING*NUM, returning TYPE_STRING\n");
                         return TYPE_STRING;
                     }
                     // NUM * NUM = NUM
-                    printf("DEBUG inferType: AST_EX_BINOP *, returning TYPE_NUM\n");
+                    //printf("DEBUG inferType: AST_EX_BINOP *, returning TYPE_NUM\n");
                     return TYPE_NUM;
                 }
                 case TOKEN_MINUS:
                 case TOKEN_DIV:
-                    printf("DEBUG inferType: AST_EX_BINOP arithmetic op, returning TYPE_NUM\n");
+                    //printf("DEBUG inferType: AST_EX_BINOP arithmetic op, returning TYPE_NUM\n");
                     return TYPE_NUM;
                 case TOKEN_EQ:
                 case TOKEN_NEQ:
@@ -259,16 +259,16 @@ DataType inferTypeFromExpression(Parser *p, Ast *expr) {
                 case TOKEN_GT:
                 case TOKEN_GE:
                 case TOKEN_KW_IS:
-                    printf("DEBUG inferType: AST_EX_BINOP comparison op, returning TYPE_BOOL\n");
+                    //printf("DEBUG inferType: AST_EX_BINOP comparison op, returning TYPE_BOOL\n");
                     return TYPE_BOOL;
                 default:
-                    printf("DEBUG inferType: AST_EX_BINOP unknown op=%d, returning TYPE_UNKNOWN\n", 
-                           expr->ast.ex_binop.op);
+                    //printf("DEBUG inferType: AST_EX_BINOP unknown op=%d, returning TYPE_UNKNOWN\n", 
+                           //expr->ast.ex_binop.op);
                     return TYPE_UNKNOWN;
             }
             
         default:
-            printf("DEBUG inferType: Unknown AST type=%d, returning TYPE_UNKNOWN\n", expr->type);
+            //printf("DEBUG inferType: Unknown AST type=%d, returning TYPE_UNKNOWN\n", expr->type);
             return TYPE_UNKNOWN;
     }
 }
@@ -293,7 +293,7 @@ SemanticError check_binary_operation(Parser *p, int op, Ast *left, Ast *right) {
     DataType leftType = inferTypeFromExpression(p, left);
     DataType rightType = inferTypeFromExpression(p, right);
     
-    printf("DEBUG check_binary_op: leftType=%d, rightType=%d, op=%d\n", leftType, rightType, op);
+    //printf("DEBUG check_binary_op: leftType=%d, rightType=%d, op=%d\n", leftType, rightType, op);
     
     if (op == TOKEN_PLUS || op == TOKEN_MINUS || op == TOKEN_MUL || op == TOKEN_DIV) {
         if (leftType == TYPE_NULL || rightType == TYPE_NULL) {
@@ -318,7 +318,7 @@ SemanticError check_binary_operation(Parser *p, int op, Ast *left, Ast *right) {
             }
             if ((leftType == TYPE_STRING && rightType == TYPE_NUM) ||
                 (leftType == TYPE_NUM && rightType == TYPE_STRING)) {
-                printf("DEBUG: Allowing STRING + NUM concatenation (implicit conversion)\n");
+                //printf("DEBUG: Allowing STRING + NUM concatenation (implicit conversion)\n");
                 return SEM_TYPE_MISMATCH;
             }
             
@@ -332,7 +332,7 @@ SemanticError check_binary_operation(Parser *p, int op, Ast *left, Ast *right) {
             }
             
             if (leftType == TYPE_STRING && rightType == TYPE_NUM) {
-                printf("DEBUG: Allowing STRING * NUM iteration\n");
+                //printf("DEBUG: Allowing STRING * NUM iteration\n");
                 return SEM_CHECK_OK;
             }
             

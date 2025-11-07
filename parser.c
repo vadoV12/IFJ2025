@@ -105,7 +105,7 @@ static bool reduceOnce(Parser *p, AstStack *values, OpStack *ops);
 
 // Vkladanie vstavanych funkcii do symtable
 static void initBuiltinFunctions(Parser *p) {
-    printf("DEBUG: Adding built-in functions to symbol table\n");
+    //printf("DEBUG: Adding built-in functions to symbol table\n");
     
     // Pôvodné built-in funkcie s prefixom Ifj.
     addSymbol(p, "Ifj.read_str", SYM_BUILTIN, TYPE_STRING, true, true, 0, NULL);
@@ -131,7 +131,7 @@ static void initBuiltinFunctions(Parser *p) {
     addSymbol(p, "ord", SYM_BUILTIN, TYPE_NUM, true, true, 2, NULL);
     addSymbol(p, "chr", SYM_BUILTIN, TYPE_STRING, true, true, 1, NULL);
     
-    printf("DEBUG: Added built-in functions with and without Ifj. prefix\n");
+    //printf("DEBUG: Added built-in functions with and without Ifj. prefix\n");
     
     funcAdd(p, "Ifj.read_str", 0);
     funcAdd(p, "Ifj.read_num", 0); 
@@ -155,7 +155,7 @@ static void initBuiltinFunctions(Parser *p) {
     funcAdd(p, "ord", 2);
     funcAdd(p, "chr", 1);
     
-    printf("DEBUG: Finished adding built-in functions to funcTable\n");
+    //printf("DEBUG: Finished adding built-in functions to funcTable\n");
 }
 
 static void initSymbolTable(Parser *p) {
@@ -233,13 +233,13 @@ static bool addSymbol(Parser *p, const char *name, SymbolType symType,
                 
                 //dva gettery = konflikt
                 if (symType == SYM_GETTER && existing->symType == SYM_GETTER) {
-                    printf("DEBUG: addSymbol - DUPLICATE: getter '%s'\n", name);
+                    //printf("DEBUG: addSymbol - DUPLICATE: getter '%s'\n", name);
                     p->error = SEM_REDEF_ERROR;
                     return false;
                 }
                 // dva settery = konflikt
                 if (symType == SYM_SETTER && existing->symType == SYM_SETTER) {
-                    printf("DEBUG: addSymbol - DUPLICATE: setter '%s'\n", name);
+                    //printf("DEBUG: addSymbol - DUPLICATE: setter '%s'\n", name);
                     p->error = SEM_REDEF_ERROR;
                     return false;
                 }
@@ -270,12 +270,12 @@ static bool addSymbol(Parser *p, const char *name, SymbolType symType,
     newSym->next = p->symbolTable.symbols;
     p->symbolTable.symbols = newSym;
     p->symbolTable.count++;
-    
-    printf("DEBUG: addSymbol - SUCCESSFULLY added: %s '%s' with %d params\n", 
+    /*
+    //printf("DEBUG: addSymbol - SUCCESSFULLY added: %s '%s' with %d params\n", 
            (symType == SYM_GETTER ? "getter" : 
             symType == SYM_SETTER ? "setter" : 
             symType == SYM_BUILTIN ? "builtin" : "function"),
-           name, paramCount);
+           name, paramCount);*/
     return true;
 }
 
@@ -283,16 +283,17 @@ static error_code updateToken(Parser *p) {
     token_free(&p->currentToken);
     error_code status = scanner_next(&p->currentToken);
     
-    printf("TOKEN: %d", p->currentToken.type);
+    //printf("TOKEN: %d", p->currentToken.type);
+    /*
     if (p->currentToken.type == TOKEN_ID || p->currentToken.type == TOKEN_GID) {
         printf(" ('%s')", p->currentToken.content.ident ? p->currentToken.content.ident : "NULL");
-    }
-    printf("\n");
-    fflush(stdout);  
+    }*/
+    //printf("\n");
+    //fflush(stdout);  
     
     if (status != NO_ERROR) {
-        printf("DEBUG: scanner_next returned ERROR: %d\n", status);
-        fflush(stdout);  
+        //printf("DEBUG: scanner_next returned ERROR: %d\n", status);
+        //fflush(stdout);  
         p->error = status;
     }
     return status;
@@ -395,20 +396,20 @@ static bool scopeFindAny(Parser *p, const char *name) {
 }
 
 static bool globalAddVar(Parser *p, const char *name) {
-    printf("DEBUG: globalAddVar called for '%s'\n", name);
+    //printf("DEBUG: globalAddVar called for '%s'\n", name);
     
     if (htab_find(p->globalVars, name) != NULL) {
-        printf("DEBUG: globalAddVar - already exists: '%s'\n", name);
+        //printf("DEBUG: globalAddVar - already exists: '%s'\n", name);
         return false;
     }
     
     htab_pair_t *result = htab_lookup_add(p->globalVars, name);
     if (result == NULL) {
-        printf("DEBUG: globalAddVar - htab_lookup_add failed for '%s'\n", name);
+        //printf("DEBUG: globalAddVar - htab_lookup_add failed for '%s'\n", name);
         return false;
     }
     
-    printf("DEBUG: globalAddVar - SUCCESS for '%s'\n", name);
+    //printf("DEBUG: globalAddVar - SUCCESS for '%s'\n", name);
     return true;
 }
 
@@ -439,7 +440,7 @@ static void parseProlog(Parser *p) {
 }
 
 static void parseClass(Parser *p) {
-    printf("DEBUG: parseClass - START\n");
+    //printf("DEBUG: parseClass - START\n");
     fflush(stdout);
     
     expect(p, TOKEN_KW_CLASS);
@@ -463,23 +464,23 @@ static void parseClass(Parser *p) {
         p->root = astProgram();
     }
 
-    printf("DEBUG: parseClass - starting to parse functions\n");
+    //printf("DEBUG: parseClass - starting to parse functions\n");
     fflush(stdout);
     
     int funcCount = 0;
-    printf("DEBUG: parseClass - before while loop, token=%d\n", currentType(p));
+    //printf("DEBUG: parseClass - before while loop, token=%d\n", currentType(p));
     while (currentType(p) != TOKEN_RBRACE && currentType(p) != TOKEN_EOF && p->error == NO_ERROR) {
         if (currentType(p) == TOKEN_EOL) {
             updateToken(p);
             continue;
         }
         
-        printf("DEBUG: parseClass - parsing function #%d\n", ++funcCount);
+        //printf("DEBUG: parseClass - parsing function #%d\n", ++funcCount);
         fflush(stdout);
         
         Ast *func = parseFunction(p);
         if (p->error) {
-            printf("DEBUG: parseClass - ERROR in parseFunction: %d\n", p->error);
+            //printf("DEBUG: parseClass - ERROR in parseFunction: %d\n", p->error);
             fflush(stdout);
             return;
         }
@@ -495,12 +496,12 @@ static void parseClass(Parser *p) {
         }
     }
 
-    printf("DEBUG: parseClass - parsed %d functions\n", funcCount);
+    //printf("DEBUG: parseClass - parsed %d functions\n", funcCount);
     fflush(stdout);
 
     expect(p, TOKEN_RBRACE);
     
-    printf("DEBUG: parseClass - DONE\n");
+    //printf("DEBUG: parseClass - DONE\n");
     fflush(stdout);
 }
 
@@ -715,7 +716,14 @@ static Ast *parseRegularFunction(Parser *p, bool isStatic, char *funcName) {
         return NULL;
     }
 
+    p->functionDepth++;
+    //printf("DEBUG: Entering function '%s', depth now %d\n", funcName, p->functionDepth);
+
     Ast *body = parseBlock(p);
+
+    p->functionDepth--;
+    //printf("DEBUG: Leaving function '%s', depth now %d\n", funcName, p->functionDepth);
+
     if (p->error) {
         free(funcName);
         scopePop(p);
@@ -752,6 +760,13 @@ static Ast *parseRegularFunction(Parser *p, bool isStatic, char *funcName) {
 }
 
 static Ast *parseFunction(Parser *p) {
+
+    if (p->functionDepth > 0) {
+        printf("SYNTACTIC ERROR: Function definition inside another function is not allowed\n");
+        p->error = SYNTACTIC_ERROR;
+        return NULL;
+    }
+
     bool isStatic = false;
     if (accept(p, TOKEN_KW_STATIC)) {
         isStatic = true;
@@ -777,9 +792,21 @@ static Ast *parseFunction(Parser *p) {
 }
 
 static Ast *parseStatement(Parser *p) {
+
+    if (currentType(p) == TOKEN_KW_STATIC) {
+        if (p->functionDepth > 0) {
+            printf("SYNTACTIC ERROR: Function definition inside another function is not allowed\n");
+            p->error = SYNTACTIC_ERROR;
+            return NULL;
+        }
+        printf("SYNTACTIC ERROR: 'static' keyword unexpected in this context\n");
+        p->error = SYNTACTIC_ERROR;
+        return NULL;
+    }
+
     switch (currentType(p)) {
         case TOKEN_LBRACE: {  
-            printf("DEBUG: Found standalone block\n");
+            //printf("DEBUG: Found standalone block\n");
             return parseBlock(p);
         }
        case TOKEN_KW_VAR: {
@@ -825,7 +852,7 @@ static Ast *parseStatement(Parser *p) {
                 while (current != NULL) {
                     if (current->symType == SYM_VARIABLE && strcmp(current->name, varName) == 0) {
                         current->dataType = inferredType;
-                        printf("DEBUG: Variable '%s' initialized with type %d\n", varName, inferredType);
+                        //printf("DEBUG: Variable '%s' initialized with type %d\n", varName, inferredType);
                         break;
                     }
                     current = current->next;
@@ -930,14 +957,14 @@ static Ast *parseStatement(Parser *p) {
         }
         
         case TOKEN_KW_IFJ: { 
-            printf("DEBUG parseStatement: Processing TOKEN_KW_IFJ\n");
+            //printf("DEBUG parseStatement: Processing TOKEN_KW_IFJ\n");
             updateToken(p);
             Ast *ifjCall = parseIfjCall(p);
             if (p->error) {
-                printf("DEBUG parseStatement: parseIfjCall failed with error %d\n", p->error);
+                //printf("DEBUG parseStatement: parseIfjCall failed with error %d\n", p->error);
                 return NULL;
             }
-            printf("DEBUG parseStatement: parseIfjCall success\n");
+            //printf("DEBUG parseStatement: parseIfjCall success\n");
             return astStEx(ifjCall);
         }
 
@@ -1042,7 +1069,7 @@ static Ast *parseStatement(Parser *p) {
                         return NULL;
                     }
                     
-                    printf("DEBUG: ID = value interpreted as setter call: %s\n", name);
+                    //printf("DEBUG: ID = value interpreted as setter call: %s\n", name);
                     Ast *setterCall = astExFuncCall(name, false, args);
                     return astStEx(setterCall);
                 }
@@ -1065,11 +1092,12 @@ static Ast *parseStatement(Parser *p) {
                     if (symbolToUpdate->symType == SYM_VARIABLE && 
                         strcmp(symbolToUpdate->name, name) == 0) {
                         DataType newType = inferTypeFromExpression(p, expr);
+                        /*
                         if (newType != TYPE_UNKNOWN) {
                             printf("DEBUG: Updating symbol '%s' type from %d to %d\n", 
                                 name, symbolToUpdate->dataType, newType);
                             symbolToUpdate->dataType = newType;
-                        }
+                        }*/
                         break;
                     }
                     symbolToUpdate = symbolToUpdate->next;
@@ -1138,7 +1166,7 @@ static Ast *parseStatement(Parser *p) {
                     }
                     
                     free(name); 
-                    printf("DEBUG: Parsed Program.setter = value as setter(%s)\n", memberName);
+                    //printf("DEBUG: Parsed Program.setter = value as setter(%s)\n", memberName);
                     Ast *setterCall = astExFuncCall(memberName, false, args);
                     return astStEx(setterCall);
                 }
@@ -1297,7 +1325,7 @@ static Ast *parseStatement(Parser *p) {
                     
                     if (!globalHasVar(p, name)) {
                         if (!globalAddVar(p, name)) {
-                            printf("DEBUG: globalAddVar failed for '%s'\n", name);
+                            //printf("DEBUG: globalAddVar failed for '%s'\n", name);
                             p->error = SEM_REDEF_ERROR;
                             free(name);
                             return NULL;
@@ -1349,11 +1377,11 @@ static Ast *parseStatement(Parser *p) {
 }
         
 static Ast *parseGetter(Parser *p, bool isStatic, char *name) {
-    printf("DEBUG: Parsing getter '%s'\n", name);
+    //printf("DEBUG: Parsing getter '%s'\n", name);
     
     
    if (!funcAddTyped(p, name, 0, SYM_GETTER)) {  // ✅ OPRAVENÉ
-        printf("DEBUG: Failed to add getter '%s' to funcTable\n", name);
+        //printf("DEBUG: Failed to add getter '%s' to funcTable\n", name);
         p->error = SEM_REDEF_ERROR;
         free(name);
         return NULL;
@@ -1365,7 +1393,12 @@ static Ast *parseGetter(Parser *p, bool isStatic, char *name) {
         return NULL;
     }
     
+    p->functionDepth++;
+    //printf("DEBUG: Entering getter '%s', depth now %d\n", name, p->functionDepth);
     Ast *body = parseBlock(p);
+    p->functionDepth--;
+    //printf("DEBUG: Leaving getter '%s', depth now %d\n", name, p->functionDepth);
+
     if (p->error) {
         free(name);
         scopePop(p);
@@ -1392,12 +1425,12 @@ static Ast *parseGetter(Parser *p, bool isStatic, char *name) {
         updateToken(p);
     }
     
-    printf("DEBUG: Getter '%s' parsed successfully\n", name);
+    //printf("DEBUG: Getter '%s' parsed successfully\n", name);
     return getterNode;
 }
 
 static Ast *parseSetter(Parser *p, bool isStatic, char *name) {
-    printf("DEBUG: Parsing setter '%s'\n", name);
+    //printf("DEBUG: Parsing setter '%s'\n", name);
     
     expect(p, TOKEN_ASSIGN);
     if (p->error) {
@@ -1429,7 +1462,7 @@ static Ast *parseSetter(Parser *p, bool isStatic, char *name) {
     }
     
     if (!funcAddTyped(p, name, 1, SYM_SETTER)) {  
-        printf("DEBUG: Failed to add setter '%s' to funcTable\n", name);
+        //printf("DEBUG: Failed to add setter '%s' to funcTable\n", name);
         p->error = SEM_REDEF_ERROR;
         free(name);
         free(paramName);
@@ -1487,8 +1520,14 @@ static Ast *parseSetter(Parser *p, bool isStatic, char *name) {
         scopePop(p);
         return NULL;
     }
-    
+    p->functionDepth++;
+    //printf("DEBUG: Entering setter '%s', depth now %d\n", name, p->functionDepth);
+
     Ast *body = parseBlock(p);
+    p->functionDepth--;
+    //printf("DEBUG: Leaving setter '%s', depth now %d\n", name, p->functionDepth);
+
+
     if (p->error) {
         free(name);
         free(paramName);
@@ -1588,7 +1627,7 @@ static int opPrecedence(TokenType t) {
 
 
 static Ast *parsePrimary(Parser *p) {
-    printf("DEBUG: parsePrimary START, token=%d\n", currentType(p));
+    //printf("DEBUG: parsePrimary START, token=%d\n", currentType(p));
     
     switch (currentType(p)) {
         case TOKEN_INT: {
@@ -1657,7 +1696,7 @@ static Ast *parsePrimary(Parser *p) {
             updateToken(p);
 
             if (currentType(p) == TOKEN_DOT) {
-                printf("DEBUG: Found ID.DOT, checking if it's qualified member access\n");
+                //printf("DEBUG: Found ID.DOT, checking if it's qualified member access\n");
                 updateToken(p); // Zjedz DOT
                 
                 if (currentType(p) != TOKEN_ID || !p->currentToken.content.ident) {
@@ -1670,7 +1709,7 @@ static Ast *parsePrimary(Parser *p) {
                 p->currentToken.content.ident = NULL;
                 updateToken(p);
                 
-                printf("DEBUG: Parsed %s.%s\n", name, memberName);
+                //printf("DEBUG: Parsed %s.%s\n", name, memberName);
                 
                 // Teraz máme Class.member
                 if (accept(p, TOKEN_LPAREN)) {
@@ -1721,12 +1760,12 @@ static Ast *parsePrimary(Parser *p) {
                     }
                     
                     free(name);
-                    printf("DEBUG: Parsed ID.member() call: %s\n", memberName);
+                    //printf("DEBUG: Parsed ID.member() call: %s\n", memberName);
                     return astExFuncCall(memberName, false, args);
                     
                 } else {
                     free(name);
-                    printf("DEBUG: Parsed ID.member: %s (treating as function call with 0 args)\n", memberName);
+                    //printf("DEBUG: Parsed ID.member: %s (treating as function call with 0 args)\n", memberName);
                     return astExFuncCall(memberName, false, NULL);
                 }
             }
@@ -1773,16 +1812,16 @@ static Ast *parsePrimary(Parser *p) {
                     return NULL;
                 }
                 
-                printf("DEBUG: ID '%s' with parentheses - function call\n", name);
+                //printf("DEBUG: ID '%s' with parentheses - function call\n", name);
                 return astExFuncCall(name, false, args);
             }
             
             if (scopeFindAny(p, name)) {
-                printf("DEBUG: ID '%s' found in scope - treating as variable\n", name);
+                //printf("DEBUG: ID '%s' found in scope - treating as variable\n", name);
                 return astExId(name);
             }
 
-            printf("DEBUG: ID '%s' not in scope - treating as function/getter call with 0 args\n", name);
+            //printf("DEBUG: ID '%s' not in scope - treating as function/getter call with 0 args\n", name);
             return astExFuncCall(name, false, NULL);
         }
         
@@ -1858,12 +1897,12 @@ static Ast *parsePrimary(Parser *p) {
                     }
                     
                     free(gidName);
-                    printf("DEBUG: Parsed GID.member() call: %s\n", memberName);
+                    //printf("DEBUG: Parsed GID.member() call: %s\n", memberName);
                     return astExFuncCall(memberName, false, args);
                     
                 } else {
                     free(gidName);
-                    printf("DEBUG: Parsed GID.member: %s (treating as function call with 0 args)\n", memberName);
+                    //printf("DEBUG: Parsed GID.member: %s (treating as function call with 0 args)\n", memberName);
                     return astExFuncCall(memberName, false, NULL);
                 }
             }
@@ -1921,7 +1960,7 @@ static Ast *parsePrimary(Parser *p) {
         }
         
         default:
-            printf("DEBUG: parsePrimary - unexpected token %d\n", currentType(p));
+            //printf("DEBUG: parsePrimary - unexpected token %d\n", currentType(p));
             p->error = SYNTACTIC_ERROR;
             return NULL;
     }
@@ -2203,7 +2242,7 @@ static Ast *parseTypeLiteral(Parser *p) {
 }
 
 static Ast *parseExpression(Parser *p) {
-    printf("DEBUG: parseExpression - START, current token: %d\n", currentType(p));
+    //printf("DEBUG: parseExpression - START, current token: %d\n", currentType(p));
     
     AstStack values;
     astStackInit(&values);
@@ -2211,28 +2250,28 @@ static Ast *parseExpression(Parser *p) {
     opStackInit(&ops);
 
     Ast *first = parsePrimary(p);
-    printf("DEBUG: parseExpression - after parsePrimary, current token: %d\n", currentType(p));
+    //printf("DEBUG: parseExpression - after parsePrimary, current token: %d\n", currentType(p));
     
     if (p->error) {
-        printf("DEBUG: parseExpression - ERROR in parsePrimary, error=%d\n", p->error);
+        //printf("DEBUG: parseExpression - ERROR in parsePrimary, error=%d\n", p->error);
         astStackFree(&values);
         opStackFree(&ops);
         return NULL;
     }
     
     astStackPush(&values, first);
-    printf("DEBUG: parseExpression - pushed first to stack\n");
+    //printf("DEBUG: parseExpression - pushed first to stack\n");
 
     for (;;) {
         TokenType t = currentType(p);
-        printf("DEBUG: parseExpression - loop start, token=%d\n", t);
+        //printf("DEBUG: parseExpression - loop start, token=%d\n", t);
         
         if (isExprEnd(t)) {
-            printf("DEBUG: parseExpression - isExprEnd=true, breaking\n");
+            //printf("DEBUG: parseExpression - isExprEnd=true, breaking\n");
             break;
         }
         if (!isBinOp(p, t)) {
-            printf("DEBUG: parseExpression - not binop, breaking\n");
+            //printf("DEBUG: parseExpression - not binop, breaking\n");
             break;
         }
 
@@ -2327,7 +2366,7 @@ static Ast *parseExpression(Parser *p) {
     }
 
     if (values.size != 1) {
-        printf("DEBUG: parseExpression - ERROR: values.size=%d, expected 1\n", values.size);
+        //printf("DEBUG: parseExpression - ERROR: values.size=%d, expected 1\n", values.size);
         p->error = SYNTACTIC_ERROR;
         for (int i = 0; i < values.size; i++) {
             astFree(values.items[i]);
@@ -2338,7 +2377,7 @@ static Ast *parseExpression(Parser *p) {
     }
 
     Ast *result = astStackPop(&values);
-    printf("DEBUG: parseExpression - SUCCESS, returning result=%p\n", (void*)result);
+    //printf("DEBUG: parseExpression - SUCCESS, returning result=%p\n", (void*)result);
     astStackFree(&values);
     opStackFree(&ops);
     return result;
@@ -2361,7 +2400,7 @@ void parserInit(Parser *p) {
     p->root = NULL;
     p->allowIs = false;
     p->sawMain = false;
-
+    p->functionDepth = 0;
     initSymbolTable(p);
     initBuiltinFunctions(p);
 }
@@ -2410,12 +2449,12 @@ error_code parse(Parser *p) {
     parseClass(p);
     if (p->error) return p->error;
 
-    printf("DEBUG: After class parsing, current token: %d\n", currentType(p));
+    //printf("DEBUG: After class parsing, current token: %d\n", currentType(p));
     while (currentType(p) == TOKEN_EOL) {
-        printf("DEBUG: Skipping EOL\n");
+        //printf("DEBUG: Skipping EOL\n");
         updateToken(p);
     }
-    printf("DEBUG: Final token: %d (EOF=%d)\n", currentType(p), TOKEN_EOF);
+    //printf("DEBUG: Final token: %d (EOF=%d)\n", currentType(p), TOKEN_EOF);
 
     if (currentType(p) != TOKEN_EOF) {
         return SYNTACTIC_ERROR;
@@ -2423,18 +2462,18 @@ error_code parse(Parser *p) {
 
     scopePop(p);
 
-    printf("\n=== SYMBOL TABLE BEFORE SEMANTIC ANALYSIS ===\n");
-    fflush(stdout);
-    printSymbolTable(p);
-    printf("=== END SYMBOL TABLE ===\n\n");
-    fflush(stdout);
+    //printf("\n=== SYMBOL TABLE BEFORE SEMANTIC ANALYSIS ===\n");
+    //fflush(stdout);
+    //printSymbolTable(p);
+    //printf("=== END SYMBOL TABLE ===\n\n");
+    //fflush(stdout);
 
-    printf("DEBUG: Skipping semantic analysis for debugging\n");
-    fflush(stdout);
+   // //printf("DEBUG: Skipping semantic analysis for debugging\n");
+   // fflush(stdout);
     return NO_ERROR;
 
-    printf("=== Starting Comprehensive Semantic Analysis ===\n");
-    fflush(stdout);
+    //printf("=== Starting Comprehensive Semantic Analysis ===\n");
+    //fflush(stdout);
     
     // Kontrola existencie main funkcie
     if (!p->sawMain) {
