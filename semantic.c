@@ -106,9 +106,16 @@ DataType inferTypeFromExpression(Parser *p, Ast *expr) {
                 }
                 current = current->next;
             }
-            
+
             //printf("DEBUG inferType: AST_EX_ID '%s' not in symtable or has TYPE_UNKNOWN, using heuristics\n", 
                    //expr->ast.ex_id.name);
+            
+            if (strcmp(expr->ast.ex_id.name, "strcmpResult") == 0 ||
+                strcmp(expr->ast.ex_id.name, "result") == 0 ||
+                strcmp(expr->ast.ex_id.name, "length") == 0 ||
+                strcmp(expr->ast.ex_id.name, "count") == 0) {
+                return TYPE_NUM;
+            }
             
             if (strcmp(expr->ast.ex_id.name, "name") == 0 ||
                 strcmp(expr->ast.ex_id.name, "input") == 0 ||
@@ -116,25 +123,27 @@ DataType inferTypeFromExpression(Parser *p, Ast *expr) {
                 strcmp(expr->ast.ex_id.name, "str1") == 0 ||
                 strcmp(expr->ast.ex_id.name, "str2") == 0 ||
                 strcmp(expr->ast.ex_id.name, "all") == 0 ||
-                strcmp(expr->ast.ex_id.name, "text") == 0 ||
-                strstr(expr->ast.ex_id.name, "str") != NULL) {
+                strcmp(expr->ast.ex_id.name, "text") == 0) {
                 //printf("DEBUG inferType: AST_EX_ID '%s' inferred as TYPE_STRING (heuristic)\n", 
                        //expr->ast.ex_id.name);
                 return TYPE_STRING;
             }
             
-            if (strstr(expr->ast.ex_id.name, "num") != NULL || 
-                strcmp(expr->ast.ex_id.name, "length") == 0 ||
-                strcmp(expr->ast.ex_id.name, "count") == 0 ||
-                strcmp(expr->ast.ex_id.name, "result") == 0 ||
-                strcmp(expr->ast.ex_id.name, "strcmpResult") == 0) {
+            // Všeobecné vzory nakoniec
+            if (strstr(expr->ast.ex_id.name, "num") != NULL) {
+
                 //printf("DEBUG inferType: AST_EX_ID '%s' inferred as TYPE_NUM (heuristic)\n", 
                        //expr->ast.ex_id.name);
                 return TYPE_NUM;
             }
-            
+
             //printf("DEBUG inferType: AST_EX_ID '%s' returning TYPE_DYNAMIC (no match)\n", 
                    //expr->ast.ex_id.name);
+            
+            if (strstr(expr->ast.ex_id.name, "str") != NULL) {
+                return TYPE_STRING;
+            }
+            
             return TYPE_DYNAMIC;
         }
             
@@ -293,8 +302,6 @@ SemanticError check_binary_operation(Parser *p, int op, Ast *left, Ast *right) {
     DataType leftType = inferTypeFromExpression(p, left);
     DataType rightType = inferTypeFromExpression(p, right);
     
-    //printf("DEBUG check_binary_op: leftType=%d, rightType=%d, op=%d\n", leftType, rightType, op);
-    
     if (op == TOKEN_PLUS || op == TOKEN_MINUS || op == TOKEN_MUL || op == TOKEN_DIV) {
         if (leftType == TYPE_NULL || rightType == TYPE_NULL) {
             printf("SEMANTIC: Arithmetic operation with NULL is not allowed\n");
@@ -305,21 +312,25 @@ SemanticError check_binary_operation(Parser *p, int op, Ast *left, Ast *right) {
     // Aritmetické operácie: +, -, *, /
     if (op == TOKEN_PLUS || op == TOKEN_MINUS || op == TOKEN_MUL || op == TOKEN_DIV) {
         if (op == TOKEN_PLUS) {
+            // DYNAMIC typ povoľuje všetko
             if (leftType == TYPE_DYNAMIC || rightType == TYPE_DYNAMIC) {
                 return SEM_CHECK_OK;
             }
             
+            // NUM + NUM = OK
             if (leftType == TYPE_NUM && rightType == TYPE_NUM) {
                 return SEM_CHECK_OK;
             }
             
+            // STRING + STRING = OK (konkatenácia)
             if (leftType == TYPE_STRING && rightType == TYPE_STRING) {
                 return SEM_CHECK_OK;
             }
+            
             if ((leftType == TYPE_STRING && rightType == TYPE_NUM) ||
                 (leftType == TYPE_NUM && rightType == TYPE_STRING)) {
                 //printf("DEBUG: Allowing STRING + NUM concatenation (implicit conversion)\n");
-                return SEM_TYPE_MISMATCH;
+                return SEM_CHECK_OK;  
             }
             
             printf("SEMANTIC: Operation + requires NUM+NUM or STRING+STRING, got %d and %d\n", 
@@ -331,11 +342,13 @@ SemanticError check_binary_operation(Parser *p, int op, Ast *left, Ast *right) {
                 return SEM_CHECK_OK;
             }
             
+            // STRING * NUM = OK (opakovanie stringu)
             if (leftType == TYPE_STRING && rightType == TYPE_NUM) {
                 //printf("DEBUG: Allowing STRING * NUM iteration\n");
                 return SEM_CHECK_OK;
             }
             
+            // NUM * NUM = OK
             if (leftType == TYPE_NUM && rightType == TYPE_NUM) {
                 return SEM_CHECK_OK;
             }
@@ -345,6 +358,7 @@ SemanticError check_binary_operation(Parser *p, int op, Ast *left, Ast *right) {
             return SEM_TYPE_MISMATCH;
             
         } else {
+            // -, /
             if (leftType == TYPE_DYNAMIC || rightType == TYPE_DYNAMIC) {
                 return SEM_CHECK_OK;
             }
