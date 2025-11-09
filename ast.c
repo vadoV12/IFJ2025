@@ -28,10 +28,11 @@ Ast *astProgram(void) {
     return node;
 }
 
-Ast *astFunc(char *name, bool isStatic) {
+Ast *astFunc(char *name, bool isStatic, int functionDepth) {
     Ast *node = astNew(AST_FUNC);
     node->ast.func.name = name;
     node->ast.func.isStatic = isStatic;
+    node->ast.func.functionDepth = functionDepth;
     node->ast.func.params = NULL;
     node->ast.func.body = NULL;
     return node;
@@ -143,13 +144,13 @@ Ast *ast_ex_type(AstTypeIs type) {
     return node;
 }
 
-// ✅ OPRAVENÉ: Getter - konzistentná implementácia
-Ast *astGetter(char *name, bool isStatic, Ast *body) {
+Ast *astGetter(char *name, bool isStatic, int functionDepth, Ast *body) {
     Ast *node = astNew(AST_GETTER);  // Použijeme astNew pre konzistenciu
     
     node->ast.func.name = name;
     node->ast.func.isStatic = isStatic;
     node->ast.func.params = NULL;  // Getter NEMÁ parametre
+    node->ast.func.functionDepth = functionDepth;
     node->ast.ex_func_call.isGetter = true;  
     node->ast.ex_func_call.isSetter = false; 
     node->ast.func.body = body;
@@ -157,12 +158,12 @@ Ast *astGetter(char *name, bool isStatic, Ast *body) {
     return node;
 }
 
-// ✅ OPRAVENÉ: Setter - konzistentná implementácia
-Ast *astSetter(char *name, bool isStatic, char *param, Ast *body) {
+Ast *astSetter(char *name, bool isStatic, int functionDepth, char *param, Ast *body) {
     Ast *node = astNew(AST_SETTER);  // Teraz použijeme AST_SETTER typ
     
     node->ast.setter.name = name;
     node->ast.setter.isStatic = isStatic;
+    node->ast.func.functionDepth = functionDepth;
     node->ast.setter.param = param;
     node->ast.ex_func_call.isGetter = false;  
     node->ast.ex_func_call.isSetter = true; 
@@ -388,7 +389,8 @@ void astPrint(const Ast *node, int ind) {
         case AST_FUNC:
             fprintf(stderr, " name='%s' static=%d\n", 
                     node->ast.func.name ? node->ast.func.name : "(null)", 
-                    (int)node->ast.func.isStatic);
+                    (int)node->ast.func.isStatic,
+                    node->ast.func.functionDepth);
             // Parametre
             for (AstList *it = node->ast.func.params; it != NULL; it = it->next) {
                 addTab(ind + 1);
