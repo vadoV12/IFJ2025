@@ -15,12 +15,14 @@
 static TokenType last_significant_token = TOKEN_INVALID;
 
 static FILE *g_in = NULL;
+static int g_first_token = 1;
 static char g_last_err[128] = {0};
 
 void scanner_init(FILE *in) {
     g_in = in ? in : stdin;
     g_last_err[0] = '\0';
     last_significant_token = TOKEN_INVALID; // reset na začiatku skenovania
+    g_first_token = 1;
 }
 
 void scanner_deinit(void) {
@@ -699,6 +701,18 @@ error_code scanner_next(Token *out) {
             }
 
             if (curr_ch == '\n') {
+                if (g_first_token) {
+                    // Prehltni všetky '\n' na začiatku
+                    int look = fgetc(g_in);
+                    while (look == '\n') {
+                        look = fgetc(g_in);
+                    }
+                    if (look != EOF) {
+                        ungetc(look, g_in);
+                    }
+                    continue;  // pokračuj parsovaním, nevracaj TOKEN_EOL
+                }
+                
                 if (rule == EOL_REQUIRED) {
                     int look = fgetc(g_in);
                     while (look == '\n') { 
@@ -714,19 +728,18 @@ error_code scanner_next(Token *out) {
                     return NO_ERROR;
             
                 } else {
-                    // EOL_FORBIDEN alebo EOL_OPTIONAL -> prehltnúť všetky
+                    // EOL_FORBIDEN alebo EOL_OPTIONAL
                     int look = fgetc(g_in);
                     while (look == '\n') { 
                         look = fgetc(g_in);
                     }
 
                     if (look != EOF) {
-                        ungetc(curr_ch, g_in);
+                        ungetc(look, g_in);
                     }
 
                     continue;
                 }
-
             }
         
 
@@ -798,6 +811,7 @@ error_code scanner_next(Token *out) {
                 }
                 out->type = TOKEN_DOT;
                 last_significant_token = TOKEN_DOT;
+                g_first_token = 0;
                 lexbuf_free(&buf);
                 return NO_ERROR;
                 }
@@ -835,6 +849,7 @@ error_code scanner_next(Token *out) {
 
                         out->content.str_val[0] = '\0';
                         last_significant_token = TOKEN_STRING;
+                        g_first_token = 0;  
                         lexbuf_free(&buf);
                         return NO_ERROR;
                     }
@@ -867,6 +882,7 @@ error_code scanner_next(Token *out) {
                     }
                     out->type = TOKEN_DIV;
                     last_significant_token = TOKEN_DIV;
+                    g_first_token = 0;  
                     lexbuf_free(&buf);
                     return NO_ERROR;
                 }
@@ -878,6 +894,7 @@ error_code scanner_next(Token *out) {
                 if (next_ch == '=') { 
                     out->type = TOKEN_EQ; 
                     last_significant_token = TOKEN_EQ;
+                    g_first_token = 0;
                     lexbuf_free(&buf); 
                     return NO_ERROR; 
                 }
@@ -886,6 +903,7 @@ error_code scanner_next(Token *out) {
                 }
                 out->type = TOKEN_ASSIGN; 
                 last_significant_token = TOKEN_ASSIGN;
+                g_first_token = 0;  
                 lexbuf_free(&buf); 
                 return NO_ERROR;
             }
@@ -895,6 +913,7 @@ error_code scanner_next(Token *out) {
                 if (next_ch == '=') { 
                     out->type = TOKEN_NEQ;
                     last_significant_token = TOKEN_NEQ; 
+                    g_first_token = 0;
                     lexbuf_free(&buf); 
                     return NO_ERROR; 
                 }
@@ -911,6 +930,7 @@ error_code scanner_next(Token *out) {
                 if (next_ch == '=') { 
                     out->type = TOKEN_LE; 
                     last_significant_token = TOKEN_LE;
+                    g_first_token = 0;
                     lexbuf_free(&buf); 
                     return NO_ERROR; 
                 }
@@ -919,6 +939,7 @@ error_code scanner_next(Token *out) {
                 }
                 out->type = TOKEN_LT; 
                 last_significant_token = TOKEN_LT;
+                g_first_token = 0;  
                 lexbuf_free(&buf); 
                 return NO_ERROR;
             }
@@ -928,6 +949,7 @@ error_code scanner_next(Token *out) {
                 if (next_ch == '=') {
                      out->type = TOKEN_GE; 
                      last_significant_token = TOKEN_GE;
+                     g_first_token = 0;
                      lexbuf_free(&buf); 
                      return NO_ERROR; 
                 }
@@ -936,6 +958,7 @@ error_code scanner_next(Token *out) {
                 }
                 out->type = TOKEN_GT; 
                 last_significant_token = TOKEN_GT;
+                g_first_token = 0;  
                 lexbuf_free(&buf); 
                 return NO_ERROR;
             }
@@ -949,14 +972,14 @@ error_code scanner_next(Token *out) {
 
             // jednoprvkové tokeny
             switch (curr_ch) {
-                case '+': out->type = TOKEN_PLUS;   last_significant_token = TOKEN_PLUS;   lexbuf_free(&buf); return NO_ERROR;
-                case '-': out->type = TOKEN_MINUS;  last_significant_token = TOKEN_MINUS;  lexbuf_free(&buf); return NO_ERROR;
-                case '*': out->type = TOKEN_MUL;    last_significant_token = TOKEN_MUL;    lexbuf_free(&buf); return NO_ERROR;
-                case '(': out->type = TOKEN_LPAREN; last_significant_token = TOKEN_LPAREN; lexbuf_free(&buf); return NO_ERROR;
-                case ')': out->type = TOKEN_RPAREN; last_significant_token = TOKEN_RPAREN; lexbuf_free(&buf); return NO_ERROR;
-                case '{': out->type = TOKEN_LBRACE; last_significant_token = TOKEN_LBRACE; lexbuf_free(&buf); return NO_ERROR;
-                case '}': out->type = TOKEN_RBRACE; last_significant_token = TOKEN_RBRACE; lexbuf_free(&buf); return NO_ERROR;
-                case ',': out->type = TOKEN_COMMA;  last_significant_token = TOKEN_COMMA;  lexbuf_free(&buf); return NO_ERROR;
+                case '+': out->type = TOKEN_PLUS;   last_significant_token = TOKEN_PLUS; g_first_token = 0; lexbuf_free(&buf); return NO_ERROR;
+                case '-': out->type = TOKEN_MINUS;  last_significant_token = TOKEN_MINUS; g_first_token = 0; lexbuf_free(&buf); return NO_ERROR;
+                case '*': out->type = TOKEN_MUL;    last_significant_token = TOKEN_MUL;  g_first_token = 0;  lexbuf_free(&buf); return NO_ERROR;
+                case '(': out->type = TOKEN_LPAREN; last_significant_token = TOKEN_LPAREN; g_first_token = 0; lexbuf_free(&buf); return NO_ERROR;
+                case ')': out->type = TOKEN_RPAREN; last_significant_token = TOKEN_RPAREN; g_first_token = 0;  lexbuf_free(&buf); return NO_ERROR;
+                case '{': out->type = TOKEN_LBRACE; last_significant_token = TOKEN_LBRACE; g_first_token = 0; lexbuf_free(&buf); return NO_ERROR;
+                case '}': out->type = TOKEN_RBRACE; last_significant_token = TOKEN_RBRACE; g_first_token = 0; lexbuf_free(&buf); return NO_ERROR;
+                case ',': out->type = TOKEN_COMMA;  last_significant_token = TOKEN_COMMA; g_first_token = 0; lexbuf_free(&buf); return NO_ERROR;
                 default:
                     out->type = TOKEN_INVALID; 
                     lexbuf_free(&buf);
@@ -985,6 +1008,7 @@ error_code scanner_next(Token *out) {
 
             (void)handle_keywords(out);
             last_significant_token = out->type; // ID alebo KW_*
+            g_first_token = 0;
             return NO_ERROR;
         }
 
@@ -1011,6 +1035,7 @@ error_code scanner_next(Token *out) {
             lexbuf_free(&buf);
             if (status == NO_ERROR) {
                 last_significant_token = out->type; 
+                g_first_token = 0;
             } else { 
                 last_significant_token = TOKEN_INVALID;
             }
@@ -1069,6 +1094,7 @@ error_code scanner_next(Token *out) {
             free(lexeme_copy); 
             lexbuf_free(&buf);
             last_significant_token = TOKEN_INT;
+            g_first_token = 0;
             return NO_ERROR;
         }
 
@@ -1109,6 +1135,7 @@ error_code scanner_next(Token *out) {
                 return status; 
             }
             last_significant_token = TOKEN_FLOAT;
+            g_first_token = 0;
             return NO_ERROR;
         }
 
@@ -1127,6 +1154,7 @@ error_code scanner_next(Token *out) {
                     return status; 
                 }
                 last_significant_token = TOKEN_STRING;
+                g_first_token = 0;
                 return NO_ERROR;
             }
             if (!lexbuf_push(&buf, (char)curr_ch)) { 
@@ -1172,6 +1200,7 @@ error_code scanner_next(Token *out) {
                     out->type = TOKEN_STRING;
                     out->content.str_val = final_text;
                     last_significant_token = TOKEN_STRING;
+                    g_first_token = 0;
 
                     lexbuf_free(&buf);
                     return NO_ERROR;
@@ -1199,29 +1228,6 @@ error_code scanner_next(Token *out) {
             }
         }
 
-        // Opravené časti STATE_COMMENT_LINE a STATE_COMMENT_BLOCK
-
-        if (curr_ch == '/') {
-            int next_ch = fgetc(g_in);
-            if (next_ch == '/') {
-                state = STATE_COMMENT_LINE;
-                continue;
-            } else if (next_ch == '*') {
-                state = STATE_COMMENT_BLOCK;
-                nest = 1;
-                continue;
-            } else {
-                if (next_ch != EOF) {
-                    ungetc(next_ch, g_in);
-                }
-                out->type = TOKEN_DIV;
-                last_significant_token = TOKEN_DIV;
-                lexbuf_free(&buf);
-                return NO_ERROR;
-            }
-        }
-
-        // OPRAVA 1: STATE_COMMENT_LINE
         case STATE_COMMENT_LINE: {
             if (curr_ch == EOF) { 
                 out->type = TOKEN_EOF;
@@ -1230,11 +1236,22 @@ error_code scanner_next(Token *out) {
                 return NO_ERROR;
             }
             
-            // Ak narazíme na koniec riadka, komentár končí
             if (curr_ch == '\n') {
-                // Podľa pravidla EOL rozhodneme, čo vrátime
+                if (g_first_token) {
+                    // Prehltni EOL a pokračuj
+                    int look = fgetc(g_in);
+                    while (look == '\n') {
+                        look = fgetc(g_in);
+                    }
+                    if (look != EOF) {
+                        ungetc(look, g_in);
+                    }
+                    state = STATE_START;
+                    continue;
+                }
+                
+                // Normálne spracovanie EOL
                 if (rule == EOL_REQUIRED) {
-                    // Prehltni všetky nasledujúce '\n'
                     int look = fgetc(g_in);
                     while (look == '\n') {
                         look = fgetc(g_in);
@@ -1248,7 +1265,6 @@ error_code scanner_next(Token *out) {
                     lexbuf_free(&buf); 
                     return NO_ERROR; 
                 } else {
-                    // EOL_FORBIDDEN alebo EOL_OPTIONAL - prehltni '\n' a pokračuj
                     int look = fgetc(g_in);
                     while (look == '\n') { 
                         look = fgetc(g_in);
@@ -1260,9 +1276,7 @@ error_code scanner_next(Token *out) {
                     state = STATE_START;
                     continue;
                 }        
-            }
-            
-            // Inak len pokračuj (ignoruj znaky komentára)
+            }   
             continue; 
         }
 
