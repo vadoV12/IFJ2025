@@ -333,7 +333,7 @@ PUSHS GF@$tmp
 PUSHS bool@false
 JUMPIFEQS $if_else0
 LABEL $if_start1
-PUSHS LF@arg1
+PUSHS LF@arg0
 PUSHS float@0x1p+0
 CREATEFRAME
 DEFVAR TF@op1
@@ -482,7 +482,7 @@ POPS GF@__d
 JUMP $if_end1
 LABEL $if_else1
 LABEL $if_end1
-PUSHS LF@arg1
+PUSHS LF@arg0
 PUSHS float@0x1.5p+5
 CREATEFRAME
 DEFVAR TF@op1
@@ -541,12 +541,12 @@ JUMP mul_end_4$
 LABEL type_err_4$
 EXIT int@25
 LABEL mul_end_4$
-POPS LF@arg1
-PUSHS LF@arg1
+POPS LF@arg0
+PUSHS LF@arg0
 CALL Ifj_str$
-POPS LF@ansStr1
+POPS LF@ansStr0
 PUSHS string@Odpoved\032je\032
-PUSHS LF@ansStr1
+PUSHS LF@ansStr0
 CREATEFRAME
 DEFVAR TF@op1
 DEFVAR TF@op2
@@ -694,7 +694,7 @@ PUSHS string@\010
 CALL Ifj_write$
 POPS GF@__d
 PUSHS float@0x1.4p+2
-CALL unicorn$1
+CALL unicorn$setter
 POPS GF@$discard
 CALL unicorn$0
 POPS LF@myValue0
@@ -768,7 +768,7 @@ RETURN
 JUMP $if_end3
 LABEL $if_else3
 LABEL $if_start4
-PUSHS LF@myValue1
+PUSHS LF@myValue0
 POPS GF@$tmp
 TYPE GF@$tmp GF@$tmp
 PUSHS GF@$tmp
@@ -861,13 +861,13 @@ JUMPIFEQS $while_end5
 PUSHS string@Jedeme\032dolu!\032
 CALL Ifj_write$
 POPS GF@__d
-PUSHS LF@valueFromUser1
+PUSHS LF@valueFromUser0
 CALL Ifj_write$
 POPS GF@__d
 PUSHS string@\032->\032
 CALL Ifj_write$
 POPS GF@__d
-PUSHS LF@valueFromUser1
+PUSHS LF@valueFromUser0
 PUSHS float@0x1p+0
 CREATEFRAME
 DEFVAR TF@op1
@@ -896,11 +896,11 @@ JUMP minus_end10$
 LABEL minus10$
 EXIT int@25
 LABEL minus_end10$
-POPS LF@valueFromUser1
-PUSHS LF@valueFromUser1
+POPS LF@valueFromUser0
+PUSHS LF@valueFromUser0
 CALL Ifj_str$
-POPS LF@valStr1
-PUSHS LF@valStr1
+POPS LF@valStr0
+PUSHS LF@valStr0
 CALL Ifj_write$
 POPS GF@__d
 PUSHS string@\010
@@ -954,7 +954,7 @@ JUMPIFEQS $if_else6
 PUSHS GF@$tmp
 PUSHS bool@false
 JUMPIFEQS $if_else6
-PUSHS LF@x3
+PUSHS LF@x2
 PUSHS float@0x1.8p+1
 CREATEFRAME
 DEFVAR TF@op1
@@ -1013,10 +1013,10 @@ JUMP mul_end_12$
 LABEL type_err_12$
 EXIT int@25
 LABEL mul_end_12$
-POPS LF@y3
-PUSHS LF@y3
-POPS LF@x3
-PUSHS LF@x3
+POPS LF@y2
+PUSHS LF@y2
+POPS LF@x2
+PUSHS LF@x2
 CALL Ifj_write$
 POPS GF@__d
 JUMP $if_end6

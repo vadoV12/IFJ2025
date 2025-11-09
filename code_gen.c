@@ -448,7 +448,7 @@ void define_all_local_vars(Ast *node,int depth) {
             for (AstList *stmt = node->ast.block.statements; stmt != NULL; stmt = stmt->next){
                 Ast *current = stmt->node;
                 
-                if(current && current->type == AST_BLOCK){
+                if(current && current->type==AST_BLOCK){
                     define_all_local_vars(current,depth+1);
                 } 
                 else{
@@ -538,10 +538,10 @@ void code_gen_block(Ast *block,int depth){
         Ast *stmt = statements_list->node;
         
         if (stmt->type == AST_BLOCK) {
-            code_gen_block(stmt, depth + 1);
+            code_gen_block(stmt,depth+1);
         }
         else {
-            code_gen_statements(stmt, depth);
+            code_gen_statements(stmt,depth);
         }
     }
 
@@ -572,12 +572,12 @@ void code_gen_statements(Ast *statements,int depth){
         printf("PUSHS GF@$tmp\n");
         printf("PUSHS bool@false\n");              
         printf("JUMPIFEQS $if_else%lu\n",count_if);
-        code_gen_block(statements->ast.st_if.ifBlock,depth+1);
+        code_gen_block(statements->ast.st_if.ifBlock,depth);
         printf("JUMP $if_end%lu\n",count_if);
         printf("LABEL $if_else%lu\n",count_if);
         if(statements->ast.st_if.elseBlock!=NULL)
         {
-            code_gen_block(statements->ast.st_if.elseBlock,depth+1);
+            code_gen_block(statements->ast.st_if.elseBlock,depth);
         }
         printf("LABEL $if_end%lu\n",count_if);
         break;
@@ -605,7 +605,7 @@ void code_gen_statements(Ast *statements,int depth){
         printf("PUSHS GF@$tmp\n");
         printf("PUSHS bool@false\n");              
         printf("JUMPIFEQS $while_end%lu\n",count_while);
-        code_gen_block(statements->ast.st_while.body,depth+1);
+        code_gen_block(statements->ast.st_while.body,depth);
         printf("JUMP $while_start%lu\n",count_while);
         printf("LABEL $while_end%lu\n",count_while);
         break;
