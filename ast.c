@@ -131,6 +131,8 @@ Ast *astExFuncCall(char *name, bool isGid, AstList *args) {
     Ast *node = astNew(AST_EX_FUNC_CALL);
     node->ast.ex_func_call.name = name;
     node->ast.ex_func_call.isGid = isGid;  
+    node->ast.ex_func_call.isGetter = false;  
+    node->ast.ex_func_call.isSetter = false; 
     node->ast.ex_func_call.args = args;
     return node;
 }
@@ -143,11 +145,13 @@ Ast *ast_ex_type(AstTypeIs type) {
 
 // ✅ OPRAVENÉ: Getter - konzistentná implementácia
 Ast *astGetter(char *name, bool isStatic, Ast *body) {
-    Ast *node = astNew(AST_FUNC);  // Použijeme astNew pre konzistenciu
+    Ast *node = astNew(AST_GETTER);  // Použijeme astNew pre konzistenciu
     
     node->ast.func.name = name;
     node->ast.func.isStatic = isStatic;
     node->ast.func.params = NULL;  // Getter NEMÁ parametre
+    node->ast.ex_func_call.isGetter = true;  
+    node->ast.ex_func_call.isSetter = false; 
     node->ast.func.body = body;
     
     return node;
@@ -155,27 +159,14 @@ Ast *astGetter(char *name, bool isStatic, Ast *body) {
 
 // ✅ OPRAVENÉ: Setter - konzistentná implementácia
 Ast *astSetter(char *name, bool isStatic, char *param, Ast *body) {
-    Ast *node = astNew(AST_FUNC);  // Použijeme astNew pre konzistenciu
+    Ast *node = astNew(AST_SETTER);  // Teraz použijeme AST_SETTER typ
     
-    node->ast.func.name = name;
-    node->ast.func.isStatic = isStatic;
-    
-    // Vytvor parameter AST uzol, ktorý PREVEZME ownership param
-    Ast *paramNode = astExId(param);
-    if (paramNode == NULL) {
-        astFree(node);  // Použijeme astFree pre konzistenciu
-        return NULL;
-    }
-    
-    // Pridaj parameter do zoznamu
-    node->ast.func.params = NULL;
-    if (astListAppend(&node->ast.func.params, paramNode) == NULL) {
-        astFree(paramNode);
-        astFree(node);
-        return NULL;
-    }
-    
-    node->ast.func.body = body;
+    node->ast.setter.name = name;
+    node->ast.setter.isStatic = isStatic;
+    node->ast.setter.param = param;
+    node->ast.ex_func_call.isGetter = false;  
+    node->ast.ex_func_call.isSetter = true; 
+    node->ast.setter.body = body;
     
     return node;
 }
@@ -235,6 +226,17 @@ void astFree(Ast *node) {
             if (node->ast.func.name) free(node->ast.func.name);
             astFreeList(node->ast.func.params);
             astFree(node->ast.func.body);
+            break;
+
+        case AST_GETTER:  
+            if (node->ast.getter.name) free(node->ast.getter.name);
+            astFree(node->ast.getter.body);
+            break;
+
+        case AST_SETTER:
+            if (node->ast.setter.name) free(node->ast.setter.name);
+            if (node->ast.setter.param) free(node->ast.setter.param);
+            astFree(node->ast.setter.body);
             break;
             
         case AST_BLOCK:
@@ -315,6 +317,8 @@ static const char *typeName(AstType type) {
     switch (type) {
         case AST_PROGRAM:   return "PROGRAM";
         case AST_FUNC:      return "FUNC";
+        case AST_GETTER:    return "GETTER";  
+        case AST_SETTER:    return "SETTER";
         case AST_BLOCK:     return "BLOCK";
         case AST_ST_VAR:    return "ST_VAR";
         case AST_ST_RETURN: return "ST_RETURN";
@@ -395,6 +399,24 @@ void astPrint(const Ast *node, int ind) {
             addTab(ind + 1);
             fputs("body:\n", stderr);
             astPrint(node->ast.func.body, ind + 2);
+            break;
+        case AST_GETTER:  
+            fprintf(stderr, " name='%s' static=%d\n", 
+                    node->ast.getter.name ? node->ast.getter.name : "(null)", 
+                    (int)node->ast.getter.isStatic);
+            addTab(ind + 1);
+            fputs("body:\n", stderr);
+            astPrint(node->ast.getter.body, ind + 2);
+            break;
+
+        case AST_SETTER:  
+            fprintf(stderr, " name='%s' static=%d param='%s'\n", 
+                    node->ast.setter.name ? node->ast.setter.name : "(null)", 
+                    (int)node->ast.setter.isStatic,
+                    node->ast.setter.param ? node->ast.setter.param : "(null)");
+            addTab(ind + 1);
+            fputs("body:\n", stderr);
+            astPrint(node->ast.setter.body, ind + 2);
             break;
             
         case AST_BLOCK:

@@ -419,12 +419,12 @@ void generate_code(Ast *root,Parser *parser){
 
     printf("DEFVAR GF@$tmp\n");
     printf("DEFVAR GF@$discard\n");
+    htab_for_each(parser->globalVars,code_gen_globalvar);
     
     printf("JUMP $main\n\n");
 
     code_gen_wrenfunctions();
 
-    htab_for_each(parser->globalVars,code_gen_globalvar);
 
     for(AstList *func_list=root->ast.program.functions;func_list!=NULL;func_list=func_list->next){
         code_gen_function(func_list->node);
@@ -433,22 +433,76 @@ void generate_code(Ast *root,Parser *parser){
     printf("\nLABEL $main\n");  
     printf("CREATEFRAME\n");
     printf("PUSHFRAME\n");
-    printf("CALL main$\n");  
+    printf("CALL main$0\n");  
     printf("POPFRAME\n");
     printf("CLEARS\n");
     printf("EXIT int@0\n");             
+}
+
+void define_all_local_vars(Ast *node) {
+    if(node==NULL){
+        return;
+    }
+    switch(node->type){
+        case AST_BLOCK:
+            for (AstList *stmt=node->ast.block.statements;stmt!=NULL;stmt=stmt->next){
+                define_all_local_vars(stmt->node);
+            }
+            break;
+            
+        case AST_ST_VAR:
+            printf("DEFVAR LF@%s\n",node->ast.st_var.name);
+            printf("MOVE LF@%s nil@nil\n",node->ast.st_var.name);
+            break;
+            
+        case AST_ST_IF:
+            define_all_local_vars(node->ast.st_if.ifBlock);
+            if (node->ast.st_if.elseBlock!=NULL){
+                define_all_local_vars(node->ast.st_if.elseBlock);
+            }
+            break;
+            
+        case AST_ST_WHILE:
+            define_all_local_vars(node->ast.st_while.body);
+            break;
+            
+        default:
+            break;
+    }
 }
 
 void code_gen_function(Ast *func){
     if(func==NULL){
         return;
     }
-    printf("LABEL %s$\n",func->ast.func.name);
-    printf("CREATEFRAME\n");
-    printf("PUSHFRAME\n");
-
-    code_gen_params(func->ast.func.params);
-    code_gen_block(func->ast.func.body);
+    if(func->type==AST_GETTER){
+        printf("LABEL %s$getter\n",func->ast.getter.name);
+        printf("CREATEFRAME\n");
+        printf("PUSHFRAME\n");
+        define_all_local_vars(func->ast.getter.body);
+        code_gen_block(func->ast.getter.body);
+    }
+    else if(func->type==AST_SETTER){
+        printf("LABEL %s$setter\n",func->ast.setter.name);
+        printf("CREATEFRAME\n");
+        printf("PUSHFRAME\n");
+        printf("DEFVAR LF@%s\n",func->ast.setter.param);
+        printf("POPS LF@%s\n",func->ast.setter.param);
+        define_all_local_vars(func->ast.setter.body);
+        code_gen_block(func->ast.setter.body);
+    }
+    else{  
+        int param_count=0;
+        for(AstList *p=func->ast.func.params;p!=NULL;p=p->next) {
+            param_count++;
+        }
+        printf("LABEL %s$%d\n",func->ast.func.name,param_count);
+        printf("CREATEFRAME\n");
+        printf("PUSHFRAME\n");
+        code_gen_params(func->ast.func.params);
+        define_all_local_vars(func->ast.func.body);
+        code_gen_block(func->ast.func.body);
+    }
 
     printf("PUSHS nil@nil\n");    
     printf("POPFRAME\n");
@@ -524,8 +578,6 @@ void code_gen_statements(Ast *statements){
         printf("RETURN\n");
         break;
     case AST_ST_VAR:
-        printf("DEFVAR LF@%s\n",statements->ast.st_var.name);
-        printf("MOVE LF@%s nil@nil\n",statements->ast.st_var.name); 
         break;
     case AST_ST_WHILE:{
         unsigned long int count_while=new_label_id();
@@ -1004,7 +1056,21 @@ void code_gen_expression(Ast *expression){
             printf("PUSHS bool@false\n");
         }
         break;
+    case AST_GETTER:{
+        printf("CALL %s$getter\n",expression->ast.ex_func_call.name);
+    }
+    case AST_SETTER:{
+    for(AstList *arguments=expression->ast.ex_func_call.args;
+        arguments!=NULL; arguments=arguments->next){
+        code_gen_expression(arguments->node);
+    }
+    printf("CALL %s$setter\n",expression->ast.ex_func_call.name);
+    }
     case AST_EX_FUNC_CALL:{
+        int param_count=0;
+        for(AstList *p=expression->ast.ex_func_call.args;p!=NULL;p=p->next) {
+            param_count++;
+        }
         AstList *arguments=expression->ast.ex_func_call.args;
         for(;arguments!=NULL;arguments=arguments->next){
             code_gen_expression(arguments->node);
@@ -1013,7 +1079,7 @@ void code_gen_expression(Ast *expression){
             printf("CALL Ifj_%s$\n",expression->ast.ex_func_call.name+4);
         }
         else{
-        printf("CALL %s$\n",expression->ast.ex_func_call.name);
+        printf("CALL %s$%d\n",expression->ast.ex_func_call.name,param_count);
         }
         break;
     }

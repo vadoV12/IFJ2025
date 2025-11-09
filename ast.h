@@ -9,6 +9,8 @@
 typedef enum {
     AST_PROGRAM,
     AST_FUNC,
+    AST_GETTER,      
+    AST_SETTER,
     AST_BLOCK,
 
     AST_ST_VAR,
@@ -65,6 +67,19 @@ struct Ast {
             AstList *params;
             Ast *body;
         } func;
+
+        struct {           
+            char *name;
+            bool isStatic;
+            Ast *body;
+        } getter;
+        
+        struct {
+            char *name;
+            bool isStatic;
+            char *param;
+            Ast *body;
+        } setter;
 
         struct {
             AstList *statements;
@@ -132,6 +147,8 @@ struct Ast {
             char *name;
 			bool isGid;
             AstList *args;
+            bool isGetter;    
+            bool isSetter; 
         } ex_func_call;
 
         AstExType ex_type;
