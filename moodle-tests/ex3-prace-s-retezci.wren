@@ -1,3 +1,4 @@
+// Program 3: Prace s retezci a vestavenymi funkcemi
 import "ifj25" for Ifj
 class Program {
     static main() {
@@ -25,8 +26,7 @@ class Program {
                 input = null          // misto break
             } else {
                 __d = Ifj.write("Spatne zadana posloupnost, zkuste znovu:\n")
-                //all = all + input // spojuji neplatne vstupy
-                // toto je neplatna operacia
+                all = all + input // spojuji neplatne vstupy
                 input = Ifj.read_str()
             }
         }
