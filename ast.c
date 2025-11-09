@@ -143,31 +143,27 @@ Ast *ast_ex_type(AstTypeIs type) {
     node->ast.ex_type.type = type;
     return node;
 }
-
 Ast *astGetter(char *name, bool isStatic, int functionDepth, Ast *body) {
-    Ast *node = astNew(AST_GETTER);  // Použijeme astNew pre konzistenciu
+    Ast *node = astNew(AST_GETTER);
     
-    node->ast.func.name = name;
-    node->ast.func.isStatic = isStatic;
-    node->ast.func.params = NULL;  // Getter NEMÁ parametre
-    node->ast.func.functionDepth = functionDepth;
-    node->ast.ex_func_call.isGetter = true;  
-    node->ast.ex_func_call.isSetter = false; 
-    node->ast.func.body = body;
+    node->ast.getter.name = name; // ✅ Použitie správnej štruktúry
+    node->ast.getter.isStatic = isStatic; // ✅
+    node->ast.getter.functionDepth = functionDepth; // ✅
+    node->ast.getter.body = body; // ✅
+    
+    // Členy iných štruktúr NEINICIALIZUJEME, union je v poriadku.
     
     return node;
 }
 
 Ast *astSetter(char *name, bool isStatic, int functionDepth, char *param, Ast *body) {
-    Ast *node = astNew(AST_SETTER);  // Teraz použijeme AST_SETTER typ
+    Ast *node = astNew(AST_SETTER);
     
-    node->ast.setter.name = name;
-    node->ast.setter.isStatic = isStatic;
-    node->ast.func.functionDepth = functionDepth;
-    node->ast.setter.param = param;
-    node->ast.ex_func_call.isGetter = false;  
-    node->ast.ex_func_call.isSetter = true; 
-    node->ast.setter.body = body;
+    node->ast.setter.name = name; // ✅
+    node->ast.setter.isStatic = isStatic; // ✅
+    node->ast.setter.functionDepth = functionDepth; // ✅ Použitie správneho člena
+    node->ast.setter.param = param; // ✅
+    node->ast.setter.body = body; // ✅
     
     return node;
 }
