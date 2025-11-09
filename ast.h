@@ -64,6 +64,7 @@ struct Ast {
         struct {
             char *name;
             bool isStatic;
+            int functionDepth;
             AstList *params;
             Ast *body;
         } func;
@@ -71,12 +72,14 @@ struct Ast {
         struct {           
             char *name;
             bool isStatic;
+            int functionDepth;
             Ast *body;
         } getter;
         
         struct {
             char *name;
             bool isStatic;
+            int functionDepth;
             char *param;
             Ast *body;
         } setter;
@@ -160,7 +163,7 @@ Ast *astNew (AstType type);
 
 Ast *astProgram (void);
 
-Ast *astFunc (char *name, bool isStatic);
+Ast *astFunc (char *name, bool isStatic, int funtionDepth);
 
 Ast *astBlock (void);
 
@@ -181,8 +184,8 @@ Ast *astExNull (void);
 Ast *astExFuncCall (char *name, bool isGid, AstList *args);
 Ast *ast_ex_type (AstTypeIs type);
 
-Ast *astGetter(char *name, bool isStatic, Ast *body);
-Ast *astSetter(char *name, bool isStatic, char *param, Ast *body);
+Ast *astGetter(char *name, bool isStatic, int functionDepth, Ast *body);
+Ast *astSetter(char *name, bool isStatic, int functionDepth, char *param, Ast *body);
 
 AstList *astListAppend (AstList **head, Ast *node);
 void astFreeList (AstList *list);

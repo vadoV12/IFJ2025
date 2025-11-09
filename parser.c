@@ -733,7 +733,7 @@ static Ast *parseRegularFunction(Parser *p, bool isStatic, char *funcName) {
 
     scopePop(p);
 
-    Ast *func = astFunc(funcName, isStatic);
+    Ast *func = astFunc(funcName, isStatic, p->functionDepth);
     func->ast.func.params = params;
     func->ast.func.body = body;
 
@@ -1380,7 +1380,7 @@ static Ast *parseGetter(Parser *p, bool isStatic, char *name) {
     //printf("DEBUG: Parsing getter '%s'\n", name);
     
     
-   if (!funcAddTyped(p, name, 0, SYM_GETTER)) {  // ✅ OPRAVENÉ
+   if (!funcAddTyped(p, name, 0, SYM_GETTER)) {  
         //printf("DEBUG: Failed to add getter '%s' to funcTable\n", name);
         p->error = SEM_REDEF_ERROR;
         free(name);
@@ -1407,7 +1407,7 @@ static Ast *parseGetter(Parser *p, bool isStatic, char *name) {
     
     scopePop(p);
     
-    Ast *getterNode = astGetter(name, isStatic, body);
+    Ast *getterNode = astGetter(name, isStatic, p->functionDepth, body);
     if (getterNode == NULL) {
         p->error = INTERNAL_ERROR;
         free(name);
@@ -1546,7 +1546,7 @@ static Ast *parseSetter(Parser *p, bool isStatic, char *name) {
         return NULL;
     }
     
-    Ast *setterNode = astSetter(name, isStatic, setterParamName, body);
+    Ast *setterNode = astSetter(name, isStatic, p->functionDepth, setterParamName, body);
     if (setterNode == NULL) {
         p->error = INTERNAL_ERROR;
         free(name);
@@ -1835,7 +1835,6 @@ static Ast *parsePrimary(Parser *p) {
             p->currentToken.content.ident = NULL;
             updateToken(p);
 
-            // ✅ Kontrola pre GID.ID syntax
             if (currentType(p) == TOKEN_DOT) {
                 updateToken(p);
                 
