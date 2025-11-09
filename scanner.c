@@ -658,7 +658,10 @@ error_code handle_keywords (Token *out) {
 
 }
 
-error_code scanner_next(Token *out, EOLRule rule) {
+error_code scanner_next(Token *out) {
+
+    EOLRule rule = EOL_REQUIRED;
+
     if (out == NULL) {
         return INTERNAL_ERROR;
     }
@@ -1196,6 +1199,29 @@ error_code scanner_next(Token *out, EOLRule rule) {
             }
         }
 
+        // Opravené časti STATE_COMMENT_LINE a STATE_COMMENT_BLOCK
+
+        if (curr_ch == '/') {
+            int next_ch = fgetc(g_in);
+            if (next_ch == '/') {
+                state = STATE_COMMENT_LINE;
+                continue;
+            } else if (next_ch == '*') {
+                state = STATE_COMMENT_BLOCK;
+                nest = 1;
+                continue;
+            } else {
+                if (next_ch != EOF) {
+                    ungetc(next_ch, g_in);
+                }
+                out->type = TOKEN_DIV;
+                last_significant_token = TOKEN_DIV;
+                lexbuf_free(&buf);
+                return NO_ERROR;
+            }
+        }
+
+        // OPRAVA 1: STATE_COMMENT_LINE
         case STATE_COMMENT_LINE: {
             if (curr_ch == EOF) { 
                 out->type = TOKEN_EOF;
@@ -1203,9 +1229,12 @@ error_code scanner_next(Token *out, EOLRule rule) {
                 lexbuf_free(&buf);
                 return NO_ERROR;
             }
-
-            if (curr_ch  != '\n') {
+            
+            // Ak narazíme na koniec riadka, komentár končí
+            if (curr_ch == '\n') {
+                // Podľa pravidla EOL rozhodneme, čo vrátime
                 if (rule == EOL_REQUIRED) {
+                    // Prehltni všetky nasledujúce '\n'
                     int look = fgetc(g_in);
                     while (look == '\n') {
                         look = fgetc(g_in);
@@ -1213,53 +1242,68 @@ error_code scanner_next(Token *out, EOLRule rule) {
                     if (look != EOF) {
                         ungetc(look, g_in);
                     }
-                
-                    out->type = TOKEN_EOF; 
-                    last_significant_token = TOKEN_EOF;
+                    
+                    out->type = TOKEN_EOL; 
+                    last_significant_token = TOKEN_EOL;
                     lexbuf_free(&buf); 
                     return NO_ERROR; 
-            } else {
-                int look = fgetc(g_in);
-                while (look == '\n') { 
-                    look = fgetc(g_in);
-                }
-                if (look != EOF) {
-                    ungetc(curr_ch, g_in);
-                }
+                } else {
+                    // EOL_FORBIDDEN alebo EOL_OPTIONAL - prehltni '\n' a pokračuj
+                    int look = fgetc(g_in);
+                    while (look == '\n') { 
+                        look = fgetc(g_in);
+                    }
+                    if (look != EOF) {
+                        ungetc(look, g_in);
+                    }
+                    
+                    state = STATE_START;
+                    continue;
+                }        
+            }
+            
+            // Inak len pokračuj (ignoruj znaky komentára)
+            continue; 
+        }
 
-                state = STATE_START;
-                continue;
-            }        
-        }   
-        continue; 
-    }
-
+        // OPRAVA 2: STATE_COMMENT_BLOCK
         case STATE_COMMENT_BLOCK: {
-             if (curr_ch == EOF) {
+            if (curr_ch == EOF) {
                 // Neukončený blokový komentár → lexikálna chyba
                 out->type = TOKEN_INVALID;
                 lexbuf_free(&buf);
                 return LEXICAL_ERROR;
             } 
+            
             if (curr_ch == '/') {
                 int next_ch = fgetc(g_in);
                 if (next_ch == '*') {
-                    nest++;            // začiatok vnoreného /* ... */
+                    nest++;  // začiatok vnoreného /* ... */
                     continue;
                 }
-                if (next_ch != EOF) ungetc(next_ch, g_in);
-            } else if (curr_ch == '*') {
+                if (next_ch != EOF) {
+                    ungetc(next_ch, g_in);
+                }
+                continue;  // pokračuj v čítaní komentára
+            } 
+            
+            if (curr_ch == '*') {
                 int next_ch = fgetc(g_in);
                 if (next_ch == '/') {
-                    nest--;            // koniec jednej úrovne komentára
+                    nest--;  // koniec jednej úrovne komentára
                     if (nest == 0) {
                         state = STATE_START;  // komentár skončil, pokračuj v lexovaní
                     }
                     continue;
                 }
-                if (next_ch != EOF) ungetc(next_ch, g_in);
+                if (next_ch != EOF) {
+                    ungetc(next_ch, g_in);
+                }
+                continue;  // pokračuj v čítaní komentára
             }
-                continue;
+            
+            // Akýkoľvek iný znak - ignoruj a pokračuj
+            continue;
         }
 
 

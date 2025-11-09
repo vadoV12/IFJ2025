@@ -40,7 +40,7 @@ int main(int argc, char *argv[]) {
     if (lex_only) {
         for (;;) {
             Token tk;
-            error_code token_error = scanner_next(&tk, EOL_REQUIRED);
+            error_code token_error = scanner_next(&tk);
             if (token_error != NO_ERROR) {
                 fprintf(stderr, "LEX ERROR: %s\n", scanner_last_error());
                 token_free(&tk);

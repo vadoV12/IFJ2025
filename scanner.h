@@ -86,7 +86,7 @@ void scanner_deinit(void);
 
 //error_code scanner_next(Token *out);
 
-error_code scanner_next(Token *out, EOLRule rule);
+error_code scanner_next(Token *out);
 
 /* Uvoľní dynamické polia v tokene (len ak je to potrebné).
  * Volajte po spracovaní tokenu, najmä pre T_ID/T_GID/T_STRING/T_MLSTRING.
