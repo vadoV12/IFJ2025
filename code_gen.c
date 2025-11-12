@@ -446,7 +446,7 @@ void generate_code(Ast *root,Parser *parser){
     printf("EXIT int@0\n");             
 }
 
-void define_all_local_vars(Ast *node,int depth) {
+void define_all_local_vars(Ast *node) {
     if(node==NULL){
         return;
     }
@@ -456,28 +456,28 @@ void define_all_local_vars(Ast *node,int depth) {
                 Ast *current=stmt->node;
                 
                 if(current && current->type==AST_BLOCK){
-                    define_all_local_vars(current,depth+1);
+                    define_all_local_vars(current);
                 } 
                 else{
-                    define_all_local_vars(current,depth);
+                    define_all_local_vars(current);
                 }
             }
             break;
             
         case AST_ST_VAR:
-            printf("DEFVAR LF@%s%d\n",node->ast.st_var.name,depth);
-            printf("MOVE LF@%s%d nil@nil\n",node->ast.st_var.name,depth);
+            printf("DEFVAR LF@%s\n",node->ast.st_var.name);
+            printf("MOVE LF@%s nil@nil\n",node->ast.st_var.name);
             break;
             
         case AST_ST_IF:
-            define_all_local_vars(node->ast.st_if.ifBlock,depth);
+            define_all_local_vars(node->ast.st_if.ifBlock);
             if (node->ast.st_if.elseBlock!=NULL){
-                define_all_local_vars(node->ast.st_if.elseBlock,depth);
+                define_all_local_vars(node->ast.st_if.elseBlock);
             }
             break;
             
         case AST_ST_WHILE:
-            define_all_local_vars(node->ast.st_while.body,depth);
+            define_all_local_vars(node->ast.st_while.body);
             break;
             
         default:
@@ -489,22 +489,21 @@ void code_gen_function(Ast *func){
     if(func==NULL){
         return;
     }
-    int depth=func->ast.func.functionDepth;
     if(func->type==AST_GETTER){
         printf("LABEL %s$getter\n",func->ast.getter.name);
         printf("CREATEFRAME\n");
         printf("PUSHFRAME\n");
-        define_all_local_vars(func->ast.getter.body,depth);
-        code_gen_block(func->ast.getter.body,depth);
+        define_all_local_vars(func->ast.getter.body);
+        code_gen_block(func->ast.getter.body);
     }
     else if(func->type==AST_SETTER){
         printf("LABEL %s$setter\n",func->ast.setter.name);
         printf("CREATEFRAME\n");
         printf("PUSHFRAME\n");
-        printf("DEFVAR LF@%s%d\n",func->ast.setter.param,depth);
-        printf("POPS LF@%s%d\n",func->ast.setter.param,depth);
-        define_all_local_vars(func->ast.setter.body,depth);
-        code_gen_block(func->ast.setter.body,depth);
+        printf("DEFVAR LF@%s\n",func->ast.setter.param);
+        printf("POPS LF@%s\n",func->ast.setter.param);
+        define_all_local_vars(func->ast.setter.body);
+        code_gen_block(func->ast.setter.body);
     }
     else{  
         int param_count=0;
@@ -514,9 +513,9 @@ void code_gen_function(Ast *func){
         printf("LABEL %s$%d\n",func->ast.func.name,param_count);
         printf("CREATEFRAME\n");
         printf("PUSHFRAME\n");
-        code_gen_params(func->ast.func.params,depth);
-        define_all_local_vars(func->ast.func.body,depth);
-        code_gen_block(func->ast.func.body,depth);
+        code_gen_params(func->ast.func.params);
+        define_all_local_vars(func->ast.func.body);
+        code_gen_block(func->ast.func.body);
     }
 
     printf("PUSHS nil@nil\n");    
@@ -524,19 +523,19 @@ void code_gen_function(Ast *func){
     printf("RETURN\n");
 }
 
-void code_gen_params(AstList *params,int depth){
+void code_gen_params(AstList *params){
     if(params==NULL){
         return;
     }
     for(AstList *parameters=params;parameters!=NULL;parameters=parameters->next){
         if(parameters->node->type==AST_EX_ID){
-            printf("DEFVAR LF@%s%d\n",parameters->node->ast.ex_id.name,depth);
-            printf("POPS LF@%s%d\n",parameters->node->ast.ex_id.name,depth);
+            printf("DEFVAR LF@%s\n",parameters->node->ast.ex_id.name);
+            printf("POPS LF@%s\n",parameters->node->ast.ex_id.name);
         }
     }
 }
 
-void code_gen_block(Ast *block,int depth){
+void code_gen_block(Ast *block){
     if(block==NULL){
         return;
     }
@@ -545,16 +544,16 @@ void code_gen_block(Ast *block,int depth){
         Ast *stmt = statements_list->node;
         
         if (stmt->type == AST_BLOCK) {
-            code_gen_block(stmt,depth+1);
+            code_gen_block(stmt);
         }
         else {
-            code_gen_statements(stmt,depth);
+            code_gen_statements(stmt);
         }
     }
 
 }
 
-void code_gen_statements(Ast *statements,int depth){
+void code_gen_statements(Ast *statements){
     if(statements==NULL)
     {
         return;
@@ -562,16 +561,16 @@ void code_gen_statements(Ast *statements,int depth){
     switch (statements->type){
 
     case AST_ST_ASSIGN:
-        code_gen_expression(statements->ast.st_assign.ex,depth);
+        code_gen_expression(statements->ast.st_assign.ex);
         if(statements->ast.st_assign.name[0]=='_' && statements->ast.st_assign.name[1]=='_')
             printf("POPS GF@%s\n",statements->ast.st_assign.name);
         else
-            printf("POPS LF@%s%d\n",statements->ast.st_assign.name,depth);
+            printf("POPS LF@%s\n",statements->ast.st_assign.name);
         break;
     case AST_ST_IF:{
         unsigned long int count_if=new_label_id();
         printf("LABEL $if_start%lu\n",count_if);
-        code_gen_expression(statements->ast.st_if.condition,depth);
+        code_gen_expression(statements->ast.st_if.condition);
         printf("POPS GF@$tmp\n");
         printf("PUSHS GF@$tmp\n");
         printf("PUSHS nil@nil\n");              
@@ -579,19 +578,19 @@ void code_gen_statements(Ast *statements,int depth){
         printf("PUSHS GF@$tmp\n");
         printf("PUSHS bool@false\n");              
         printf("JUMPIFEQS $if_else%lu\n",count_if);
-        code_gen_block(statements->ast.st_if.ifBlock,depth);
+        code_gen_block(statements->ast.st_if.ifBlock);
         printf("JUMP $if_end%lu\n",count_if);
         printf("LABEL $if_else%lu\n",count_if);
         if(statements->ast.st_if.elseBlock!=NULL)
         {
-            code_gen_block(statements->ast.st_if.elseBlock,depth);
+            code_gen_block(statements->ast.st_if.elseBlock);
         }
         printf("LABEL $if_end%lu\n",count_if);
         break;
     }
     case AST_ST_RETURN:
         if(statements->ast.st_return.ex!=NULL){
-            code_gen_expression(statements->ast.st_return.ex,depth);
+            code_gen_expression(statements->ast.st_return.ex);
         }
         else{
             printf("PUSHS nil@nil\n");  
@@ -604,7 +603,7 @@ void code_gen_statements(Ast *statements,int depth){
     case AST_ST_WHILE:{
         unsigned long int count_while=new_label_id();
         printf("LABEL $while_start%lu\n",count_while);
-        code_gen_expression(statements->ast.st_while.condition,depth);
+        code_gen_expression(statements->ast.st_while.condition);
         printf("POPS GF@$tmp\n");
         printf("PUSHS GF@$tmp\n"); 
         printf("PUSHS nil@nil\n");   
@@ -612,13 +611,13 @@ void code_gen_statements(Ast *statements,int depth){
         printf("PUSHS GF@$tmp\n");
         printf("PUSHS bool@false\n");              
         printf("JUMPIFEQS $while_end%lu\n",count_while);
-        code_gen_block(statements->ast.st_while.body,depth);
+        code_gen_block(statements->ast.st_while.body);
         printf("JUMP $while_start%lu\n",count_while);
         printf("LABEL $while_end%lu\n",count_while);
         break;
     }
     case AST_ST_EX:
-        code_gen_expression(statements->ast.st_ex.ex,depth);
+        code_gen_expression(statements->ast.st_ex.ex);
         printf("POPS GF@$discard\n");
         break;
     
@@ -627,14 +626,14 @@ void code_gen_statements(Ast *statements,int depth){
     }
 }
 
-void code_gen_expression(Ast *expression,int depth){
+void code_gen_expression(Ast *expression){
     if(expression==NULL){
         return;
     }
     switch(expression->type){
 
     case AST_EX_BINOP:
-        code_gen_expression(expression->ast.ex_binop.left,depth);
+        code_gen_expression(expression->ast.ex_binop.left);
         if(expression->ast.ex_binop.op==TOKEN_KW_IS)
         {
             printf("POPS GF@$tmp\n");
@@ -665,7 +664,7 @@ void code_gen_expression(Ast *expression,int depth){
             printf("EQS\n");
             break;
         }
-        code_gen_expression(expression->ast.ex_binop.right,depth);
+        code_gen_expression(expression->ast.ex_binop.right);
         switch(expression->ast.ex_binop.op){
             case TOKEN_MUL: {
                 unsigned long int counter = new_label_id2();
@@ -1085,7 +1084,7 @@ void code_gen_expression(Ast *expression,int depth){
     case AST_SETTER:{
         for(AstList *arguments=expression->ast.ex_func_call.args;
             arguments!=NULL; arguments=arguments->next){
-            code_gen_expression(arguments->node,depth);
+            code_gen_expression(arguments->node);
         }
         printf("CALL %s$setter\n",expression->ast.setter.name);
         break;
@@ -1097,7 +1096,7 @@ void code_gen_expression(Ast *expression,int depth){
         }
         AstList *arguments=expression->ast.ex_func_call.args;
         for(;arguments!=NULL;arguments=arguments->next){
-            code_gen_expression(arguments->node,depth);
+            code_gen_expression(arguments->node);
         }
         if(strncmp(expression->ast.ex_func_call.name,"Ifj.",4)==0){
             printf("CALL Ifj_%s$\n",expression->ast.ex_func_call.name+4);
@@ -1117,7 +1116,7 @@ void code_gen_expression(Ast *expression,int depth){
         printf("PUSHS GF@%s\n",expression->ast.ex_gid.name);
         break;
     case AST_EX_ID:
-        printf("PUSHS LF@%s%d\n",expression->ast.ex_id.name,depth);
+        printf("PUSHS LF@%s\n",expression->ast.ex_id.name);
         break;
     case AST_EX_NULL:
         printf("PUSHS nil@nil\n");
