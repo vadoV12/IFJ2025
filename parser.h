@@ -33,6 +33,7 @@ typedef struct Symbol {
     int scopeLevel;
     struct Ast *definition;
     struct Symbol *next;
+    int depth;
 } Symbol;
 
 // Symbol table structure

@@ -1083,6 +1083,10 @@ void code_gen_expression(Ast *expression,int depth){
         break;
     }
     case AST_SETTER:{
+        for(AstList *arguments=expression->ast.ex_func_call.args;
+            arguments!=NULL; arguments=arguments->next){
+            code_gen_expression(arguments->node,depth);
+        }
         printf("CALL %s$setter\n",expression->ast.setter.name);
         break;
     }
@@ -1097,6 +1101,12 @@ void code_gen_expression(Ast *expression,int depth){
         }
         if(strncmp(expression->ast.ex_func_call.name,"Ifj.",4)==0){
             printf("CALL Ifj_%s$\n",expression->ast.ex_func_call.name+4);
+        }
+        else if(expression->ast.ex_func_call.isGetter){
+            printf("CALL %s$getter\n",expression->ast.ex_func_call.name);
+        }
+        else if(expression->ast.ex_func_call.isSetter){
+            printf("CALL %s$setter\n",expression->ast.ex_func_call.name);
         }
         else{
         printf("CALL %s$%d\n",expression->ast.ex_func_call.name,param_count);

@@ -146,12 +146,10 @@ Ast *ast_ex_type(AstTypeIs type) {
 Ast *astGetter(char *name, bool isStatic, int functionDepth, Ast *body) {
     Ast *node = astNew(AST_GETTER);
     
-    node->ast.getter.name = name; // ✅ Použitie správnej štruktúry
-    node->ast.getter.isStatic = isStatic; // ✅
-    node->ast.getter.functionDepth = functionDepth; // ✅
-    node->ast.getter.body = body; // ✅
-    
-    // Členy iných štruktúr NEINICIALIZUJEME, union je v poriadku.
+    node->ast.getter.name = name;
+    node->ast.getter.isStatic = isStatic;
+    node->ast.getter.functionDepth = functionDepth;
+    node->ast.getter.body = body;
     
     return node;
 }
@@ -159,11 +157,11 @@ Ast *astGetter(char *name, bool isStatic, int functionDepth, Ast *body) {
 Ast *astSetter(char *name, bool isStatic, int functionDepth, char *param, Ast *body) {
     Ast *node = astNew(AST_SETTER);
     
-    node->ast.setter.name = name; // ✅
-    node->ast.setter.isStatic = isStatic; // ✅
-    node->ast.setter.functionDepth = functionDepth; // ✅ Použitie správneho člena
-    node->ast.setter.param = param; // ✅
-    node->ast.setter.body = body; // ✅
+    node->ast.setter.name = name;
+    node->ast.setter.isStatic = isStatic;
+    node->ast.setter.functionDepth = functionDepth;
+    node->ast.setter.param = param;
+    node->ast.setter.body = body;
     
     return node;
 }
@@ -280,11 +278,11 @@ void astFree(Ast *node) {
             break;
             
         case AST_EX_ID:
-            //if (node->ast.ex_id.name) free(node->ast.ex_id.name);
+            if (node->ast.ex_id.name) free(node->ast.ex_id.name);
             break;
             
         case AST_EX_GID:
-            //if (node->ast.ex_gid.name) free(node->ast.ex_gid.name);
+            if (node->ast.ex_gid.name) free(node->ast.ex_gid.name);
             break;
             
         case AST_EX_BINOP:

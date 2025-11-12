@@ -1,7 +1,6 @@
 // - - - ---------------- parser.c -------------------- - - -
 // Project: Implementation of a compiler for the IFJ25 language
 // Author: Ondrej Rohár (xroharo00)
-//
 
 #include <string.h>
 #include <stdlib.h>
@@ -717,23 +716,25 @@ static Ast *parseRegularFunction(Parser *p, bool isStatic, char *funcName) {
     }
 
     p->functionDepth++;
+    int currentDepth = p->functionDepth;
     //printf("DEBUG: Entering function '%s', depth now %d\n", funcName, p->functionDepth);
 
     Ast *body = parseBlock(p);
 
-    p->functionDepth--;
     //printf("DEBUG: Leaving function '%s', depth now %d\n", funcName, p->functionDepth);
 
     if (p->error) {
+        p->functionDepth--;
         free(funcName);
         scopePop(p);
         astFreeList(params);
         return NULL;
     }
+    p->functionDepth--;
 
     scopePop(p);
 
-    Ast *func = astFunc(funcName, isStatic, p->functionDepth);
+    Ast *func = astFunc(funcName, isStatic, currentDepth);
     func->ast.func.params = params;
     func->ast.func.body = body;
 
@@ -838,14 +839,6 @@ static Ast *parseStatement(Parser *p) {
             if (accept(p, TOKEN_ASSIGN)) {
                 Ast *expr = parseExpression(p);
                 
-                SemanticError semError = check_assignment_operation(p, NULL, expr);
-                if (semError != SEM_CHECK_OK) {
-                    semantic_print_error(semError, "assignment");
-                    p->error = STATIC_SEM_COMPATIBILITY_ERROR;
-                    free(varName);
-                    astFree(expr);
-                    return NULL;
-                }
 
                 DataType inferredType = inferTypeFromExpression(p, expr);
                 Symbol *current = p->symbolTable.symbols;
@@ -942,17 +935,31 @@ static Ast *parseStatement(Parser *p) {
         }
         
         case TOKEN_KW_RETURN: {
+            //fprintf(stderr, "DEBUG: TOKEN_KW_RETURN - START, current token=%d\n", currentType(p));
             updateToken(p);
+            //fprintf(stderr, "DEBUG: After updateToken, current token=%d\n", currentType(p));
             Ast *expr = NULL;
-            if (currentType(p) != TOKEN_EOL) {
+            if (currentType(p) != TOKEN_EOL && currentType(p) != TOKEN_RBRACE) {
+                //fprintf(stderr, "DEBUG: Calling parseExpression\n");
                 expr = parseExpression(p);
+                //fprintf(stderr, "DEBUG: After parseExpression, expr=%p, error=%d, token=%d\n", 
+                        //(void*)expr, p->error, currentType(p));
                 if (p->error) return NULL;
             }
-            expect(p, TOKEN_EOL);
-            if (p->error) {
+            
+            //fprintf(stderr, "DEBUG: Before expect(EOL), current token=%d\n", currentType(p));
+            
+            // Voliteľný EOL
+            if (currentType(p) == TOKEN_EOL) {
+                updateToken(p);
+            } else if (currentType(p) != TOKEN_RBRACE) {
+                //fprintf(stderr, "DEBUG: ERROR - expected EOL or RBRACE, got %d\n", currentType(p));
+                p->error = SYNTACTIC_ERROR;
                 astFree(expr);
                 return NULL;
             }
+            
+            //fprintf(stderr, "DEBUG: Returning AST_ST_RETURN, expr=%p\n", (void*)expr);
             return astStReturn(expr);
         }
         
@@ -1071,6 +1078,7 @@ static Ast *parseStatement(Parser *p) {
                     
                     //printf("DEBUG: ID = value interpreted as setter call: %s\n", name);
                     Ast *setterCall = astExFuncCall(name, false, args);
+                    setterCall->ast.ex_func_call.isSetter = true;
                     return astStEx(setterCall);
                 }
                 
@@ -1168,6 +1176,7 @@ static Ast *parseStatement(Parser *p) {
                     free(name); 
                     //printf("DEBUG: Parsed Program.setter = value as setter(%s)\n", memberName);
                     Ast *setterCall = astExFuncCall(memberName, false, args);
+                    setterCall->ast.ex_func_call.isSetter = true;
                     return astStEx(setterCall);
                 }
                 
@@ -1228,8 +1237,9 @@ static Ast *parseStatement(Parser *p) {
                     }
 
                     free(name); 
-                    Ast *funcCall = astExFuncCall(memberName, false, args);
-                    return astStEx(funcCall);
+                    Ast *getterCall = astExFuncCall(memberName, false, NULL);
+                    getterCall->ast.ex_func_call.isSetter = true;
+                    return astStEx(getterCall);
                 }
                 
                 expect(p, TOKEN_EOL);
@@ -1394,20 +1404,23 @@ static Ast *parseGetter(Parser *p, bool isStatic, char *name) {
     }
     
     p->functionDepth++;
+    int currentDepth = p->functionDepth;
     //printf("DEBUG: Entering getter '%s', depth now %d\n", name, p->functionDepth);
     Ast *body = parseBlock(p);
-    p->functionDepth--;
     //printf("DEBUG: Leaving getter '%s', depth now %d\n", name, p->functionDepth);
 
     if (p->error) {
+        p->functionDepth--;
         free(name);
         scopePop(p);
         return NULL;
     }
+    p->functionDepth--;
+
     
     scopePop(p);
     
-    Ast *getterNode = astGetter(name, isStatic, p->functionDepth, body);
+    Ast *getterNode = astGetter(name, isStatic, currentDepth, body);
     if (getterNode == NULL) {
         p->error = INTERNAL_ERROR;
         free(name);
@@ -1521,19 +1534,21 @@ static Ast *parseSetter(Parser *p, bool isStatic, char *name) {
         return NULL;
     }
     p->functionDepth++;
+    int currentDepth = p->functionDepth;
     //printf("DEBUG: Entering setter '%s', depth now %d\n", name, p->functionDepth);
 
     Ast *body = parseBlock(p);
-    p->functionDepth--;
     //printf("DEBUG: Leaving setter '%s', depth now %d\n", name, p->functionDepth);
 
 
     if (p->error) {
+        p->functionDepth--;
         free(name);
         free(paramName);
         scopePop(p);
         return NULL;
     }
+    p->functionDepth--;
     
     scopePop(p);
     
@@ -1546,7 +1561,7 @@ static Ast *parseSetter(Parser *p, bool isStatic, char *name) {
         return NULL;
     }
     
-    Ast *setterNode = astSetter(name, isStatic, p->functionDepth, setterParamName, body);
+    Ast *setterNode = astSetter(name, isStatic, currentDepth, setterParamName, body);
     if (setterNode == NULL) {
         p->error = INTERNAL_ERROR;
         free(name);
@@ -1766,6 +1781,8 @@ static Ast *parsePrimary(Parser *p) {
                 } else {
                     free(name);
                     //printf("DEBUG: Parsed ID.member: %s (treating as function call with 0 args)\n", memberName);
+                    Ast *getterCall = astExFuncCall(memberName, false, NULL);
+                    getterCall->ast.ex_func_call.isGetter = true;
                     return astExFuncCall(memberName, false, NULL);
                 }
             }
@@ -1819,6 +1836,21 @@ static Ast *parsePrimary(Parser *p) {
             if (scopeFindAny(p, name)) {
                 //printf("DEBUG: ID '%s' found in scope - treating as variable\n", name);
                 return astExId(name);
+            }
+            Symbol *getter = NULL;
+            Symbol *current = p->symbolTable.symbols;
+            while (current != NULL) {
+                if (current->symType == SYM_GETTER && strcmp(current->name, name) == 0) {
+                    getter = current;
+                    break;
+                }
+                current = current->next;
+            }
+            
+            if (getter != NULL) {
+                Ast *getterCall = astExFuncCall(name, false, NULL);
+                getterCall->ast.ex_func_call.isGetter = true;
+                return getterCall;
             }
 
             //printf("DEBUG: ID '%s' not in scope - treating as function/getter call with 0 args\n", name);
@@ -1902,7 +1934,9 @@ static Ast *parsePrimary(Parser *p) {
                 } else {
                     free(gidName);
                     //printf("DEBUG: Parsed GID.member: %s (treating as function call with 0 args)\n", memberName);
-                    return astExFuncCall(memberName, false, NULL);
+                    Ast *getterCall = astExFuncCall(memberName, false, NULL);
+                    getterCall->ast.ex_func_call.isGetter = true;  
+                    return getterCall;
                 }
             }
             
@@ -2469,7 +2503,6 @@ error_code parse(Parser *p) {
 
    // //printf("DEBUG: Skipping semantic analysis for debugging\n");
    // fflush(stdout);
-    return NO_ERROR;
 
     //printf("=== Starting Comprehensive Semantic Analysis ===\n");
     //fflush(stdout);
