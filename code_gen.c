@@ -67,7 +67,7 @@ void escape_sequence(Ast *expression){
                     printf("\\092");
                     break;
                 default:
-                    printf("\\092%c",name[i]);
+                    printf("EXIT int@1"); // pozriet este
                     break;
             }
         }
@@ -228,12 +228,19 @@ void code_gen_wrenfunctions(){
     printf("JUMPIFEQ  strcmp_ZERO$ LF@result2 int@0\n");
 
     printf("LABEL strcmp_LOOP$\n");
+    printf("JUMPIFEQ strcmp_check_len$ LF@count LF@result1\n");  
+    printf("JUMPIFEQ strcmp_check_len$ LF@count LF@result2\n"); 
     printf("GETCHAR LF@char1 LF@string LF@count\n");
     printf("GETCHAR LF@char2 LF@string2 LF@count\n");
     printf("JUMPIFNEQ strcmp_CONDITION$ LF@char1 LF@char2\n");
     printf("ADD LF@count LF@count int@1\n");
-    printf("JUMPIFNEQ strcmp_LOOP$ LF@count LF@result1\n");
-    printf("JUMP strcmp_ZERO$\n");
+    printf("JUMP strcmp_LOOP$\n");
+
+    printf("LABEL strcmp_check_len$\n");  
+    printf("JUMPIFEQ strcmp_ZERO$ LF@result1 LF@result2\n");  
+    printf("LT LF@cond LF@result1 LF@result2\n");             
+    printf("JUMPIFEQ strcmp_MINUSONE$ LF@cond bool@true\n");
+    printf("JUMP strcmp_ONE$\n");
 
     printf("LABEL strcmp_CONDITION$\n");
     printf("LT LF@cond LF@char1 LF@char2\n");
@@ -445,8 +452,8 @@ void define_all_local_vars(Ast *node,int depth) {
     }
     switch(node->type){
         case AST_BLOCK:
-            for (AstList *stmt = node->ast.block.statements; stmt != NULL; stmt = stmt->next){
-                Ast *current = stmt->node;
+            for(AstList *stmt=node->ast.block.statements;stmt!=NULL;stmt=stmt->next){
+                Ast *current=stmt->node;
                 
                 if(current && current->type==AST_BLOCK){
                     define_all_local_vars(current,depth+1);
@@ -463,14 +470,14 @@ void define_all_local_vars(Ast *node,int depth) {
             break;
             
         case AST_ST_IF:
-            define_all_local_vars(node->ast.st_if.ifBlock,depth+1);
+            define_all_local_vars(node->ast.st_if.ifBlock,depth);
             if (node->ast.st_if.elseBlock!=NULL){
-                define_all_local_vars(node->ast.st_if.elseBlock,depth+1);
+                define_all_local_vars(node->ast.st_if.elseBlock,depth);
             }
             break;
             
         case AST_ST_WHILE:
-            define_all_local_vars(node->ast.st_while.body,depth+1);
+            define_all_local_vars(node->ast.st_while.body,depth);
             break;
             
         default:
@@ -1076,10 +1083,6 @@ void code_gen_expression(Ast *expression,int depth){
         break;
     }
     case AST_SETTER:{
-        for(AstList *arguments=expression->ast.ex_func_call.args;
-            arguments!=NULL; arguments=arguments->next){
-            code_gen_expression(arguments->node,depth);
-        }
         printf("CALL %s$setter\n",expression->ast.setter.name);
         break;
     }
