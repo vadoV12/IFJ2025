@@ -39,17 +39,17 @@ static Symbol* find_function_with_params(Parser *p, const char *name, int argCou
     }
     
     if (argCount == 0 && getter) {
-        printf("SEMANTIC: Found getter '%s' for 0 arguments\n", name);
+        //printf("SEMANTIC: Found getter '%s' for 0 arguments\n", name);
         return getter;
     }
     
     if (argCount == 1 && setter) {
-        printf("SEMANTIC: Found setter '%s' for 1 argument\n", name);
+        //printf("SEMANTIC: Found setter '%s' for 1 argument\n", name);
         return setter;
     }
     
     if (function) {
-        printf("SEMANTIC: Found function '%s' with %d parameters\n", name, argCount);
+        //printf("SEMANTIC: Found function '%s' with %d parameters\n", name, argCount);
         return function;
     }
     
@@ -277,8 +277,7 @@ SemanticError check_binary_operation(Parser *p, int op, Ast *left, Ast *right) {
                 return SEM_CHECK_OK;
             }
             
-            printf("SEMANTIC: Operation + requires NUM+NUM or STRING+STRING, got %d and %d\n", 
-                   leftType, rightType);
+            //printf("SEMANTIC: Operation + requires NUM+NUM or STRING+STRING, got %d and %d\n", leftType, rightType);
             return SEM_TYPE_MISMATCH;
             
         } else if (op == TOKEN_MUL) {
@@ -288,8 +287,7 @@ SemanticError check_binary_operation(Parser *p, int op, Ast *left, Ast *right) {
                 return SEM_CHECK_OK;
             }
             
-            printf("SEMANTIC: Operation * requires NUM*NUM or STRING*NUM, got %d and %d\n", 
-                   leftType, rightType);
+            //printf("SEMANTIC: Operation * requires NUM*NUM or STRING*NUM, got %d and %d\n", leftType, rightType);
             return SEM_TYPE_MISMATCH;
             
         } else {
@@ -298,8 +296,7 @@ SemanticError check_binary_operation(Parser *p, int op, Ast *left, Ast *right) {
                 return SEM_CHECK_OK;
             }
             
-            printf("SEMANTIC: Operations -, / require NUM types, got %d and %d\n", 
-                   leftType, rightType);
+            //printf("SEMANTIC: Operations -, / require NUM types, got %d and %d\n", leftType, rightType);
             return SEM_TYPE_MISMATCH;
         }
     }
@@ -319,8 +316,7 @@ SemanticError check_binary_operation(Parser *p, int op, Ast *left, Ast *right) {
                 return SEM_CHECK_OK;
             }
             
-            printf("SEMANTIC: Operators <,<=,>,>= require NUM types, got %d and %d\n", 
-                   leftType, rightType);
+            //printf("SEMANTIC: Operators <,<=,>,>= require NUM types, got %d and %d\n", leftType, rightType);
             return SEM_TYPE_MISMATCH;
         }
     }
@@ -330,7 +326,7 @@ SemanticError check_binary_operation(Parser *p, int op, Ast *left, Ast *right) {
         if (right && right->type == AST_EX_TYPE) {
             return SEM_CHECK_OK;
         }
-        printf("SEMANTIC: Right operand of 'is' must be a type\n");
+        //printf("SEMANTIC: Right operand of 'is' must be a type\n");
         return SEM_INVALID_OPERATION;
     }
     
@@ -350,35 +346,35 @@ SemanticError check_assignment_operation(Parser *p, const char *targetName, Ast 
     DataType sourceType = inferTypeFromExpression(p, source);
     
     if (sourceType == TYPE_UNKNOWN) {
-        printf("SEMANTIC: Cannot assign unknown type\n");
+        //printf("SEMANTIC: Cannot assign unknown type\n");
         return SEM_TYPE_MISMATCH;
     }
     
-    if (targetName != NULL) {
-        Symbol *targetSym = find_symbol(p, targetName);
-        if (!targetSym) {
-            // Global variables are created on first assignment
-            if (targetName[0] == '_' && targetName[1] == '_') {
-                return SEM_CHECK_OK;
-            }
-            printf("SEMANTIC: Target variable '%s' not found\n", targetName);
-            return SEM_UNDEFINED_SYMBOL;
-        }
-        
-        DataType targetType = targetSym->dataType;
-        
-        // If target type is unknown, infer it from source
-        if (targetType == TYPE_UNKNOWN) {
-            targetSym->dataType = sourceType;
+    // Ak je targetName NULL, znamená to var declaration - vždy OK
+    if (targetName == NULL) {
+        return SEM_CHECK_OK;
+    }
+    
+    Symbol *targetSym = find_symbol(p, targetName);
+    if (!targetSym) {
+        // Global variables are created on first assignment
+        if (targetName && targetName[0] == '_' && targetName[1] == '_') {
             return SEM_CHECK_OK;
         }
-        
-        // Check type compatibility
-        if (!types_compatible(targetType, sourceType, true)) {
-            printf("SEMANTIC: Type mismatch in assignment: cannot assign %d to %d\n", 
-                   sourceType, targetType);
-            return SEM_TYPE_MISMATCH;
-        }
+        //printf("SEMANTIC: Target variable '%s' not found\n", targetName);
+        return SEM_UNDEFINED_SYMBOL;
+    }
+    
+    DataType targetType = targetSym->dataType;
+    
+    // *** KĽÚČOVÁ ZMENA: Dynamické typy - VŽDY aktualizuj typ premennej ***
+    // Podľa zadania: "Proměnné jsou dynamicky typované, jejich typ se tak může při přiřazení změnit."
+    targetSym->dataType = sourceType;
+    
+    // Ak je nový typ iný, informuj (voliteľné pre debugging)
+    if (targetType != TYPE_UNKNOWN && targetType != sourceType && targetType != TYPE_DYNAMIC) {
+        //printf("SEMANTIC: Variable '%s' type changed from %d to %d (dynamic typing)\n", 
+               //targetName, targetType, sourceType);
     }
     
     return SEM_CHECK_OK;
@@ -391,8 +387,7 @@ SemanticError check_parameter_count(Parser *p, const char *funcName, int argCoun
         return SEM_CHECK_OK;
     }
     
-    printf("SEMANTIC: No matching function/getter/setter '%s' with %d arguments\n", 
-           funcName, argCount);
+    //printf("SEMANTIC: No matching function/getter/setter '%s' with %d arguments\n", funcName, argCount);
     
     // Check if function exists at all
     Symbol *current = p->symbolTable.symbols;
@@ -516,7 +511,7 @@ SemanticError check_all_function_calls(Parser *p) {
     SemanticError result = check_ast_node(p, p->root);
     
     if (result == SEM_CHECK_OK) {
-        printf("SEMANTIC: All semantic checks passed successfully\n");
+        //printf("SEMANTIC: All semantic checks passed successfully\n");
     }
     
     return result;

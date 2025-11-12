@@ -34,12 +34,12 @@ typedef enum {
 } AstType;
 
 typedef enum {
+    TYPE_UNKNOWN,
     TYPE_NUM,
     TYPE_STRING,
     TYPE_NULL, 
     TYPE_BOOL,
     TYPE_DYNAMIC,
-    TYPE_UNKNOWN,
 } AstTypeIs;
 
 typedef struct {
