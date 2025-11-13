@@ -4,14 +4,50 @@
 //
 
 #include "code_gen.h"
+#include <stdlib.h>
+#include <string.h>
+#include <stdbool.h>
+
+// Jednoduchý seznam pro sledování definovaných proměnných
+typedef struct DefinedVar {
+    char *key;
+    struct DefinedVar *next;
+} DefinedVar;
+
+static DefinedVar *defined_vars = NULL;
+
+static void add_defined_var(const char *key) {
+    DefinedVar *new_var = malloc(sizeof(DefinedVar));
+    new_var->key = strdup(key);
+    new_var->next = defined_vars;
+    defined_vars = new_var;
+}
+
+static bool is_var_defined(const char *key) {
+    for (DefinedVar *curr = defined_vars; curr != NULL; curr = curr->next) {
+        if (strcmp(curr->key, key) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static void clear_defined_vars(void) {
+    while (defined_vars != NULL) {
+        DefinedVar *next = defined_vars->next;
+        free(defined_vars->key);
+        free(defined_vars);
+        defined_vars = next;
+    }
+}
 
 unsigned long int __counter=0;
 unsigned long int __counter2=0;
 
-unsigned long new_label_id(){
+unsigned long new_label_id(void){
     return __counter++;
 }
-unsigned long new_label_id2(){
+unsigned long new_label_id2(void){
     return __counter2++;
 }
 
@@ -32,7 +68,11 @@ int hex(char s){
 }
 
 void escape_sequence(Ast *expression){
-    const char *name=expression->ast.ex_string.value;
+    if(expression == NULL || expression->ast.ex_string.value == NULL) {
+        return;
+    }
+    const char *name = expression->ast.ex_string.value;
+
     for(int i=0;name[i]!='\0';i++){
         if(name[i]=='\\'){
             i++;
@@ -67,7 +107,7 @@ void escape_sequence(Ast *expression){
                     printf("\\092");
                     break;
                 default:
-                    printf("EXIT int@1"); // pozriet este
+                    printf("\\092%c",name[i]);
                     break;
             }
         }
@@ -80,12 +120,15 @@ void escape_sequence(Ast *expression){
     }
 }
 
-void code_gen_globalvar(htab_pair_t *pair){
+
+void code_gen_globalvar(htab_pair_t *pair) {
     printf("DEFVAR GF@%s\n", pair->key);
-    printf("MOVE GF@%s nil@nil\n", pair->key);       
+    printf("MOVE GF@%s float@0x0p+0\n", pair->key);
 }
 
-void code_gen_wrenfunctions(){
+
+
+void code_gen_wrenfunctions(void){
     //write
     printf("LABEL Ifj_write$\n");
     printf("CREATEFRAME\n");        
@@ -228,19 +271,12 @@ void code_gen_wrenfunctions(){
     printf("JUMPIFEQ  strcmp_ZERO$ LF@result2 int@0\n");
 
     printf("LABEL strcmp_LOOP$\n");
-    printf("JUMPIFEQ strcmp_check_len$ LF@count LF@result1\n");  
-    printf("JUMPIFEQ strcmp_check_len$ LF@count LF@result2\n"); 
     printf("GETCHAR LF@char1 LF@string LF@count\n");
     printf("GETCHAR LF@char2 LF@string2 LF@count\n");
     printf("JUMPIFNEQ strcmp_CONDITION$ LF@char1 LF@char2\n");
     printf("ADD LF@count LF@count int@1\n");
-    printf("JUMP strcmp_LOOP$\n");
-
-    printf("LABEL strcmp_check_len$\n");  
-    printf("JUMPIFEQ strcmp_ZERO$ LF@result1 LF@result2\n");  
-    printf("LT LF@cond LF@result1 LF@result2\n");             
-    printf("JUMPIFEQ strcmp_MINUSONE$ LF@cond bool@true\n");
-    printf("JUMP strcmp_ONE$\n");
+    printf("JUMPIFNEQ strcmp_LOOP$ LF@count LF@result1\n");
+    printf("JUMP strcmp_ZERO$\n");
 
     printf("LABEL strcmp_CONDITION$\n");
     printf("LT LF@cond LF@char1 LF@char2\n");
@@ -418,10 +454,51 @@ void code_gen_wrenfunctions(){
     printf("EXIT int@26\n\n");
 }
 
+bool validate_ast_node(Ast *node) {
+    if(node == NULL) return true; // NULL je povolený
+    
+    // Kontrola typu
+    if(node->type < AST_PROGRAM || node->type >= AST_MAX_TYPE) {
+        fprintf(stderr, "ERROR: Invalid AST node type %d\n", node->type);
+        return false;
+    }
+    
+    // Špecifické kontroly pre kritické uzly
+    switch(node->type) {
+        case AST_ST_ASSIGN:
+            if(node->ast.st_assign.declaration == NULL) {
+                fprintf(stderr, "ERROR: AST_ST_ASSIGN has NULL declaration\n");
+                return false;
+            }
+            break;
+            
+        case AST_EX_ID:
+            if(node->ast.ex_id.declaration == NULL) {
+                fprintf(stderr, "ERROR: AST_EX_ID has NULL declaration\n");
+                return false;
+            }
+            break;
+            
+        case AST_EX_GID:
+            if(node->ast.ex_gid.declaration == NULL) {
+                fprintf(stderr, "ERROR: AST_EX_GID has NULL declaration\n");
+                return false;
+            }
+            break;
+    }
+    
+    return true;
+}
+
 void generate_code(Ast *root,Parser *parser){
     if(root==NULL){
         return;
     }
+    if(!validate_ast_node(root)) {
+        fprintf(stderr, "ERROR: Invalid AST structure, aborting code generation\n");
+        exit(INTERNAL_ERROR);
+    }
+
     printf(".IFJcode25\n");
 
     printf("DEFVAR GF@$tmp\n");
@@ -445,39 +522,89 @@ void generate_code(Ast *root,Parser *parser){
     printf("CLEARS\n");
     printf("EXIT int@0\n");             
 }
+static bool return_generated = false;
 
-void define_all_local_vars(Ast *node) {
-    if(node==NULL){
+
+void code_gen_block_flat(Ast *block, int depth, bool *return_generated){
+    if(block == NULL) return;
+    
+    if(block->type != AST_BLOCK) {
+        fprintf(stderr, "ERROR: Expected AST_BLOCK but got type %d\n", block->type);
         return;
     }
+
+    for(AstList *statements_list = block->ast.block.statements;
+        statements_list != NULL; 
+        statements_list = statements_list->next){
+        
+        Ast *stmt = statements_list->node;
+        if(stmt == NULL) continue;
+        
+        if (stmt->type == AST_BLOCK) {
+            code_gen_block_flat(stmt, depth, return_generated);
+        }
+        else {
+            code_gen_statements(stmt, depth, return_generated);
+        }
+        if (*return_generated) {
+            break;
+        }
+    }
+}
+
+
+void define_all_local_vars_flat(Ast *node, int depth) {
+    if(node == NULL){
+        return;
+    }
+    
     switch(node->type){
         case AST_BLOCK:
-            for(AstList *stmt=node->ast.block.statements;stmt!=NULL;stmt=stmt->next){
-                Ast *current=stmt->node;
-                
-                if(current && current->type==AST_BLOCK){
-                    define_all_local_vars(current);
-                } 
-                else{
-                    define_all_local_vars(current);
-                }
+            for (AstList *stmt = node->ast.block.statements; stmt != NULL; stmt = stmt->next){
+                if(stmt->node == NULL) continue;
+                define_all_local_vars_flat(stmt->node, depth);
             }
             break;
             
         case AST_ST_VAR:
-            printf("DEFVAR LF@%s\n",node->ast.st_var.name);
-            printf("MOVE LF@%s nil@nil\n",node->ast.st_var.name);
+            if(node->ast.st_var.declaration && node->ast.st_var.declaration->name) {
+                char key[256];
+                snprintf(key, sizeof(key), "%s_%d", node->ast.st_var.declaration->name, depth);
+                
+                // ✅ Kontrola pred definíciou
+                if(!is_var_defined(key)) {
+                    printf("DEFVAR LF@%s%d\n", node->ast.st_var.declaration->name, depth);
+                    printf("MOVE LF@%s%d nil@nil\n", node->ast.st_var.declaration->name, depth);
+                    add_defined_var(key);
+                }
+            }
+            break;
+            
+        case AST_ST_ASSIGN:
+            if(node->ast.st_assign.declaration && 
+               node->ast.st_assign.declaration->name &&
+               !node->ast.st_assign.declaration->isGlobal) {
+                char key[256];
+                snprintf(key, sizeof(key), "%s_%d", node->ast.st_assign.declaration->name, depth);
+                
+                // ✅ Kontrola pred definíciou
+                if(!is_var_defined(key)) {
+                    printf("DEFVAR LF@%s%d\n", node->ast.st_assign.declaration->name, depth);
+                    printf("MOVE LF@%s%d nil@nil\n", node->ast.st_assign.declaration->name, depth);
+                    add_defined_var(key);
+                }
+            }
             break;
             
         case AST_ST_IF:
-            define_all_local_vars(node->ast.st_if.ifBlock);
-            if (node->ast.st_if.elseBlock!=NULL){
-                define_all_local_vars(node->ast.st_if.elseBlock);
+            define_all_local_vars_flat(node->ast.st_if.ifBlock, depth);
+            if (node->ast.st_if.elseBlock != NULL){
+                define_all_local_vars_flat(node->ast.st_if.elseBlock, depth);
             }
             break;
             
         case AST_ST_WHILE:
-            define_all_local_vars(node->ast.st_while.body);
+            define_all_local_vars_flat(node->ast.st_while.body, depth);
             break;
             
         default:
@@ -485,92 +612,251 @@ void define_all_local_vars(Ast *node) {
     }
 }
 
-void code_gen_function(Ast *func){
-    if(func==NULL){
+void define_all_local_vars(Ast *node,int depth) {
+    if(node==NULL){
         return;
     }
-    if(func->type==AST_GETTER){
-        printf("LABEL %s$getter\n",func->ast.getter.name);
+    switch(node->type){
+        case AST_BLOCK:
+            for (AstList *stmt = node->ast.block.statements; stmt != NULL; stmt = stmt->next){
+                if(stmt->node == NULL) continue;
+                define_all_local_vars_flat(stmt->node, depth);
+            }
+
+            break;
+            
+        case AST_ST_VAR:
+            if(node->ast.st_var.declaration && node->ast.st_var.declaration->name) {
+                // Vytvoř unikátní klíč: "název_depth"
+                char key[256];
+                snprintf(key, sizeof(key), "%s_%d", node->ast.st_var.declaration->name, depth);
+                
+                // Zkontroluj, jestli už byla definována
+                if(!is_var_defined(key)) {
+                    printf("DEFVAR LF@%s%d\n", node->ast.st_var.declaration->name, depth);
+                    printf("MOVE LF@%s%d nil@nil\n", node->ast.st_var.declaration->name, depth);
+                    add_defined_var(key);
+                }
+            }
+            break;
+            
+        case AST_ST_ASSIGN:
+            if(node->ast.st_assign.declaration && 
+               node->ast.st_assign.declaration->name &&
+               !node->ast.st_assign.declaration->isGlobal) {
+                // Vytvoř unikátní klíč: "název_depth"
+                char key[256];
+                snprintf(key, sizeof(key), "%s_%d", node->ast.st_assign.declaration->name, depth);
+                
+                // Zkontroluj, jestli už byla definována
+                if(!is_var_defined(key)) {
+                    printf("DEFVAR LF@%s%d\n", node->ast.st_assign.declaration->name, depth);
+                    printf("MOVE LF@%s%d nil@nil\n", node->ast.st_assign.declaration->name, depth);
+                    add_defined_var(key);
+                }
+            }
+            break;
+            
+        case AST_ST_IF:
+            define_all_local_vars_flat(node->ast.st_if.ifBlock, depth);
+            if (node->ast.st_if.elseBlock != NULL){
+                define_all_local_vars_flat(node->ast.st_if.elseBlock, depth);
+            }
+            break;
+            
+        case AST_ST_WHILE:
+            define_all_local_vars_flat(node->ast.st_while.body, depth);
+            break;
+        case AST_ST_EX:
+            break;
+        case AST_ST_RETURN:
+            break;
+        default:
+            break;
+    }
+}
+
+void code_gen_function(Ast *func){
+    if(func == NULL) return;
+    
+    clear_defined_vars();
+    
+    if(func->type == AST_GETTER){
+        int depth = func->ast.getter.functionDepth;
+        printf("LABEL %s$getter\n", func->ast.getter.name);
         printf("CREATEFRAME\n");
         printf("PUSHFRAME\n");
-        define_all_local_vars(func->ast.getter.body);
-        code_gen_block(func->ast.getter.body);
+        define_all_local_vars_flat(func->ast.getter.body, depth);
+        
+        bool return_generated = false;  // LOKÁLNA PREMERNÁ
+        code_gen_block_flat(func->ast.getter.body, depth, &return_generated);
+        
+        if (!return_generated) {
+            printf("PUSHS nil@nil\n");
+            printf("POPFRAME\n");
+            printf("RETURN\n");
+        }
+        printf("\n");
     }
-    else if(func->type==AST_SETTER){
-        printf("LABEL %s$setter\n",func->ast.setter.name);
+    else if(func->type == AST_SETTER){
+        int depth = func->ast.setter.functionDepth;
+        printf("LABEL %s$setter\n", func->ast.setter.name);
         printf("CREATEFRAME\n");
         printf("PUSHFRAME\n");
-        printf("DEFVAR LF@%s\n",func->ast.setter.param);
-        printf("POPS LF@%s\n",func->ast.setter.param);
-        define_all_local_vars(func->ast.setter.body);
-        code_gen_block(func->ast.setter.body);
-    }
-    else{  
-        int param_count=0;
-        for(AstList *p=func->ast.func.params;p!=NULL;p=p->next) {
+        if(func->ast.setter.param && func->ast.setter.param->name) {
+            char key[256];
+            snprintf(key, sizeof(key), "%s_%d", func->ast.setter.param->name, depth);
+            add_defined_var(key);
+            printf("DEFVAR LF@%s%d\n", func->ast.setter.param->name, depth);
+            printf("POPS LF@%s%d\n", func->ast.setter.param->name, depth);
+        }
+        define_all_local_vars_flat(func->ast.setter.body, depth);
+        
+        bool return_generated = false;  // LOKÁLNA PREMERNÁ
+        code_gen_block_flat(func->ast.setter.body, depth, &return_generated);
+        
+        if (!return_generated) {
+            printf("PUSHS nil@nil\n");
+            printf("POPFRAME\n");
+            printf("RETURN\n");
+        }
+        printf("\n");
+        } else if(func->type == AST_FUNC){
+        int depth = func->ast.func.functionDepth;
+        int param_count = 0;
+        for(AstList *p = func->ast.func.params; p != NULL; p = p->next) {
             param_count++;
         }
-        printf("LABEL %s$%d\n",func->ast.func.name,param_count);
+        printf("LABEL %s$%d\n", func->ast.func.name, param_count);
         printf("CREATEFRAME\n");
         printf("PUSHFRAME\n");
-        code_gen_params(func->ast.func.params);
-        define_all_local_vars(func->ast.func.body);
-        code_gen_block(func->ast.func.body);
+        code_gen_params(func->ast.func.params, depth);
+        define_all_local_vars_flat(func->ast.func.body, depth);
+        
+        bool return_generated = false;
+        code_gen_block_flat(func->ast.func.body, depth, &return_generated);
+        
+        // 🔴 PÔVODNÉ (vytvára duplicity):
+        // if (!return_generated) {
+        //     printf("PUSHS nil@nil\n");
+        //     printf("POPFRAME\n");
+        //     printf("RETURN\n");
+        // }
+        
+        // ✅ OPRAVA (iba ak naozaj nie je RETURN):
+        if (!return_generated) {
+            // Skontrolujte, či funkcia má nejaké príkazy
+            if (func->ast.func.body && func->ast.func.body->ast.block.statements) {
+                printf("PUSHS nil@nil\n");
+                printf("POPFRAME\n");
+                printf("RETURN\n");
+            }
+        }
+        printf("\n");
     }
-
-    printf("PUSHS nil@nil\n");    
-    printf("POPFRAME\n");
-    printf("RETURN\n");
 }
 
-void code_gen_params(AstList *params){
-    if(params==NULL){
+void code_gen_params(AstList *params, int depth){
+    if(params == NULL){
         return;
     }
-    for(AstList *parameters=params;parameters!=NULL;parameters=parameters->next){
-        if(parameters->node->type==AST_EX_ID){
-            printf("DEFVAR LF@%s\n",parameters->node->ast.ex_id.name);
-            printf("POPS LF@%s\n",parameters->node->ast.ex_id.name);
+    for(AstList *parameters = params; parameters != NULL; parameters = parameters->next){
+        if(parameters->node == NULL) continue;
+        
+        if(parameters->node->type == AST_EX_ID){
+            if(parameters->node->ast.ex_id.declaration && 
+               parameters->node->ast.ex_id.declaration->name) {
+                
+                char key[256];
+                snprintf(key, sizeof(key), "%s_%d", 
+                         parameters->node->ast.ex_id.declaration->name, depth);
+                add_defined_var(key);
+                
+                printf("DEFVAR LF@%s%d\n", 
+                       parameters->node->ast.ex_id.declaration->name, depth);
+                printf("POPS LF@%s%d\n", 
+                       parameters->node->ast.ex_id.declaration->name, depth);
+            }
         }
     }
 }
 
-void code_gen_block(Ast *block){
-    if(block==NULL){
+void code_gen_block(Ast *block, int depth){
+    if(block == NULL){
+        return;
+    }
+    
+    if(block->type != AST_BLOCK) {
+        fprintf(stderr, "ERROR: Expected AST_BLOCK but got type %d\n", block->type);
         return;
     }
 
-    for(AstList *statements_list=block->ast.block.statements;statements_list!=NULL;statements_list=statements_list->next){
+    for(AstList *statements_list = block->ast.block.statements; 
+        statements_list != NULL; 
+        statements_list = statements_list->next){
+        
         Ast *stmt = statements_list->node;
+        if(stmt == NULL) {
+            continue; // Preskočiť NULL príkazy
+        }
         
         if (stmt->type == AST_BLOCK) {
-            code_gen_block(stmt);
+            code_gen_block(stmt, depth + 1);
         }
         else {
-            code_gen_statements(stmt);
+            code_gen_statements(stmt, depth, NULL);
         }
     }
-
 }
 
-void code_gen_statements(Ast *statements){
+void code_gen_statements(Ast *statements,int depth, bool *return_generated){
     if(statements==NULL)
     {
         return;
     }
+    
+    //fprintf(stderr, "DEBUG: code_gen_statements - type=%d, depth=%d\n", statements->type, depth);
+    
     switch (statements->type){
 
     case AST_ST_ASSIGN:
-        code_gen_expression(statements->ast.st_assign.ex);
-        if(statements->ast.st_assign.name[0]=='_' && statements->ast.st_assign.name[1]=='_')
-            printf("POPS GF@%s\n",statements->ast.st_assign.name);
-        else
-            printf("POPS LF@%s\n",statements->ast.st_assign.name);
+        //fprintf(stderr, "DEBUG: AST_ST_ASSIGN - start\n");
+        if(statements->ast.st_assign.declaration == NULL) {
+            fprintf(stderr, "ERROR: AST_ST_ASSIGN - declaration is NULL!\n");
+            break;
+        }
+        //fprintf(stderr, "DEBUG: AST_ST_ASSIGN - declaration ptr=%p\n", 
+               //(void*)statements->ast.st_assign.declaration);
+        
+        if(statements->ast.st_assign.declaration->name) {
+            //fprintf(stderr, "DEBUG: AST_ST_ASSIGN - var name='%s'\n", 
+                //   statements->ast.st_assign.declaration->name);
+        } else {
+            fprintf(stderr, "ERROR: AST_ST_ASSIGN - declaration->name is NULL!\n");
+        }
+        
+        //fprintf(stderr, "DEBUG: AST_ST_ASSIGN - generating expression\n");
+        code_gen_expression(statements->ast.st_assign.ex,depth);
+        //fprintf(stderr, "DEBUG: AST_ST_ASSIGN - expression generated, now POPS\n");
+        
+        if(statements->ast.st_assign.declaration && 
+           statements->ast.st_assign.declaration->name) {
+            //fprintf(stderr, "DEBUG: AST_ST_ASSIGN - isGlobal=%d\n", 
+                   //statements->ast.st_assign.declaration->isGlobal);
+            // Zistíme či je to globálna alebo lokálna premenná
+            if(statements->ast.st_assign.declaration->isGlobal) {
+                printf("POPS GF@%s\n", statements->ast.st_assign.declaration->name);
+            } else {
+                printf("POPS LF@%s%d\n", 
+                       statements->ast.st_assign.declaration->name, depth);
+            }
+        }
         break;
+        
     case AST_ST_IF:{
         unsigned long int count_if=new_label_id();
         printf("LABEL $if_start%lu\n",count_if);
-        code_gen_expression(statements->ast.st_if.condition);
+        code_gen_expression(statements->ast.st_if.condition,depth);
         printf("POPS GF@$tmp\n");
         printf("PUSHS GF@$tmp\n");
         printf("PUSHS nil@nil\n");              
@@ -578,32 +864,35 @@ void code_gen_statements(Ast *statements){
         printf("PUSHS GF@$tmp\n");
         printf("PUSHS bool@false\n");              
         printf("JUMPIFEQS $if_else%lu\n",count_if);
-        code_gen_block(statements->ast.st_if.ifBlock);
+        code_gen_block(statements->ast.st_if.ifBlock,depth);
         printf("JUMP $if_end%lu\n",count_if);
         printf("LABEL $if_else%lu\n",count_if);
         if(statements->ast.st_if.elseBlock!=NULL)
         {
-            code_gen_block(statements->ast.st_if.elseBlock);
+            code_gen_block(statements->ast.st_if.elseBlock,depth);
         }
         printf("LABEL $if_end%lu\n",count_if);
         break;
     }
     case AST_ST_RETURN:
-        if(statements->ast.st_return.ex!=NULL){
-            code_gen_expression(statements->ast.st_return.ex);
-        }
-        else{
-            printf("PUSHS nil@nil\n");  
-        }
-        printf("POPFRAME\n");
-        printf("RETURN\n");
-        break;
+    if(statements->ast.st_return.ex!=NULL){
+        code_gen_expression(statements->ast.st_return.ex,depth);
+    }
+    else{
+        printf("PUSHS nil@nil\n");  
+    }
+    if (return_generated != NULL) {
+        *return_generated = true;
+    }
+    printf("POPFRAME\n");
+    printf("RETURN\n");
+    break;
     case AST_ST_VAR:
         break;
     case AST_ST_WHILE:{
         unsigned long int count_while=new_label_id();
         printf("LABEL $while_start%lu\n",count_while);
-        code_gen_expression(statements->ast.st_while.condition);
+        code_gen_expression(statements->ast.st_while.condition,depth);
         printf("POPS GF@$tmp\n");
         printf("PUSHS GF@$tmp\n"); 
         printf("PUSHS nil@nil\n");   
@@ -611,13 +900,13 @@ void code_gen_statements(Ast *statements){
         printf("PUSHS GF@$tmp\n");
         printf("PUSHS bool@false\n");              
         printf("JUMPIFEQS $while_end%lu\n",count_while);
-        code_gen_block(statements->ast.st_while.body);
+        code_gen_block(statements->ast.st_while.body,depth);
         printf("JUMP $while_start%lu\n",count_while);
         printf("LABEL $while_end%lu\n",count_while);
         break;
     }
     case AST_ST_EX:
-        code_gen_expression(statements->ast.st_ex.ex);
+        code_gen_expression(statements->ast.st_ex.ex,depth);
         printf("POPS GF@$discard\n");
         break;
     
@@ -626,14 +915,29 @@ void code_gen_statements(Ast *statements){
     }
 }
 
-void code_gen_expression(Ast *expression){
+void code_gen_expression(Ast *expression,int depth){
+    static int recursion_depth = 0;
+    
+    if(recursion_depth > 1000) {
+        fprintf(stderr, "ERROR: Recursion depth exceeded in code_gen_expression\n");
+        recursion_depth = 0;
+        exit(99);
+    }
+    recursion_depth++;
+    
     if(expression==NULL){
+        //fprintf(stderr, "DEBUG: code_gen_expression - expression is NULL\n");
+        recursion_depth--;
         return;
     }
+    
+    //fprintf(stderr, "DEBUG: code_gen_expression - type=%d, depth=%d\n", expression->type, depth);
+    
     switch(expression->type){
 
     case AST_EX_BINOP:
-        code_gen_expression(expression->ast.ex_binop.left);
+        //fprintf(stderr, "DEBUG: AST_EX_BINOP - op=%d\n", expression->ast.ex_binop.op);
+        code_gen_expression(expression->ast.ex_binop.left,depth);
         if(expression->ast.ex_binop.op==TOKEN_KW_IS)
         {
             printf("POPS GF@$tmp\n");
@@ -664,7 +968,7 @@ void code_gen_expression(Ast *expression){
             printf("EQS\n");
             break;
         }
-        code_gen_expression(expression->ast.ex_binop.right);
+        code_gen_expression(expression->ast.ex_binop.right,depth);
         switch(expression->ast.ex_binop.op){
             case TOKEN_MUL: {
                 unsigned long int counter = new_label_id2();
@@ -677,6 +981,7 @@ void code_gen_expression(Ast *expression){
                 printf("DEFVAR TF@tmp\n");
                 printf("DEFVAR TF@is_int_1\n");
                 printf("DEFVAR TF@is_int_2\n");
+                printf("DEFVAR TF@int_part\n");
 
                 printf("POPS TF@op2\n");
                 printf("POPS TF@op1\n");
@@ -684,6 +989,7 @@ void code_gen_expression(Ast *expression){
                 printf("TYPE TF@type1 TF@op1\n");
                 printf("TYPE TF@type2 TF@op2\n");
 
+                // Reťazec * číslo
                 printf("JUMPIFEQ str_int_mul_%ld$ TF@type1 string@string\n", counter);
                 printf("JUMPIFEQ int_str_mul_%ld$ TF@type2 string@string\n", counter);
 
@@ -694,42 +1000,54 @@ void code_gen_expression(Ast *expression){
                 printf("ISINT TF@is_int_2 TF@op2\n");
                 printf("JUMPIFNEQ type_err_%ld$ TF@is_int_1 TF@is_int_2\n",counter);
 
+                // Obyčajné násobenie čísel - oba musia byť čísla
+                printf("JUMPIFEQ num_check1_%ld$ TF@type1 string@float\n", counter);
+                printf("JUMP type_err_%ld$\n", counter);
+                
+                printf("LABEL num_check1_%ld$\n", counter);
+                printf("JUMPIFEQ num_mul_%ld$ TF@type2 string@float\n", counter);
+                printf("JUMP type_err_%ld$\n", counter);
+                
+                printf("LABEL num_mul_%ld$\n", counter);
                 printf("PUSHS TF@op1\n");
                 printf("PUSHS TF@op2\n");
                 printf("MULS\n");
                 printf("JUMP mul_end_%ld$\n", counter);
 
+                // REŤAZEC * ČÍSLO - iterácia reťazca
                 printf("LABEL str_int_mul_%ld$\n", counter);
-                printf("ISINT TF@is_int_2 TF@op2\n");
-                printf("JUMPIFNEQ type_err_%ld$ TF@is_int_2 bool@true\n", counter);
-                printf("DEFVAR TF@int_op2\n");               
-                printf("FLOAT2INT TF@int_op2 TF@op2\n");
-                printf("MOVE TF@res string@\n");
+                
+                // Skontroluj, či druhý operand je číslo
+                printf("JUMPIFEQ str_int_check_%ld$ TF@type2 string@float\n", counter);
+                printf("JUMP type_err_%ld$\n", counter);
+                
+                printf("LABEL str_int_check_%ld$\n", counter);
+                
+                // Skontroluj, či je to celé číslo
+                printf("FLOAT2INT TF@int_part TF@op2\n");
+                printf("INT2FLOAT TF@int_part TF@int_part\n");
+                printf("JUMPIFEQ str_int_continue_%ld$ TF@op2 TF@int_part\n", counter);
+                printf("JUMP type_err_%ld$\n", counter); // Chyba ak nie je celé číslo
+                
+                printf("LABEL str_int_continue_%ld$\n", counter);
+                
+                // Skontroluj, či je nezáporné
+                printf("FLOAT2INT TF@int_part TF@op2\n");
+                printf("LT TF@tmp TF@int_part int@0\n");
+                printf("JUMPIFEQ type_err_%ld$ TF@tmp bool@true\n", counter); // Chyba ak záporné
+                
+                // Vykonaj násobenie reťazca
+                printf("MOVE TF@res string@\n"); // Začneme s prázdnym reťazcom
                 printf("DEFVAR TF@i\n");
                 printf("MOVE TF@i int@0\n");
+                
                 printf("LABEL str_int_loop_%ld$\n", counter);
-                printf("JUMPIFEQ str_int_done_%ld$ TF@i TF@int_op2\n", counter);
-                printf("CONCAT TF@res TF@res TF@op1\n");
+                printf("JUMPIFEQ str_int_done_%ld$ TF@i TF@int_part\n", counter);
+                printf("CONCAT TF@res TF@res TF@op1\n"); // Pridáme reťazec k výsledku
                 printf("ADD TF@i TF@i int@1\n");
                 printf("JUMP str_int_loop_%ld$\n", counter);
+                
                 printf("LABEL str_int_done_%ld$\n", counter);
-                printf("PUSHS TF@res\n");
-                printf("JUMP mul_end_%ld$\n", counter);
-
-                printf("LABEL int_str_mul_%ld$\n", counter);
-                printf("ISINT TF@is_int_1 TF@op1\n");
-                printf("JUMPIFNEQ type_err_%ld$ TF@is_int_1 bool@true\n", counter);
-                printf("DEFVAR TF@int_op1\n");               
-                printf("FLOAT2INT TF@int_op1 TF@op1\n"); 
-                printf("MOVE TF@res string@\n");
-                printf("DEFVAR TF@i\n");
-                printf("MOVE TF@i int@0\n");
-                printf("LABEL int_str_loop_%ld$\n", counter);
-                printf("JUMPIFEQ int_str_done_%ld$ TF@i TF@int_op1\n", counter);
-                printf("CONCAT TF@res TF@res TF@op2\n");
-                printf("ADD TF@i TF@i int@1\n");
-                printf("JUMP int_str_loop_%ld$\n", counter);
-                printf("LABEL int_str_done_%ld$\n", counter);
                 printf("PUSHS TF@res\n");
                 printf("JUMP mul_end_%ld$\n", counter);
 
@@ -1072,6 +1390,7 @@ void code_gen_expression(Ast *expression){
             }
         }
         break;
+        
     case AST_EX_BOOL:
         if(expression->ast.ex_bool.value==true){
             printf("PUSHS bool@true\n");
@@ -1080,18 +1399,7 @@ void code_gen_expression(Ast *expression){
             printf("PUSHS bool@false\n");
         }
         break;
-    case AST_GETTER:{
-        printf("CALL %s$getter\n",expression->ast.getter.name);
-        break;
-    }
-    case AST_SETTER:{
-        for(AstList *arguments=expression->ast.ex_func_call.args;
-            arguments!=NULL; arguments=arguments->next){
-            code_gen_expression(arguments->node);
-        }
-        printf("CALL %s$setter\n",expression->ast.setter.name);
-        break;
-    }
+        
     case AST_EX_FUNC_CALL:{
         int param_count=0;
         for(AstList *p=expression->ast.ex_func_call.args;p!=NULL;p=p->next) {
@@ -1099,7 +1407,7 @@ void code_gen_expression(Ast *expression){
         }
         AstList *arguments=expression->ast.ex_func_call.args;
         for(;arguments!=NULL;arguments=arguments->next){
-            code_gen_expression(arguments->node);
+            code_gen_expression(arguments->node,depth);
         }
         if(strncmp(expression->ast.ex_func_call.name,"Ifj.",4)==0){
             printf("CALL Ifj_%s$\n",expression->ast.ex_func_call.name+4);
@@ -1111,30 +1419,48 @@ void code_gen_expression(Ast *expression){
             printf("CALL %s$setter\n",expression->ast.ex_func_call.name);
         }
         else{
-        printf("CALL %s$%d\n",expression->ast.ex_func_call.name,param_count);
+            printf("CALL %s$%d\n",expression->ast.ex_func_call.name,param_count);
         }
         break;
     }
     case AST_EX_GID:
-        printf("PUSHS GF@%s\n",expression->ast.ex_gid.name);
+        if(expression->ast.ex_gid.declaration && 
+           expression->ast.ex_gid.declaration->name) {
+            printf("PUSHS GF@%s\n", expression->ast.ex_gid.declaration->name);
+        }
         break;
+        
     case AST_EX_ID:
-        printf("PUSHS LF@%s\n",expression->ast.ex_id.name);
+        if(expression->ast.ex_id.declaration && 
+           expression->ast.ex_id.declaration->name) {
+            printf("PUSHS LF@%s%d\n", 
+                   expression->ast.ex_id.declaration->name, depth);
+        }
         break;
+        
     case AST_EX_NULL:
         printf("PUSHS nil@nil\n");
         break;
+        
     case AST_EX_NUM:
+        //fprintf(stderr, "DEBUG: AST_EX_NUM - value=%g\n", expression->ast.ex_num.value);
         printf("PUSHS float@%a\n",expression->ast.ex_num.value);
         break;
+        
     case AST_EX_STRING:
+        //fprintf(stderr, "DEBUG: AST_EX_STRING - value='%s'\n", 
+              // expression->ast.ex_string.value ? expression->ast.ex_string.value : "(null)");
         printf("PUSHS string@");
         escape_sequence(expression);
         printf("\n");
         break;
+    case AST_EX_TYPE:
+        fprintf(stderr, "WARNING: AST_EX_TYPE should only appear in 'is' expressions\n");
+        recursion_depth--;
+        return;
+        
     default:
         break;
-
     }
-
+    recursion_depth--;
 }

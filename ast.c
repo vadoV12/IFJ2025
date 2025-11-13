@@ -2,8 +2,10 @@
 // Author: Ondrej Rohár (xroharo00)
 
 #include "ast.h"
+#include "parser.h"
 #include "scanner.h"
 #include "error.h"
+#include "semantic.h"
 #include <stdlib.h>
 #include <stdio.h>
 
@@ -33,8 +35,10 @@ Ast *astFunc(char *name, bool isStatic, int functionDepth) {
     node->ast.func.name = name;
     node->ast.func.isStatic = isStatic;
     node->ast.func.functionDepth = functionDepth;
+    node->ast.func.paramCount = 0;
     node->ast.func.params = NULL;
     node->ast.func.body = NULL;
+    node->ast.func.definition = NULL;
     return node;
 }
 
@@ -44,9 +48,9 @@ Ast *astBlock(void) {
     return node;
 }
 
-Ast *astStVar(char *name) {
+Ast *astStVar(Symbol *decl) {
     Ast *node = astNew(AST_ST_VAR);
-    node->ast.st_var.name = name;
+    node->ast.st_var.declaration = decl;
     return node;
 }
 
@@ -71,9 +75,9 @@ Ast *astStWhile(Ast *condition, Ast *body) {
     return node;
 }
 
-Ast *astStAssign(char *name, Ast *ex) {
+Ast *astStAssign(Symbol *decl, Ast *ex) {
     Ast *node = astNew(AST_ST_ASSIGN);
-    node->ast.st_assign.name = name;
+    node->ast.st_assign.declaration = decl;
     node->ast.st_assign.ex = ex;
     return node;
 }
@@ -104,15 +108,15 @@ Ast *astExString(char *value) {
     return node;
 }
 
-Ast *astExId(char *name) {
+Ast *astExId(Symbol *decl) {
     Ast *node = astNew(AST_EX_ID);
-    node->ast.ex_id.name = name;
+    node->ast.ex_id.declaration = decl;
     return node;
 }
 
-Ast *astExGid(char *name) {
+Ast *astExGid(Symbol *decl) {
     Ast *node = astNew(AST_EX_GID);
-    node->ast.ex_gid.name = name;
+    node->ast.ex_gid.declaration = decl;
     return node;
 }
 
@@ -154,7 +158,7 @@ Ast *astGetter(char *name, bool isStatic, int functionDepth, Ast *body) {
     return node;
 }
 
-Ast *astSetter(char *name, bool isStatic, int functionDepth, char *param, Ast *body) {
+Ast *astSetter(char *name, bool isStatic, int functionDepth, Symbol *param, Ast *body) {
     Ast *node = astNew(AST_SETTER);
     
     node->ast.setter.name = name;
@@ -221,6 +225,7 @@ void astFree(Ast *node) {
             if (node->ast.func.name) free(node->ast.func.name);
             astFreeList(node->ast.func.params);
             astFree(node->ast.func.body);
+            // definition je len ukazovateľ do symbol table, nemazať
             break;
 
         case AST_GETTER:  
@@ -230,7 +235,7 @@ void astFree(Ast *node) {
 
         case AST_SETTER:
             if (node->ast.setter.name) free(node->ast.setter.name);
-            if (node->ast.setter.param) free(node->ast.setter.param);
+            // param je len ukazovateľ na Symbol, nemazať
             astFree(node->ast.setter.body);
             break;
             
@@ -239,7 +244,12 @@ void astFree(Ast *node) {
             break;
             
         case AST_ST_VAR:
-            if (node->ast.st_var.name) free(node->ast.st_var.name);
+            // declaration je ukazovateľ na Symbol, nemazať
+            break;
+            
+        case AST_ST_ASSIGN:
+            // declaration je ukazovateľ na Symbol, nemazať
+            astFree(node->ast.st_assign.ex);
             break;
             
         case AST_ST_RETURN:
@@ -255,11 +265,6 @@ void astFree(Ast *node) {
         case AST_ST_WHILE:
             astFree(node->ast.st_while.condition);
             astFree(node->ast.st_while.body);
-            break;
-            
-        case AST_ST_ASSIGN:
-            if (node->ast.st_assign.name) free(node->ast.st_assign.name);
-            astFree(node->ast.st_assign.ex);
             break;
             
         case AST_ST_EX:
@@ -278,11 +283,11 @@ void astFree(Ast *node) {
             break;
             
         case AST_EX_ID:
-            if (node->ast.ex_id.name) free(node->ast.ex_id.name);
+            // declaration je ukazovateľ na Symbol, nemazať
             break;
             
         case AST_EX_GID:
-            if (node->ast.ex_gid.name) free(node->ast.ex_gid.name);
+            // declaration je ukazovateľ na Symbol, nemazať
             break;
             
         case AST_EX_BINOP:
@@ -381,7 +386,7 @@ void astPrint(const Ast *node, int ind) {
             break;
             
         case AST_FUNC:
-            fprintf(stderr, " name='%s' static=%d\n", 
+            fprintf(stderr, " name='%s' static=%d depth=%d\n", 
                     node->ast.func.name ? node->ast.func.name : "(null)", 
                     (int)node->ast.func.isStatic,
                     node->ast.func.functionDepth);
@@ -396,6 +401,7 @@ void astPrint(const Ast *node, int ind) {
             fputs("body:\n", stderr);
             astPrint(node->ast.func.body, ind + 2);
             break;
+            
         case AST_GETTER:  
             fprintf(stderr, " name='%s' static=%d\n", 
                     node->ast.getter.name ? node->ast.getter.name : "(null)", 
@@ -409,7 +415,8 @@ void astPrint(const Ast *node, int ind) {
             fprintf(stderr, " name='%s' static=%d param='%s'\n", 
                     node->ast.setter.name ? node->ast.setter.name : "(null)", 
                     (int)node->ast.setter.isStatic,
-                    node->ast.setter.param ? node->ast.setter.param : "(null)");
+                    (node->ast.setter.param && node->ast.setter.param->name) ? 
+                        node->ast.setter.param->name : "(null)");
             addTab(ind + 1);
             fputs("body:\n", stderr);
             astPrint(node->ast.setter.body, ind + 2);
@@ -423,7 +430,9 @@ void astPrint(const Ast *node, int ind) {
             break;
             
         case AST_ST_VAR:
-            fprintf(stderr, " name='%s'\n", node->ast.st_var.name ? node->ast.st_var.name : "(null)");
+            fprintf(stderr, " name='%s'\n", 
+                    (node->ast.st_var.declaration && node->ast.st_var.declaration->name) ? 
+                        node->ast.st_var.declaration->name : "(null_decl)");
             break;
             
         case AST_ST_RETURN:
@@ -438,7 +447,9 @@ void astPrint(const Ast *node, int ind) {
             break;
             
         case AST_ST_ASSIGN:
-            fprintf(stderr, " name='%s'\n", node->ast.st_assign.name ? node->ast.st_assign.name : "(null)");
+            fprintf(stderr, " name='%s'\n", 
+                    (node->ast.st_assign.declaration && node->ast.st_assign.declaration->name) ? 
+                        node->ast.st_assign.declaration->name : "(null_decl)");
             addTab(ind + 1);
             fputs("expr:\n", stderr);
             astPrint(node->ast.st_assign.ex, ind + 2);
@@ -487,11 +498,15 @@ void astPrint(const Ast *node, int ind) {
             break;
             
         case AST_EX_ID:
-            fprintf(stderr, " %s\n", node->ast.ex_id.name ? node->ast.ex_id.name : "");
+            fprintf(stderr, " %s\n", 
+                    (node->ast.ex_id.declaration && node->ast.ex_id.declaration->name) ? 
+                        node->ast.ex_id.declaration->name : "(null_decl)");
             break;
             
         case AST_EX_GID:
-            fprintf(stderr, " %s\n", node->ast.ex_gid.name ? node->ast.ex_gid.name : "");
+            fprintf(stderr, " %s\n", 
+                    (node->ast.ex_gid.declaration && node->ast.ex_gid.declaration->name) ? 
+                        node->ast.ex_gid.declaration->name : "(null_decl)");
             break;
             
         case AST_EX_BINOP:

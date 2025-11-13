@@ -16,14 +16,14 @@
 
 void generate_code(Ast *root,Parser *parser);
 void code_gen_function(Ast *func);
-void code_gen_statements(Ast *statement);
-void code_gen_block(Ast *block);
-void code_gen_expression(Ast *expression);
-void code_gen_wrenfunctions();
+void code_gen_statements(Ast *statements,int depth, bool *return_generated);
+void code_gen_block(Ast *block,int depth);
+void code_gen_expression(Ast *expression,int depth);
+void code_gen_wrenfunctions(void);
 void code_gen_globalvar(htab_pair_t *pair);
-void code_gen_params(AstList *params);
+void code_gen_params(AstList *params,int depth);
 void escape_sequence(Ast *expression);
 int hex(char s);
-unsigned long new_label_id();
-unsigned long new_label_id2();
+unsigned long new_label_id(void);
+unsigned long new_label_id2(void);
 #endif 
