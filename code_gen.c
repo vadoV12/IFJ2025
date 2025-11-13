@@ -687,6 +687,9 @@ void code_gen_expression(Ast *expression){
                 printf("JUMPIFEQ str_int_mul_%ld$ TF@type1 string@string\n", counter);
                 printf("JUMPIFEQ int_str_mul_%ld$ TF@type2 string@string\n", counter);
 
+                printf("JUMPIFNEQ type_err_%ld$ TF@type1 string@float\n", counter);
+                printf("JUMPIFNEQ type_err_%ld$ TF@type2 string@float\n", counter);
+
                 printf("ISINT TF@is_int_1 TF@op1\n");
                 printf("ISINT TF@is_int_2 TF@op2\n");
                 printf("JUMPIFNEQ type_err_%ld$ TF@is_int_1 TF@is_int_2\n",counter);
