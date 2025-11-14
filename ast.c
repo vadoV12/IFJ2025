@@ -47,6 +47,7 @@ Ast *astBlock(void) {
 Ast *astStVar(char *name) {
     Ast *node = astNew(AST_ST_VAR);
     node->ast.st_var.name = name;
+    node->ast.st_var.varDepth = 0;
     return node;
 }
 
@@ -75,6 +76,7 @@ Ast *astStAssign(char *name, Ast *ex) {
     Ast *node = astNew(AST_ST_ASSIGN);
     node->ast.st_assign.name = name;
     node->ast.st_assign.ex = ex;
+    node->ast.st_assign.varDepth = 0;
     return node;
 }
 
@@ -104,9 +106,10 @@ Ast *astExString(char *value) {
     return node;
 }
 
-Ast *astExId(char *name) {
+Ast *astExId(char *name, int varDepth) {
     Ast *node = astNew(AST_EX_ID);
     node->ast.ex_id.name = name;
+    node->ast.ex_id.varDepth = varDepth;
     return node;
 }
 
@@ -450,7 +453,7 @@ void astPrint(const Ast *node, int ind) {
             break;
             
         case AST_ST_VAR:
-            fprintf(stderr, " name='%s'\n", node->ast.st_var.name ? node->ast.st_var.name : "(null)");
+            fprintf(stderr, " name='%s'  depth=%d\n", node->ast.st_var.name ? node->ast.st_var.name : "(null)", node->ast.st_var.varDepth);
             break;
             
         case AST_ST_RETURN:
@@ -465,7 +468,7 @@ void astPrint(const Ast *node, int ind) {
             break;
             
         case AST_ST_ASSIGN:
-            fprintf(stderr, " name='%s'\n", node->ast.st_assign.name ? node->ast.st_assign.name : "(null)");
+            fprintf(stderr, " name='%s' depth=%d\n", node->ast.st_assign.name ? node->ast.st_assign.name : "(null)", node->ast.st_assign.varDepth);
             addTab(ind + 1);
             fputs("expr:\n", stderr);
             astPrint(node->ast.st_assign.ex, ind + 2);
@@ -514,7 +517,7 @@ void astPrint(const Ast *node, int ind) {
             break;
             
         case AST_EX_ID:
-            fprintf(stderr, " %s\n", node->ast.ex_id.name ? node->ast.ex_id.name : "");
+            fprintf(stderr, " %s depth=%d\n", node->ast.ex_id.name ? node->ast.ex_id.name : "", node->ast.ex_id.varDepth);
             break;
             
         case AST_EX_GID:
