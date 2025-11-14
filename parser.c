@@ -237,11 +237,17 @@ static bool addSymbol(Parser *p, const char *name, SymbolType symType,
     newSym->isGlobal = isGlobal;
     newSym->isStatic = isStatic;
     newSym->paramCount = paramCount;
-
+    /*
     if (isGlobal) {
         newSym->depth = 0;
     } else {
         newSym->depth = p->scopeDepth;
+    }
+    */
+    if (isGlobal) {
+        newSym->depth = 0;
+    } else {
+        newSym->depth = p->varDepth;
     }
 
     newSym->definition = definition;
@@ -339,6 +345,7 @@ static void scopePush(Parser *p) {
     p->scopeTop = newScope;
 
     p->scopeDepth++;
+    p->varDepth++;
 }
 
 static void scopePop(Parser *p) {
@@ -352,6 +359,10 @@ static void scopePop(Parser *p) {
 
     if (p->scopeDepth > 0) {
         p->scopeDepth--;
+    }
+
+    if (p->varDepth > 0) {
+        p->varDepth--;
     }
 }
 
@@ -573,6 +584,15 @@ static Ast *parseBlock(Parser *p) {
     return block;
 }
 
+static Symbol *findSymbol (Parser *p, const char *name) {
+    for (Symbol *s = p->symbolTable.symbols; s != NULL; s = s->next) {
+        if (s->name && strcmp(s->name, name) == 0) {
+            return s;
+        }
+    }
+    return 0;
+}
+
 static Ast *parseRegularFunction(Parser *p, bool isStatic, char *funcName) {
     expect(p, TOKEN_LPAREN);
     if (p->error) {
@@ -609,7 +629,7 @@ static Ast *parseRegularFunction(Parser *p, bool isStatic, char *funcName) {
             return NULL;
         }
 
-        Ast *paramNode = astExId(paramName);
+        Ast *paramNode = astExId(paramName, p->varDepth);
         if (paramNode == NULL || astListAppend(&params, paramNode) == NULL) {
             p->error = INTERNAL_ERROR;
             free(funcName);
@@ -652,7 +672,7 @@ static Ast *parseRegularFunction(Parser *p, bool isStatic, char *funcName) {
                 return NULL;
             }
 
-            Ast *newNode = astExId(paramNames);
+            Ast *newNode = astExId(paramNames, p->varDepth);
             if (newNode == NULL || astListAppend(&params, newNode) == NULL) {
                 p->error = INTERNAL_ERROR;
                 free(funcName);
@@ -821,6 +841,9 @@ static Ast *parseStatement(Parser *p) {
                 return NULL;
             }
 
+            Symbol *varSym = findSymbol(p, varName);
+            int depth = varSym ? varSym->depth : 0;
+
             if (accept(p, TOKEN_ASSIGN)) {
                 Ast *expr = parseExpression(p);
                 
@@ -839,6 +862,7 @@ static Ast *parseStatement(Parser *p) {
                 if (currentType(p) == TOKEN_EOL) {
                     updateToken(p);
                     Ast *resultNode = astStAssign(varName, expr);
+                    resultNode->ast.st_assign.varDepth = depth;
                     return resultNode;
                 } else {
                     p->error = SYNTACTIC_ERROR;
@@ -856,6 +880,7 @@ static Ast *parseStatement(Parser *p) {
                 }
                 
                 Ast *resultNode = astStVar(varName);
+                resultNode->ast.st_var.varDepth = depth;
                 return resultNode;
             }
         }
@@ -1079,7 +1104,7 @@ static Ast *parseStatement(Parser *p) {
                     astFree(expr);
                     return NULL;
                 }
-
+            int depth = 0;
             Symbol *symbolToUpdate = p->symbolTable.symbols;  
                 while (symbolToUpdate != NULL) {
                     if (symbolToUpdate->symType == SYM_VARIABLE && 
@@ -1100,7 +1125,9 @@ static Ast *parseStatement(Parser *p) {
                     updateToken(p);
                 }
 
-                return astStAssign(name, expr);
+                Ast *assignNode = astStAssign(name, expr);
+                assignNode->ast.st_assign.varDepth = depth;
+                return assignNode;
             } 
             else {
                 p->error = SYNTACTIC_ERROR;
@@ -1356,11 +1383,16 @@ static Ast *parseStatement(Parser *p) {
                     return NULL;
                 }
 
+                int depth = 0;
+                Symbol *sym = findSymbol(p, name);
+                if (sym) depth = sym->depth;
                 if (currentType(p) == TOKEN_EOL) {
                     updateToken(p);
                 }
 
-                return astStAssign(name, expr);
+                Ast *assignNode = astStAssign(name, expr);
+                assignNode->ast.st_assign.varDepth = depth;
+                return assignNode;
             } 
             else {
                 p->error = SYNTACTIC_ERROR;
@@ -1504,7 +1536,7 @@ static Ast *parseSetter(Parser *p, bool isStatic, char *name) {
         return NULL;
     }
     
-    Ast *paramNode = astExId(paramNameForAst);
+    Ast *paramNode = astExId(paramNameForAst, p->varDepth);
     if (paramNode == NULL) {
         p->error = INTERNAL_ERROR;
         free(name);
@@ -1781,7 +1813,7 @@ static bool psa_reduce(Parser *p, PsaStack *stack) {
             s2.kind == PSA_TERM && s2.term == PSA_RPAREN) {
 
             Ast *inner = s1.node;
-            stack->size -= 3;  // vyhoď "(", E, ")"
+            stack->size -= 3;
             psa_push_nonterm(stack, inner);
             return true;
         }
@@ -1813,19 +1845,30 @@ static bool psa_reduce(Parser *p, PsaStack *stack) {
                 return false;
             }
 
-            stack->size -= 3; // zahod E op E
+            stack->size -= 3;
             psa_push_nonterm(stack, node);
             return true;
         }
     }
 
-    // Iné handle nepoznáme – chyba
     p->error = SYNTACTIC_ERROR;
     return false;
 }
 
 //#undef PSA_SYM
 //#undef PSA_HAS
+
+static int findVarDepth (Parser *p, const char *name) {
+    int best = -1;
+    for (Symbol *s = p->symbolTable.symbols; s!= NULL; s = s->next) {
+        if ((s->symType == SYM_VARIABLE || s->symType == SYM_PARAMETER) && s->name && strcmp(s->name, name) == 0) {
+            if (s->depth > best) {
+                best = s->depth;
+            }
+        }
+    }
+    return best;
+}
 
 static Ast *parsePrimary(Parser *p) {
     //printf("DEBUG: parsePrimary START, token=%d\n", currentType(p));
@@ -2034,7 +2077,11 @@ static Ast *parsePrimary(Parser *p) {
             
             if (scopeFindAny(p, name)) {
                 //printf("DEBUG: ID '%s' found in scope - treating as variable\n", name);
-                return astExId(name);
+                int d = findVarDepth(p, name);
+                if (d < 0) {
+                    d = p->varDepth;
+                }
+                return astExId(name, d);
             }
             Symbol *getter = NULL;
             Symbol *current = p->symbolTable.symbols;
@@ -2486,6 +2533,7 @@ void parserInit(Parser *p) {
     p->sawMain = false;
     p->functionDepth = 0;
     p->scopeDepth = 0;
+    p->varDepth = 0;
     initSymbolTable(p);
     initBuiltinFunctions(p);
 }
@@ -2551,11 +2599,12 @@ error_code parse(Parser *p) {
 
     scopePop(p);
 
-    printf("\n=== SYMBOL TABLE BEFORE SEMANTIC ANALYSIS ===\n");
-    fflush(stdout);
-    printSymbolTable(p);
-    printf("=== END SYMBOL TABLE ===\n\n");
-    fflush(stdout);
+    astPrint(p->root, 0);
+    //printf("\n=== SYMBOL TABLE BEFORE SEMANTIC ANALYSIS ===\n");
+    //fflush(stdout);
+    //printSymbolTable(p);
+    //printf("=== END SYMBOL TABLE ===\n\n");
+    //fflush(stdout);
 
    // //printf("DEBUG: Skipping semantic analysis for debugging\n");
    // fflush(stdout);

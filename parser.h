@@ -58,6 +58,7 @@ typedef struct Parser {
     SymbolTable symbolTable;
 	int functionDepth;
     int scopeDepth;
+    int varDepth;
 } Parser;
 
 void parserInit (Parser *p);

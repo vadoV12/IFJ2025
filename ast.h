@@ -92,11 +92,13 @@ struct Ast {
 
         struct {
             char *name;
+            int varDepth;
         } st_var;
 
         struct {
             char *name;
             Ast *ex;
+            int varDepth;
         } st_assign;
 
         struct {
@@ -136,6 +138,7 @@ struct Ast {
 
         struct {
             char *name;
+            int varDepth;
         } ex_id;
 
         struct {
@@ -189,7 +192,7 @@ Ast *astStEx (Ast *ex);
 Ast *astExBool (bool value);
 Ast *astExNum (double value);
 Ast *astExString (char *value);
-Ast *astExId (char *name);
+Ast *astExId (char *name, int varDepth);
 Ast *astExGid (char *name);
 Ast *astExBinop (int op, Ast *left, Ast *right);
 Ast *astExNull (void);
