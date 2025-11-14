@@ -131,6 +131,8 @@ const char *scanner_token_name(TokenType t) {
         case TOKEN_RBRACE:  return "RBRACE";
         case TOKEN_COMMA:   return "COMMA";
         case TOKEN_DOT:     return "DOT";
+        case TOKEN_QUESTION:return "QUESTION";
+        case TOKEN_COLON:   return "COLON";
         default:            return "?";
     }
 }
@@ -980,6 +982,8 @@ error_code scanner_next(Token *out) {
                 case '{': out->type = TOKEN_LBRACE; last_significant_token = TOKEN_LBRACE; g_first_token = 0; lexbuf_free(&buf); return NO_ERROR;
                 case '}': out->type = TOKEN_RBRACE; last_significant_token = TOKEN_RBRACE; g_first_token = 0; lexbuf_free(&buf); return NO_ERROR;
                 case ',': out->type = TOKEN_COMMA;  last_significant_token = TOKEN_COMMA; g_first_token = 0; lexbuf_free(&buf); return NO_ERROR;
+                case '?': out->type = TOKEN_QUESTION; last_significant_token = TOKEN_QUESTION; g_first_token = 0; lexbuf_free(&buf); return NO_ERROR;
+                case ':': out->type = TOKEN_COLON;    last_significant_token = TOKEN_COLON; g_first_token = 0; lexbuf_free(&buf); return NO_ERROR;
                 default:
                     out->type = TOKEN_INVALID; 
                     lexbuf_free(&buf);

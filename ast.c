@@ -143,6 +143,21 @@ Ast *ast_ex_type(AstTypeIs type) {
     node->ast.ex_type.type = type;
     return node;
 }
+
+Ast *astExNeg(Ast *ex) {
+    Ast *node = astNew(AST_EX_NEG);
+    node->ast.ex_neg.ex = ex;
+    return node;
+}
+
+Ast *astExTernary(Ast *condition, Ast *trueExpr, Ast *falseExpr) {
+    Ast *node = astNew(AST_EX_TERNARY);
+    node->ast.ex_ternary.condition = condition;
+    node->ast.ex_ternary.trueExpr = trueExpr;
+    node->ast.ex_ternary.falseExpr = falseExpr;
+    return node;
+}
+
 Ast *astGetter(char *name, bool isStatic, int functionDepth, Ast *body) {
     Ast *node = astNew(AST_GETTER);
     
@@ -296,6 +311,16 @@ void astFree(Ast *node) {
             if (node->ast.ex_func_call.name) free(node->ast.ex_func_call.name);
             astFreeList(node->ast.ex_func_call.args);
             break;
+
+        case AST_EX_NEG:
+            astFree(node->ast.ex_neg.ex);
+            break;
+
+        case AST_EX_TERNARY:
+            astFree(node->ast.ex_ternary.condition);
+            astFree(node->ast.ex_ternary.trueExpr);
+            astFree(node->ast.ex_ternary.falseExpr);
+            break;
             
         default:
             fprintf(stderr, "Internal error: unknown AST node type %d\n", node->type);
@@ -383,7 +408,7 @@ void astPrint(const Ast *node, int ind) {
             break;
             
         case AST_FUNC:
-            fprintf(stderr, " name='%s' static=%d\n", 
+            fprintf(stderr, " name='%s' static=%d funcDepth=%d\n", 
                     node->ast.func.name ? node->ast.func.name : "(null)", 
                     (int)node->ast.func.isStatic,
                     node->ast.func.functionDepth);
@@ -523,6 +548,26 @@ void astPrint(const Ast *node, int ind) {
             
         case AST_EX_TYPE:
             fprintf(stderr, " %s\n", typeIsName(node->ast.ex_type.type));
+            break;
+
+        case AST_EX_NEG: // unarne minus
+            fputc('\n', stderr);
+            addTab(ind + 1);
+            fputs("expr:\n", stderr);
+            astPrint(node->ast.ex_neg.ex, ind + 2);
+            break;
+
+        case AST_EX_TERNARY: // ternarny operator
+            fputc('\n', stderr);
+            addTab(ind + 1);
+            fputs("condition:\n", stderr);
+            astPrint(node->ast.ex_ternary.condition, ind + 2);
+            addTab(ind + 1);
+            fputs("trueExpr:\n", stderr);
+            astPrint(node->ast.ex_ternary.trueExpr, ind + 2);
+            addTab(ind + 1);
+            fputs("falseExpr:\n", stderr);
+            astPrint(node->ast.ex_ternary.falseExpr, ind + 2);
             break;
             
         default:

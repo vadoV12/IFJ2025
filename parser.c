@@ -70,34 +70,6 @@ static Ast *parseIfjCall(Parser *p);
 // Expression parsing helpers
 static inline bool isExprEnd(TokenType t);
 static inline bool isBinOp(Parser *p, TokenType t);
-static int opPrecedence(TokenType t);
-
-// Stack structures for expression parsing
-typedef struct {
-    Ast **items;
-    int size;
-    int capacity;
-} AstStack;
-
-typedef struct {
-    TokenType *items;
-    int size;
-    int capacity;
-} OpStack;
-
-// Stack management functions
-static void astStackInit(AstStack *s);
-static void astStackFree(AstStack *s);
-static void astStackPush(AstStack *s, Ast *new);
-static Ast *astStackPop(AstStack *s);
-
-static void opStackInit(OpStack *s);
-static void opStackFree(OpStack *s);
-static void opStackPush(OpStack *s, TokenType t);
-static TokenType opStackPop(OpStack *s);
-static TokenType opStackTop(OpStack *s);
-
-static bool reduceOnce(Parser *p, AstStack *values, OpStack *ops);
 
 // ============================================================================
 // IMPLEMENTATION
@@ -266,6 +238,13 @@ static bool addSymbol(Parser *p, const char *name, SymbolType symType,
     newSym->isGlobal = isGlobal;
     newSym->isStatic = isStatic;
     newSym->paramCount = paramCount;
+
+    if (isGlobal) {
+        newSym->depth = 0;
+    } else {
+        newSym->depth = p->scopeDepth;
+    }
+
     newSym->definition = definition;
     newSym->next = p->symbolTable.symbols;
     p->symbolTable.symbols = newSym;
@@ -359,6 +338,8 @@ static void scopePush(Parser *p) {
     }
     newScope->parent = p->scopeTop;
     p->scopeTop = newScope;
+
+    p->scopeDepth++;
 }
 
 static void scopePop(Parser *p) {
@@ -369,6 +350,10 @@ static void scopePop(Parser *p) {
     p->scopeTop = s->parent;
     htab_free(s->locals);
     free(s);
+
+    if (p->scopeDepth > 0) {
+        p->scopeDepth--;
+    }
 }
 
 static bool scopeAddLocal (Parser *p, const char *name) {
@@ -467,7 +452,7 @@ static void parseClass(Parser *p) {
     //printf("DEBUG: parseClass - starting to parse functions\n");
     fflush(stdout);
     
-    int funcCount = 0;
+    //int funcCount = 0;
     //printf("DEBUG: parseClass - before while loop, token=%d\n", currentType(p));
     while (currentType(p) != TOKEN_RBRACE && currentType(p) != TOKEN_EOF && p->error == NO_ERROR) {
         if (currentType(p) == TOKEN_EOL) {
@@ -1091,8 +1076,8 @@ static Ast *parseStatement(Parser *p) {
                 while (symbolToUpdate != NULL) {
                     if (symbolToUpdate->symType == SYM_VARIABLE && 
                         strcmp(symbolToUpdate->name, name) == 0) {
-                        DataType newType = inferTypeFromExpression(p, expr);
-                        /*
+                        /*DataType newType = inferTypeFromExpression(p, expr);
+                        
                         if (newType != TYPE_UNKNOWN) {
                             printf("DEBUG: Updating symbol '%s' type from %d to %d\n", 
                                 name, symbolToUpdate->dataType, newType);
@@ -1373,6 +1358,10 @@ static Ast *parseStatement(Parser *p) {
                 return NULL;
             }
         }
+        default: {
+            p->error = SYNTACTIC_ERROR;
+            return NULL;
+        }
     } 
 }
         
@@ -1604,31 +1593,236 @@ static inline bool isBinOp(Parser *p, TokenType t) {
     }
 }
 
-static int opPrecedence(TokenType t) {
-    switch (t) {
-        case TOKEN_MUL:
-        case TOKEN_DIV:
-            return 3;
-        case TOKEN_PLUS:
-        case TOKEN_MINUS:
-            return 2;
-        case TOKEN_EQ:
-        case TOKEN_NEQ:
-        case TOKEN_LT:
-        case TOKEN_LE:
-        case TOKEN_GT:
-        case TOKEN_GE:
-        case TOKEN_KW_IS:
-            return 1;
+typedef enum {
+    PSA_PLUS,
+    PSA_MINUS,
+    PSA_MUL,
+    PSA_DIV,
+    PSA_REL, // < <= > >= == != is
+    PSA_LPAREN,
+    PSA_RPAREN,
+    //PSA_QUESTION,
+    //PSA_COLON,
+    PSA_ID,
+    //PSA_TYPE, // Num, String, Null
+    PSA_DOLLAR,
+    PSA_COUNT
+} PsaTerminal;
+
+static const char PSA_TABLE[PSA_COUNT][PSA_COUNT] = {
+/*              +     -     *     /     rel   (     )     id    $   */
+/* + */      { '>',  '>',  '<',  '<',  '>',  '<',  '>',  '<',  '>' },
+/* - */      { '>',  '>',  '<',  '<',  '>',  '<',  '>',  '<',  '>' },
+/* * */      { '>',  '>',  '>',  '>',  '>',  '<',  '>',  '<',  '>' },
+/* / */      { '>',  '>',  '>',  '>',  '>',  '<',  '>',  '<',  '>' },
+/* rel */   { '<',  '<',  '<',  '<',  '>',  '<',  '>',  '<',  '>' },
+/* ( */      { '<',  '<',  '<',  '<',  '<',  '<',  '=',  '<', ' ' },
+/* ) */      { '>',  '>',  '>',  '>',  '>',  ' ',  '>',  ' ', '>' },
+/* id */     { '>',  '>',  '>',  '>',  '>',  ' ',  '>',  ' ', '>' },
+/* $ */      { '<',  '<',  '<',  '<',  '<',  '<',  ' ',  '<', '=' }
+};
+
+typedef enum {PSA_TERM, PSA_NONTERM} PsaKind;
+
+typedef struct{
+    PsaKind kind;
+    PsaTerminal term;
+    Ast *node;
+    TokenType token;
+} PsaSymbol;
+
+typedef struct {
+    PsaSymbol *data;
+    size_t size;
+    size_t capacity;
+} PsaStack;
+
+static void psa_init(PsaStack *stack){
+    stack->data = NULL;
+    stack->size = 0;
+    stack->capacity = 0;    
+}
+
+static void psa_push (PsaStack *stack, PsaSymbol symbol) {
+    if (stack->size == stack->capacity) {
+        size_t new_capacity = stack->capacity ? stack->capacity * 2 : 16;
+        PsaSymbol *new_data = realloc(stack->data, new_capacity * sizeof(PsaSymbol));
+        if (new_data == NULL) {
+            fprintf(stderr, "INTERNAL ERROR: Memory allocation failed in psa_push\n");
+            exit(INTERNAL_ERROR);
+        }
+        stack->data = new_data;
+        stack->capacity = new_capacity;
+    }
+    stack->data[stack->size++] = symbol;
+}
+
+static void psa_push_term (PsaStack *stack, PsaTerminal t, TokenType tok) {
+    PsaSymbol s;
+    s.kind = PSA_TERM;
+    s.term = t;
+    s.token = tok;
+    s.node = NULL;
+    psa_push(stack, s);
+}
+
+static void psa_push_nonterm (PsaStack *stack, Ast *node) {
+    PsaSymbol s;
+    s.kind = PSA_NONTERM;
+    s.term = PSA_ID;    //!!!!!
+    s.token = TOKEN_INVALID;
+    s.node = node;
+    psa_push(stack, s);
+}
+
+static void psa_free(PsaStack *stack) {
+    free(stack->data);
+    stack->data = NULL;
+    stack->size = 0;
+    stack->capacity = 0;
+}
+
+static PsaTerminal psa_term_of_token (const Token *t) {
+    switch (t->type) {
+        case TOKEN_PLUS:   return PSA_PLUS;
+        case TOKEN_MINUS:  return PSA_MINUS;
+        case TOKEN_MUL:    return PSA_MUL;
+        case TOKEN_DIV:    return PSA_DIV;
+
+        case TOKEN_EQ:     
+        case TOKEN_NEQ:    
+        case TOKEN_LT:     
+        case TOKEN_LE:    
+        case TOKEN_GT:     
+        case TOKEN_GE:     
+        case TOKEN_KW_IS:  
+            return PSA_REL;
+
+        //case TOKEN_QUESTION:return PSA_QUESTION;
+        //case TOKEN_COLON:  return PSA_COLON;
+        case TOKEN_LPAREN: return PSA_ID;
+        //case TOKEN_RPAREN: return PSA_RPAREN;
+
+        case TOKEN_INT:
+        case TOKEN_FLOAT:
+        case TOKEN_STRING:
+        case TOKEN_KW_NULL:
+        case TOKEN_KW_TRUE:
+        case TOKEN_KW_FALSE:
+        case TOKEN_ID:
+        case TOKEN_GID:
+        case TOKEN_KW_IFJ:
+            return PSA_ID;
+
+        case TOKEN_KW_NUM:
+        case TOKEN_KW_STRING_T:
+        case TOKEN_KW_NULL_T:
+            return PSA_ID;
+
         default:
-            return -1;
+            return PSA_DOLLAR;
     }
 }
 
+static bool psa_is_expr_end (TokenType t) {
+    switch(t) {
+        case TOKEN_EOF:
+        case TOKEN_EOL:
+        case TOKEN_COMMA:
+        case TOKEN_RBRACE:
+        case TOKEN_RPAREN:
+        case TOKEN_QUESTION:
+        case TOKEN_COLON:
+            return true;
+        default:
+            return false;
+    }
+}
+
+static PsaTerminal psa_top_terminal (PsaStack *stack) {
+    for (int i = (int)stack->size - 1; i >= 0; --i) {
+        if (stack->data[i].kind == PSA_TERM) {
+            return stack->data[i].term;
+        }
+    }
+    return PSA_DOLLAR; 
+}
+
+static bool psa_reduce(Parser *p, PsaStack *stack) {
+    if (stack->size < 1) {
+        p->error = SYNTACTIC_ERROR;
+        return false;
+    }
+
+
+    if (stack->size >= 3) {
+        PsaSymbol s2 = stack->data[stack->size - 1]; // top
+        PsaSymbol s1 = stack->data[stack->size - 2];
+        PsaSymbol s0 = stack->data[stack->size - 3];
+
+        // 1) ( E )
+        if (s0.kind == PSA_TERM && s0.term == PSA_LPAREN &&
+            s1.kind == PSA_NONTERM &&
+            s2.kind == PSA_TERM && s2.term == PSA_RPAREN) {
+
+            Ast *inner = s1.node;
+            stack->size -= 3;  // vyhoď "(", E, ")"
+            psa_push_nonterm(stack, inner);
+            return true;
+        }
+
+        // 2) E op E
+        if (s0.kind == PSA_NONTERM &&
+            s1.kind == PSA_TERM &&
+            s2.kind == PSA_NONTERM &&
+            (s1.term == PSA_PLUS ||
+             s1.term == PSA_MINUS ||
+             s1.term == PSA_MUL ||
+             s1.term == PSA_DIV ||
+             s1.term == PSA_REL)) {
+
+            Ast *lhs = s0.node;
+            Ast *rhs = s2.node;
+            TokenType op = s1.token;
+
+            SemanticError se = check_binary_operation(p, op, lhs, rhs);
+            if (se != SEM_CHECK_OK) {
+                semantic_print_error(se, "binary expression");
+                p->error = STATIC_SEM_COMPATIBILITY_ERROR;
+                return false;
+            }
+
+            Ast *node = astExBinop(op, lhs, rhs);
+            if (!node) {
+                p->error = INTERNAL_ERROR;
+                return false;
+            }
+
+            stack->size -= 3; // zahod E op E
+            psa_push_nonterm(stack, node);
+            return true;
+        }
+    }
+
+    // Iné handle nepoznáme – chyba
+    p->error = SYNTACTIC_ERROR;
+    return false;
+}
+
+//#undef PSA_SYM
+//#undef PSA_HAS
 
 static Ast *parsePrimary(Parser *p) {
     //printf("DEBUG: parsePrimary START, token=%d\n", currentType(p));
-    
+    if (currentType(p) == TOKEN_MINUS) {
+        updateToken(p);
+        Ast *inner = parsePrimary(p);
+        if (!inner) {
+            return NULL;
+        }
+        return astExNeg(inner);
+    }
+
     switch (currentType(p)) {
         case TOKEN_INT: {
             double value = (double)p->currentToken.content.int_val;
@@ -1652,6 +1846,11 @@ static Ast *parsePrimary(Parser *p) {
             updateToken(p);
             return astExString(value);
         }
+
+        case TOKEN_KW_NUM:
+        case TOKEN_KW_STRING_T:
+        case TOKEN_KW_NULL_T:
+            return parseTypeLiteral(p);
         
         case TOKEN_KW_NULL: {
             updateToken(p);
@@ -1965,6 +2164,108 @@ static Ast *parsePrimary(Parser *p) {
     }
 }
 
+static Ast *psa_parse_expression(Parser *p) {
+    PsaStack stack;
+    psa_init(&stack);
+
+    psa_push_term(&stack, PSA_DOLLAR, TOKEN_INVALID);
+    
+    for(;;) {
+        
+        TokenType tt = currentType(p);
+        bool end = psa_is_expr_end(tt);
+
+        PsaTerminal a = psa_top_terminal(&stack);
+        PsaTerminal b = end ? PSA_DOLLAR : psa_term_of_token(&p->currentToken);
+
+        if (a == PSA_DOLLAR && b == PSA_DOLLAR) {
+            break;
+        }
+
+        char rel = PSA_TABLE[a][b];
+        
+        if (rel == '<' || rel == '=') {
+            // Nesmieš "posúvať" koniec výrazu (DOLLAR)
+            if (b == PSA_DOLLAR) {
+                p->error = SYNTACTIC_ERROR;
+                psa_free(&stack);
+                return NULL;
+            }
+
+            if (b == PSA_ID) {
+                // primárny výraz – volá parsePrimary
+                Ast *node = parsePrimary(p);
+                if (!node) {
+                    psa_free(&stack);
+                    return NULL;
+                }
+                psa_push_nonterm(&stack, node);
+            } else {
+                // obyčajný operátor / '(' / ')'
+                Token t = p->currentToken;
+                updateToken(p);
+                psa_push_term(&stack, b, t.type);
+            }
+        }
+        else if (rel == '>') {
+            // REDUKCIA
+            if (!psa_reduce(p, &stack)) {
+                psa_free(&stack);
+                return NULL;
+            }
+        } else {
+            // ' ' alebo iná blbosť
+            p->error = SYNTACTIC_ERROR;
+            psa_free(&stack);
+            return NULL;
+        }
+    }
+
+    if (stack.size != 2 || stack.data[0].kind != PSA_TERM || stack.data[0].term != PSA_DOLLAR || stack.data[1].kind != PSA_NONTERM) {
+        p->error = SYNTACTIC_ERROR;
+        psa_free(&stack);
+        return NULL;
+    }
+
+    Ast *result = stack.data[1].node;
+    psa_free(&stack);
+    return result;
+}
+
+static Ast *parseExpression(Parser *p) {
+    Ast *a = psa_parse_expression(p);
+    if (!a) {
+        return NULL;
+    }
+
+    if (currentType(p) == TOKEN_QUESTION) {
+        updateToken(p);
+
+        Ast *true_expr = parseExpression(p);
+        if (!true_expr) {
+            return NULL;
+        }
+
+        expect(p, TOKEN_COLON);
+        if (p->error) {
+            return NULL;
+        }
+
+        Ast *false_expr = parseExpression(p);
+        if (!false_expr) {
+            return NULL;
+        }
+
+        Ast *tern = astExTernary(a, true_expr, false_expr);
+        if (!tern) {
+            p->error = INTERNAL_ERROR;
+            return NULL;
+        }
+        return tern;
+    }
+    return a;
+}
+
 static Ast *parseIfjCall(Parser *p) {
     
     //printf("DEBUG: parseIfjCall - ENTERED, current token: %d\n", currentType(p));
@@ -2110,116 +2411,6 @@ static Ast *parseIfjCall(Parser *p) {
     return result;
 }
 
-
-
-static void astStackInit(AstStack *s) {
-    s->items = NULL;
-    s->size = 0;
-    s->capacity = 0;
-}
-
-static void astStackFree(AstStack *s) {
-    if (s->items) {
-        free(s->items);
-        s->items = NULL;
-    }
-    s->size = 0;
-    s->capacity = 0;
-}
-
-static void astStackPush(AstStack *s, Ast *new) {
-    if (s->size >= s->capacity) {
-        int newCapacity = (s->capacity == 0) ? 4 : s->capacity * 2;
-        Ast **tmp = (Ast**)realloc(s->items, newCapacity * sizeof(Ast *));
-        if (tmp == NULL) {
-            fprintf(stderr, "Internal error: memory allocation failed\n");
-            exit(INTERNAL_ERROR);
-        }
-        s->items = tmp;
-        s->capacity = newCapacity;
-    }
-    s->items[s->size++] = new;
-}
-
-static Ast *astStackPop(AstStack *s) {
-    if (s->size == 0) {
-        return NULL;
-    }
-    return s->items[--s->size];
-}
-
-static void opStackInit(OpStack *s) {
-    s->items = NULL;
-    s->size = 0;
-    s->capacity = 0;
-}
-
-static void opStackFree(OpStack *s) {
-    if (s->items) {
-        free(s->items);
-        s->items = NULL;
-    }
-    s->size = 0;
-    s->capacity = 0;
-}
-
-static void opStackPush(OpStack *s, TokenType t) {
-    if (s->size >= s->capacity) {
-        int newCapacity = (s->capacity == 0) ? 4 : s->capacity * 2;
-        TokenType *tmp = (TokenType*)realloc(s->items, newCapacity * sizeof(TokenType));
-        if (tmp == NULL) {
-            fprintf(stderr, "Internal error: memory allocation failed\n");
-            exit(INTERNAL_ERROR);
-        }
-        s->items = tmp;
-        s->capacity = newCapacity;
-    }
-    s->items[s->size++] = t;
-}
-
-static TokenType opStackPop(OpStack *s) {
-    if (s->size == 0) {
-        return TOKEN_INVALID;
-    }
-    return s->items[--s->size];
-}
-
-static TokenType opStackTop(OpStack *s) {
-    return (s->size ? s->items[s->size - 1] : TOKEN_INVALID);
-}
-
-static bool reduceOnce(Parser *p, AstStack *values, OpStack *ops) {
-    TokenType op = opStackPop(ops);
-    Ast *rhs = astStackPop(values);
-    Ast *lhs = astStackPop(values);
-    
-    if (op == TOKEN_INVALID || rhs == NULL || lhs == NULL) {
-        p->error = SYNTACTIC_ERROR;
-        if (rhs) astFree(rhs);
-        if (lhs) astFree(lhs);
-        return false;
-    }
-    
-    // Vytvor nový uzol PRED sémantickou kontrolou
-    Ast *newNode = astExBinop(op, lhs, rhs);
-    if (newNode == NULL) {
-        p->error = INTERNAL_ERROR;
-        return false;
-    }
-    
-    // Sémantická kontrola
-    SemanticError semError = check_binary_operation(p, op, lhs, rhs);
-    if (semError != SEM_CHECK_OK) {
-        semantic_print_error(semError, "binary operation");
-        p->error = STATIC_SEM_COMPATIBILITY_ERROR;
-        astFree(newNode);  // Toto uvoľní aj lhs a rhs
-        return false;
-    }
-    
-    astStackPush(values, newNode);
-    return true;
-}
-
 static Ast *parseTypeLiteral(Parser *p) {
     switch (currentType(p)) {
         case TOKEN_KW_NUM: {
@@ -2240,147 +2431,7 @@ static Ast *parseTypeLiteral(Parser *p) {
     }
 }
 
-static Ast *parseExpression(Parser *p) {
-    //printf("DEBUG: parseExpression - START, current token: %d\n", currentType(p));
-    
-    AstStack values;
-    astStackInit(&values);
-    OpStack ops;
-    opStackInit(&ops);
 
-    Ast *first = parsePrimary(p);
-    //printf("DEBUG: parseExpression - after parsePrimary, current token: %d\n", currentType(p));
-    
-    if (p->error) {
-        //printf("DEBUG: parseExpression - ERROR in parsePrimary, error=%d\n", p->error);
-        astStackFree(&values);
-        opStackFree(&ops);
-        return NULL;
-    }
-    
-    astStackPush(&values, first);
-    //printf("DEBUG: parseExpression - pushed first to stack\n");
-
-    for (;;) {
-        TokenType t = currentType(p);
-        //printf("DEBUG: parseExpression - loop start, token=%d\n", t);
-        
-        if (isExprEnd(t)) {
-            //printf("DEBUG: parseExpression - isExprEnd=true, breaking\n");
-            break;
-        }
-        if (!isBinOp(p, t)) {
-            //printf("DEBUG: parseExpression - not binop, breaking\n");
-            break;
-        }
-
-        int precNew = opPrecedence(t);
-        
-        if (precNew < 0) {
-            p->error = SYNTACTIC_ERROR;
-            for (int i = 0; i < values.size; i++) {
-                astFree(values.items[i]);
-            }
-            astStackFree(&values);
-            opStackFree(&ops);
-            return NULL;
-        }
-
-        while (ops.size > 0) {
-            TokenType top = opStackTop(&ops);
-            int precTop = opPrecedence(top);
-            if (precTop < 0) {
-                p->error = SYNTACTIC_ERROR;
-                for (int i = 0; i < values.size; i++) {
-                    astFree(values.items[i]);
-                }
-                astStackFree(&values);
-                opStackFree(&ops);
-                return NULL;
-            }
-
-            bool reduce = (precTop > precNew) || (precTop == precNew);
-            if (!reduce) {
-                break;
-            }
-
-            if (!reduceOnce(p, &values, &ops)) {
-                for (int i = 0; i < values.size; i++) {
-                    astFree(values.items[i]);
-                }
-                astStackFree(&values);
-                opStackFree(&ops);
-                return NULL;
-            }
-
-            if (p->error) {
-                for (int i = 0; i < values.size; i++) {
-                    astFree(values.items[i]);
-                }
-                astStackFree(&values);
-                opStackFree(&ops);
-                return NULL;
-            }
-        }
-
-        opStackPush(&ops, t);
-        updateToken(p);
-
-        Ast *rhs = NULL;
-        if (t == TOKEN_KW_IS) {
-            rhs = parseTypeLiteral(p);
-        } else {
-            rhs = parsePrimary(p);
-        }
-
-        if (p->error) {
-            if (rhs) astFree(rhs);
-            for (int i = 0; i < values.size; i++) {
-                astFree(values.items[i]);
-            }
-            astStackFree(&values);
-            opStackFree(&ops);
-            return NULL;
-        }
-        astStackPush(&values, rhs);
-    }
-
-    while (ops.size > 0) {
-        if (!reduceOnce(p, &values, &ops)) {
-            for (int i = 0; i < values.size; i++) {
-                astFree(values.items[i]);
-            }
-            astStackFree(&values);
-            opStackFree(&ops);
-            return NULL;
-        }
-        if (p->error) {
-            for (int i = 0; i < values.size; i++) {
-                astFree(values.items[i]);
-            }
-            astStackFree(&values);
-            opStackFree(&ops);
-            return NULL;
-        }
-    }
-
-    if (values.size != 1) {
-        //printf("DEBUG: parseExpression - ERROR: values.size=%d, expected 1\n", values.size);
-        p->error = SYNTACTIC_ERROR;
-        for (int i = 0; i < values.size; i++) {
-            astFree(values.items[i]);
-        }
-        astStackFree(&values);
-        opStackFree(&ops);
-        return NULL;
-    }
-
-    Ast *result = astStackPop(&values);
-    //printf("DEBUG: parseExpression - SUCCESS, returning result=%p\n", (void*)result);
-    astStackFree(&values);
-    opStackFree(&ops);
-    return result;
-}
 
 // ============================================================================
 // PUBLIC API IMPLEMENTATION
@@ -2400,6 +2451,7 @@ void parserInit(Parser *p) {
     p->allowIs = false;
     p->sawMain = false;
     p->functionDepth = 0;
+    p->scopeDepth = 0;
     initSymbolTable(p);
     initBuiltinFunctions(p);
 }
@@ -2431,6 +2483,8 @@ void parserFree(Parser *p) {
     p->allowIs = false;
     p->sawMain = false;
 
+    p->scopeDepth = 0;
+
     scanner_deinit();
 }
 
@@ -2448,6 +2502,8 @@ error_code parse(Parser *p) {
     parseClass(p);
     if (p->error) return p->error;
 
+    
+
     //printf("DEBUG: After class parsing, current token: %d\n", currentType(p));
     while (currentType(p) == TOKEN_EOL) {
         //printf("DEBUG: Skipping EOL\n");
@@ -2461,11 +2517,11 @@ error_code parse(Parser *p) {
 
     scopePop(p);
 
-    //printf("\n=== SYMBOL TABLE BEFORE SEMANTIC ANALYSIS ===\n");
-    //fflush(stdout);
-    //printSymbolTable(p);
-    //printf("=== END SYMBOL TABLE ===\n\n");
-    //fflush(stdout);
+    printf("\n=== SYMBOL TABLE BEFORE SEMANTIC ANALYSIS ===\n");
+    fflush(stdout);
+    printSymbolTable(p);
+    printf("=== END SYMBOL TABLE ===\n\n");
+    fflush(stdout);
 
    // //printf("DEBUG: Skipping semantic analysis for debugging\n");
    // fflush(stdout);
@@ -2485,6 +2541,8 @@ error_code parse(Parser *p) {
     if (semResult != SEM_CHECK_OK) {
         return STATIC_SEM_PARAM_ERROR;
     }
+
+    printSymbolTable(p);
 
     return NO_ERROR;
 }
@@ -2527,6 +2585,7 @@ void printSymbolTable(Parser *p) {
         printf("   Data Type: %s\n", dataTypeStr);
         printf("   Scope: %s\n", scopeStr);
         printf("   Modifier: %s\n", staticStr);
+        printf("   Depth: %d\n", current->depth);
         
         // VÝPIS POČTU PARAMETROV PRE FUNKCIE A BUILT-IN
         if (current->symType == SYM_FUNCTION || current->symType == SYM_BUILTIN || 
