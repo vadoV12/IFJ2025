@@ -6,14 +6,11 @@
 #include "code_gen.h"
 
 unsigned long int __counter=0;
-unsigned long int __counter2=0;
 
 unsigned long new_label_id(){
     return __counter++;
 }
-unsigned long new_label_id2(){
-    return __counter2++;
-}
+
 
 int hex(char s){
     if(s>='0' && s<='9'){
@@ -465,8 +462,8 @@ void define_all_local_vars(Ast *node) {
             break;
             
         case AST_ST_VAR:
-            printf("DEFVAR LF@%s\n",node->ast.st_var.name);
-            printf("MOVE LF@%s nil@nil\n",node->ast.st_var.name);
+            printf("DEFVAR LF@%s%d\n",node->ast.st_var.name,node->ast.st_var.varDepth);
+            printf("MOVE LF@%s%d nil@nil\n",node->ast.st_var.name,node->ast.st_var.varDepth);
             break;
             
         case AST_ST_IF:
@@ -500,8 +497,8 @@ void code_gen_function(Ast *func){
         printf("LABEL %s$setter\n",func->ast.setter.name);
         printf("CREATEFRAME\n");
         printf("PUSHFRAME\n");
-        printf("DEFVAR LF@%s\n",func->ast.setter.param);
-        printf("POPS LF@%s\n",func->ast.setter.param);
+        printf("DEFVAR LF@%s%d\n",func->ast.setter.param,func->ast.setter.functionDepth);
+        printf("POPS LF@%s%d\n",func->ast.setter.param,func->ast.setter.functionDepth);
         define_all_local_vars(func->ast.setter.body);
         code_gen_block(func->ast.setter.body);
     }
@@ -529,8 +526,8 @@ void code_gen_params(AstList *params){
     }
     for(AstList *parameters=params;parameters!=NULL;parameters=parameters->next){
         if(parameters->node->type==AST_EX_ID){
-            printf("DEFVAR LF@%s\n",parameters->node->ast.ex_id.name);
-            printf("POPS LF@%s\n",parameters->node->ast.ex_id.name);
+            printf("DEFVAR LF@%s%d\n",parameters->node->ast.ex_id.name,parameters->node->ast.ex_id.varDepth);
+            printf("POPS LF@%s%d\n",parameters->node->ast.ex_id.name,parameters->node->ast.ex_id.varDepth);
         }
     }
 }
@@ -565,7 +562,7 @@ void code_gen_statements(Ast *statements){
         if(statements->ast.st_assign.name[0]=='_' && statements->ast.st_assign.name[1]=='_')
             printf("POPS GF@%s\n",statements->ast.st_assign.name);
         else
-            printf("POPS LF@%s\n",statements->ast.st_assign.name);
+            printf("POPS LF@%s%d\n",statements->ast.st_assign.name,statements->ast.st_assign.varDepth);
         break;
     case AST_ST_IF:{
         unsigned long int count_if=new_label_id();
@@ -667,7 +664,7 @@ void code_gen_expression(Ast *expression){
         code_gen_expression(expression->ast.ex_binop.right);
         switch(expression->ast.ex_binop.op){
             case TOKEN_MUL: {
-                unsigned long int counter = new_label_id2();
+                unsigned long int counter = new_label_id();
                 printf("CREATEFRAME\n");
                 printf("DEFVAR TF@op1\n");
                 printf("DEFVAR TF@op2\n");
@@ -741,7 +738,7 @@ void code_gen_expression(Ast *expression){
             }
             case TOKEN_PLUS:
             {
-                unsigned long int counter=new_label_id2();
+                unsigned long int counter=new_label_id();
                 printf("CREATEFRAME\n");
                 printf("DEFVAR TF@op1\n");
                 printf("DEFVAR TF@op2\n");
@@ -781,7 +778,7 @@ void code_gen_expression(Ast *expression){
                 break;
             }
             case TOKEN_MINUS:{
-                unsigned long int counter=new_label_id2();
+                unsigned long int counter=new_label_id();
                 printf("CREATEFRAME\n");
                 printf("DEFVAR TF@op1\n");
                 printf("DEFVAR TF@op2\n");
@@ -817,7 +814,7 @@ void code_gen_expression(Ast *expression){
                 break;
             }
             case TOKEN_DIV:{
-                unsigned long int counter=new_label_id2();
+                unsigned long int counter=new_label_id();
                 printf("CREATEFRAME\n");
                 printf("DEFVAR TF@op1\n");
                 printf("DEFVAR TF@op2\n");
@@ -842,7 +839,7 @@ void code_gen_expression(Ast *expression){
                 break;
             }
             case TOKEN_LT:{
-                unsigned long int counter=new_label_id2();
+                unsigned long int counter=new_label_id();
                 printf("CREATEFRAME\n");
                 printf("DEFVAR TF@op1\n");
                 printf("DEFVAR TF@op2\n");
@@ -879,7 +876,7 @@ void code_gen_expression(Ast *expression){
                 break;
             }
             case TOKEN_GT:{
-                unsigned long int counter=new_label_id2();
+                unsigned long int counter=new_label_id();
                 printf("CREATEFRAME\n");
                 printf("DEFVAR TF@op1\n");
                 printf("DEFVAR TF@op2\n");
@@ -916,7 +913,7 @@ void code_gen_expression(Ast *expression){
                 break;
             }
             case TOKEN_EQ:{
-                unsigned long int counter=new_label_id2();
+                unsigned long int counter=new_label_id();
                 printf("CREATEFRAME\n");
                 printf("DEFVAR TF@op1\n");
                 printf("DEFVAR TF@op2\n");
@@ -955,7 +952,7 @@ void code_gen_expression(Ast *expression){
                 break;
             }
             case TOKEN_NEQ:{
-                unsigned long int counter=new_label_id2();
+                unsigned long int counter=new_label_id();
                 printf("CREATEFRAME\n");
                 printf("DEFVAR TF@op1\n");
                 printf("DEFVAR TF@op2\n");
@@ -995,7 +992,7 @@ void code_gen_expression(Ast *expression){
                 break;
             }
             case TOKEN_GE:{
-                unsigned long int counter=new_label_id2();
+                unsigned long int counter=new_label_id();
                 printf("CREATEFRAME\n");
                 printf("DEFVAR TF@op1\n");
                 printf("DEFVAR TF@op2\n");
@@ -1033,7 +1030,7 @@ void code_gen_expression(Ast *expression){
                 break;
             }
             case TOKEN_LE:{
-                unsigned long int counter=new_label_id2();
+                unsigned long int counter=new_label_id();
                 printf("CREATEFRAME\n");
                 printf("DEFVAR TF@op1\n");
                 printf("DEFVAR TF@op2\n");
@@ -1119,7 +1116,7 @@ void code_gen_expression(Ast *expression){
         printf("PUSHS GF@%s\n",expression->ast.ex_gid.name);
         break;
     case AST_EX_ID:
-        printf("PUSHS LF@%s\n",expression->ast.ex_id.name);
+        printf("PUSHS LF@%s%d\n",expression->ast.ex_id.name,expression->ast.ex_id.varDepth);
         break;
     case AST_EX_NULL:
         printf("PUSHS nil@nil\n");

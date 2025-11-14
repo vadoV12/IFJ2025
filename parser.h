@@ -34,7 +34,6 @@ typedef struct Symbol {
     struct Ast *definition;
     int depth; // 0 = global, >=1 = local / parameter 
     struct Symbol *next;
-    int depth;
 } Symbol;
 
 // Symbol table structure
