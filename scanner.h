@@ -52,7 +52,9 @@ typedef enum {
     TOKEN_LPAREN, TOKEN_RPAREN,
     TOKEN_LBRACE, TOKEN_RBRACE,
     TOKEN_COMMA,
-    TOKEN_DOT
+    TOKEN_DOT,
+    TOKEN_QUESTION,
+    TOKEN_COLON
 } TokenType;
 
 typedef enum {

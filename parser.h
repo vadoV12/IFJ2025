@@ -32,6 +32,7 @@ typedef struct Symbol {
     int paramCount;
     int scopeLevel;
     struct Ast *definition;
+    int depth; // 0 = global, >=1 = local / parameter 
     struct Symbol *next;
     int depth;
 } Symbol;
@@ -56,6 +57,7 @@ typedef struct Parser {
     bool sawMain;
     SymbolTable symbolTable;
 	int functionDepth;
+    int scopeDepth;
 } Parser;
 
 void parserInit (Parser *p);

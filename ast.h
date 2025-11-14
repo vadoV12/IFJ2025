@@ -30,7 +30,9 @@ typedef enum {
     AST_EX_NULL,
     AST_EX_FUNC_CALL,
     AST_EX_TYPE,
-    AST_MAX_TYPE
+    AST_MAX_TYPE,
+    AST_EX_NEG,
+    AST_EX_TERNARY
 } AstType;
 
 typedef enum {
@@ -154,6 +156,16 @@ struct Ast {
             bool isSetter; 
         } ex_func_call;
 
+        struct {
+            Ast *ex;
+        } ex_neg;
+
+        struct {
+            Ast *condition;
+            Ast *trueExpr;
+            Ast *falseExpr;
+        } ex_ternary;
+
         AstExType ex_type;
 
     } ast;
@@ -183,6 +195,8 @@ Ast *astExBinop (int op, Ast *left, Ast *right);
 Ast *astExNull (void);
 Ast *astExFuncCall (char *name, bool isGid, AstList *args);
 Ast *ast_ex_type (AstTypeIs type);
+Ast *astExNeg(Ast *ex);
+Ast *astExTernary(Ast *condition, Ast *trueExpr, Ast *falseExpr);
 
 Ast *astGetter(char *name, bool isStatic, int functionDepth, Ast *body);
 Ast *astSetter(char *name, bool isStatic, int functionDepth, char *param, Ast *body);
