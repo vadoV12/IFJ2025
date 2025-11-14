@@ -5,9 +5,8 @@
 #define AST_H
 
 #include <stdbool.h>
+
 typedef struct Symbol Symbol;
-
-
 
 typedef enum {
     AST_PROGRAM,
@@ -75,7 +74,7 @@ typedef struct {
     char *name;
     bool isStatic;
     int functionDepth;
-    Symbol *param;  // ZMENENÉ: Ukazovateľ na Symbol namiesto char*
+    Symbol *param; 
     Ast *body;
 } AstSetter;
 
@@ -84,7 +83,7 @@ typedef struct {
 } AstBlock;
 
 typedef struct {
-    Symbol *declaration;  // ZMENENÉ: Ukazovateľ na Symbol namiesto char*
+    Symbol *declaration; 
 } AstStVar;
 
 typedef struct {
@@ -124,11 +123,11 @@ typedef struct {
 } AstExString;
 
 typedef struct {
-    Symbol *declaration;  // ZMENENÉ: Ukazovateľ na Symbol namiesto char*
+    Symbol *declaration; 
 } AstExId;
 
 typedef struct {
-    Symbol *declaration;  // ZMENENÉ: Ukazovateľ na Symbol namiesto char*
+    Symbol *declaration; 
 } AstExGid;
 
 typedef struct {

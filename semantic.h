@@ -3,7 +3,7 @@
 
 #include "parser.h"
 #include "ast.h"
-
+#include "symtable.h"
 typedef enum {
     SEM_CHECK_OK,
     SEM_UNDEFINED_SYMBOL,
@@ -16,7 +16,7 @@ typedef enum {
 DataType inferTypeFromExpression(Parser *p, Ast *expr);
 
 SemanticError check_binary_operation(Parser *p, int op, Ast *left, Ast *right);
-SemanticError check_assignment_operation(Parser *p, const char *targetName, Ast *source);
+SemanticError check_assignment_operation(Parser *p, Symbol *targetDecl, Ast *source);
 SemanticError check_getter_call(Parser *p, const char *getterName);
 SemanticError check_setter_call(Parser *p, const char *setterName, int argCount);
 SemanticError check_parameter_count(Parser *p, const char *funcName, int argCount);
