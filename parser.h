@@ -33,6 +33,7 @@ typedef struct Symbol {
     int scopeLevel;
     struct Ast *definition;
     int depth; // 0 = global, >=1 = local / parameter 
+    int functionDepth;
     struct Symbol *next;
 } Symbol;
 
