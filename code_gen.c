@@ -451,13 +451,7 @@ void define_all_local_vars(Ast *node) {
         case AST_BLOCK:
             for(AstList *stmt=node->ast.block.statements;stmt!=NULL;stmt=stmt->next){
                 Ast *current=stmt->node;
-                
-                if(current && current->type==AST_BLOCK){
                     define_all_local_vars(current);
-                } 
-                else{
-                    define_all_local_vars(current);
-                }
             }
             break;
             

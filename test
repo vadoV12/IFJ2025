@@ -1,222 +1,6 @@
-=== SYMBOL TABLE ===
-Total symbols: 27
-
-1. Name: strcmpResult
-   Type: VARIABLE
-   Data Type: UNKNOWN
-   Scope: LOCAL
-   Modifier: INSTANCE
-   Depth: 4
-   --------------------
-2. Name: all
-   Type: VARIABLE
-   Data Type: DYNAMIC
-   Scope: LOCAL
-   Modifier: INSTANCE
-   Depth: 3
-   --------------------
-3. Name: input
-   Type: VARIABLE
-   Data Type: NULL
-   Scope: LOCAL
-   Modifier: INSTANCE
-   Depth: 3
-   --------------------
-4. Name: __d
-   Type: VARIABLE
-   Data Type: UNKNOWN
-   Scope: GLOBAL
-   Modifier: INSTANCE
-   Depth: 0
-   --------------------
-5. Name: str2
-   Type: VARIABLE
-   Data Type: STRING
-   Scope: LOCAL
-   Modifier: INSTANCE
-   Depth: 3
-   --------------------
-6. Name: str1
-   Type: VARIABLE
-   Data Type: STRING
-   Scope: LOCAL
-   Modifier: INSTANCE
-   Depth: 3
-   --------------------
-7. Name: main
-   Type: FUNCTION
-   Data Type: DYNAMIC
-   Scope: LOCAL
-   Modifier: STATIC
-   Depth: 2
-   Param Count: 0
-   --------------------
-8. Name: chr
-   Type: BUILTIN
-   Data Type: STRING
-   Scope: GLOBAL
-   Modifier: STATIC
-   Depth: 0
-   Param Count: 1
-   --------------------
-9. Name: ord
-   Type: BUILTIN
-   Data Type: NUM
-   Scope: GLOBAL
-   Modifier: STATIC
-   Depth: 0
-   Param Count: 2
-   --------------------
-10. Name: strcmp
-   Type: BUILTIN
-   Data Type: NUM
-   Scope: GLOBAL
-   Modifier: STATIC
-   Depth: 0
-   Param Count: 2
-   --------------------
-11. Name: substring
-   Type: BUILTIN
-   Data Type: STRING
-   Scope: GLOBAL
-   Modifier: STATIC
-   Depth: 0
-   Param Count: 3
-   --------------------
-12. Name: length
-   Type: BUILTIN
-   Data Type: NUM
-   Scope: GLOBAL
-   Modifier: STATIC
-   Depth: 0
-   Param Count: 1
-   --------------------
-13. Name: str
-   Type: BUILTIN
-   Data Type: STRING
-   Scope: GLOBAL
-   Modifier: STATIC
-   Depth: 0
-   Param Count: 1
-   --------------------
-14. Name: floor
-   Type: BUILTIN
-   Data Type: NUM
-   Scope: GLOBAL
-   Modifier: STATIC
-   Depth: 0
-   Param Count: 1
-   --------------------
-15. Name: read_num
-   Type: BUILTIN
-   Data Type: NUM
-   Scope: GLOBAL
-   Modifier: STATIC
-   Depth: 0
-   Param Count: 0
-   --------------------
-16. Name: read_str
-   Type: BUILTIN
-   Data Type: STRING
-   Scope: GLOBAL
-   Modifier: STATIC
-   Depth: 0
-   Param Count: 0
-   --------------------
-17. Name: write
-   Type: BUILTIN
-   Data Type: NULL
-   Scope: GLOBAL
-   Modifier: STATIC
-   Depth: 0
-   Param Count: 1
-   --------------------
-18. Name: Ifj.chr
-   Type: BUILTIN
-   Data Type: STRING
-   Scope: GLOBAL
-   Modifier: STATIC
-   Depth: 0
-   Param Count: 1
-   --------------------
-19. Name: Ifj.ord
-   Type: BUILTIN
-   Data Type: NUM
-   Scope: GLOBAL
-   Modifier: STATIC
-   Depth: 0
-   Param Count: 2
-   --------------------
-20. Name: Ifj.strcmp
-   Type: BUILTIN
-   Data Type: NUM
-   Scope: GLOBAL
-   Modifier: STATIC
-   Depth: 0
-   Param Count: 2
-   --------------------
-21. Name: Ifj.substring
-   Type: BUILTIN
-   Data Type: STRING
-   Scope: GLOBAL
-   Modifier: STATIC
-   Depth: 0
-   Param Count: 3
-   --------------------
-22. Name: Ifj.length
-   Type: BUILTIN
-   Data Type: NUM
-   Scope: GLOBAL
-   Modifier: STATIC
-   Depth: 0
-   Param Count: 1
-   --------------------
-23. Name: Ifj.str
-   Type: BUILTIN
-   Data Type: STRING
-   Scope: GLOBAL
-   Modifier: STATIC
-   Depth: 0
-   Param Count: 1
-   --------------------
-24. Name: Ifj.floor
-   Type: BUILTIN
-   Data Type: NUM
-   Scope: GLOBAL
-   Modifier: STATIC
-   Depth: 0
-   Param Count: 1
-   --------------------
-25. Name: Ifj.write
-   Type: BUILTIN
-   Data Type: NULL
-   Scope: GLOBAL
-   Modifier: STATIC
-   Depth: 0
-   Param Count: 1
-   --------------------
-26. Name: Ifj.read_num
-   Type: BUILTIN
-   Data Type: NUM
-   Scope: GLOBAL
-   Modifier: STATIC
-   Depth: 0
-   Param Count: 0
-   --------------------
-27. Name: Ifj.read_str
-   Type: BUILTIN
-   Data Type: STRING
-   Scope: GLOBAL
-   Modifier: STATIC
-   Depth: 0
-   Param Count: 0
-   --------------------
-
 .IFJcode25
 DEFVAR GF@$tmp
 DEFVAR GF@$discard
-DEFVAR GF@__d
-MOVE GF@__d nil@nil
 JUMP $main
 
 LABEL Ifj_write$
@@ -523,23 +307,150 @@ EXIT int@26
 LABEL main$0
 CREATEFRAME
 PUSHFRAME
-DEFVAR LF@str13
-MOVE LF@str13 nil@nil
-DEFVAR LF@str23
-MOVE LF@str23 nil@nil
-DEFVAR LF@input3
-MOVE LF@input3 nil@nil
-DEFVAR LF@all3
-MOVE LF@all3 nil@nil
-DEFVAR LF@strcmpResult4
-MOVE LF@strcmpResult4 nil@nil
-PUSHS string@Toto\032je\032text\032v\032programu\032jazyka\032IFJ25
-POPS LF@str10
-PUSHS string@,\032ktery\032jeste\032trochu\032obohatime
-POPS LF@str20
-PUSHS LF@str13
-PUSHS LF@str23
-PUSHS float@0x1.8p+1
+DEFVAR LF@dm2
+MOVE LF@dm2 nil@nil
+DEFVAR LF@a2
+MOVE LF@a2 nil@nil
+DEFVAR LF@vysl4
+MOVE LF@vysl4 nil@nil
+PUSHS string@Zadejte\032cislo\032pro\032vypocet\032faktorialu\010
+CALL Ifj_write$
+POPS LF@dm0
+CALL Ifj_read_num$
+POPS LF@a0
+LABEL $if_start0
+PUSHS LF@a2
+PUSHS nil@nil
+CREATEFRAME
+DEFVAR TF@op1
+DEFVAR TF@op2
+DEFVAR TF@type1
+DEFVAR TF@type2
+DEFVAR TF@is_int_1
+DEFVAR TF@is_int_2
+POPS TF@op2
+POPS TF@op1
+TYPE TF@type1 TF@op1
+TYPE TF@type2 TF@op2
+JUMPIFEQ neq_continue1$ TF@type1 string@nil
+JUMPIFEQ neq_continue1$  TF@type2 string@nil
+JUMPIFNEQ neq1$ TF@type1 TF@type2
+JUMPIFEQ neq_int1$ TF@type1 string@float
+LABEL neq_continue1$
+PUSHS TF@op1
+PUSHS TF@op2
+EQS
+NOTS
+JUMP neq_end1$
+LABEL neq1$
+EXIT int@25
+JUMP neq_end1$
+LABEL neq_int1$
+ISINT TF@is_int_1 TF@op1
+ISINT TF@is_int_2 TF@op2
+JUMPIFNEQ neq1$ TF@is_int_1 TF@is_int_2
+JUMP neq_continue1$
+LABEL neq_end1$
+POPS GF@$tmp
+PUSHS GF@$tmp
+PUSHS nil@nil
+JUMPIFEQS $if_else0
+PUSHS GF@$tmp
+PUSHS bool@false
+JUMPIFEQS $if_else0
+LABEL $if_start2
+PUSHS LF@a2
+PUSHS float@0x0p+0
+CREATEFRAME
+DEFVAR TF@op1
+DEFVAR TF@op2
+DEFVAR TF@type1
+DEFVAR TF@type2
+DEFVAR TF@is_int_1
+DEFVAR TF@is_int_2
+POPS TF@op2
+POPS TF@op1
+TYPE TF@type1 TF@op1
+TYPE TF@type2 TF@op2
+JUMPIFEQ lt3$ TF@type1 string@nil
+JUMPIFEQ lt3$  TF@type2 string@nil
+JUMPIFNEQ lt3$ TF@type1 TF@type2
+JUMPIFEQ lt_int3$ TF@type1 string@float
+LABEL lt_continue3$
+PUSHS TF@op1
+PUSHS TF@op2
+LTS
+JUMP lt_end3$
+LABEL lt3$
+EXIT int@25
+JUMP lt_end3$
+LABEL lt_int3$
+ISINT TF@is_int_1 TF@op1
+ISINT TF@is_int_2 TF@op2
+JUMPIFNEQ lt3$ TF@is_int_1 TF@is_int_2
+JUMP lt_continue3$
+LABEL lt_end3$
+POPS GF@$tmp
+PUSHS GF@$tmp
+PUSHS nil@nil
+JUMPIFEQS $if_else2
+PUSHS GF@$tmp
+PUSHS bool@false
+JUMPIFEQS $if_else2
+PUSHS string@Faktorial\032
+CALL Ifj_write$
+POPS LF@dm0
+PUSHS LF@a2
+CALL Ifj_write$
+POPS LF@dm0
+PUSHS string@\032nelze\032spocitat\010
+CALL Ifj_write$
+POPS LF@dm0
+JUMP $if_end2
+LABEL $if_else2
+PUSHS float@0x1p+0
+POPS LF@vysl0
+LABEL $while_start4
+PUSHS LF@a2
+PUSHS float@0x0p+0
+CREATEFRAME
+DEFVAR TF@op1
+DEFVAR TF@op2
+DEFVAR TF@type1
+DEFVAR TF@type2
+DEFVAR TF@is_int_1
+DEFVAR TF@is_int_2
+POPS TF@op2
+POPS TF@op1
+TYPE TF@type1 TF@op1
+TYPE TF@type2 TF@op2
+JUMPIFEQ gt5$ TF@type1 string@nil
+JUMPIFEQ gt5$  TF@type2 string@nil
+JUMPIFNEQ gt5$ TF@type1 TF@type2
+JUMPIFEQ gt_int5$ TF@type1 string@float
+LABEL gt_continue5$
+PUSHS TF@op1
+PUSHS TF@op2
+GTS
+JUMP gt_end5$
+LABEL gt5$
+EXIT int@25
+JUMP gt_end5$
+LABEL gt_int5$
+ISINT TF@is_int_1 TF@op1
+ISINT TF@is_int_2 TF@op2
+JUMPIFNEQ gt5$ TF@is_int_1 TF@is_int_2
+JUMP gt_continue5$
+LABEL gt_end5$
+POPS GF@$tmp
+PUSHS GF@$tmp
+PUSHS nil@nil
+JUMPIFEQS $while_end4
+PUSHS GF@$tmp
+PUSHS bool@false
+JUMPIFEQS $while_end4
+PUSHS LF@vysl4
+PUSHS LF@a2
 CREATEFRAME
 DEFVAR TF@op1
 DEFVAR TF@op2
@@ -553,52 +464,93 @@ POPS TF@op2
 POPS TF@op1
 TYPE TF@type1 TF@op1
 TYPE TF@type2 TF@op2
-JUMPIFEQ str_int_mul_0$ TF@type1 string@string
-JUMPIFEQ int_str_mul_0$ TF@type2 string@string
-JUMPIFNEQ type_err_0$ TF@type1 string@float
-JUMPIFNEQ type_err_0$ TF@type2 string@float
+JUMPIFEQ str_int_mul_6$ TF@type1 string@string
+JUMPIFEQ int_str_mul_6$ TF@type2 string@string
+JUMPIFNEQ type_err_6$ TF@type1 string@float
+JUMPIFNEQ type_err_6$ TF@type2 string@float
 ISINT TF@is_int_1 TF@op1
 ISINT TF@is_int_2 TF@op2
-JUMPIFNEQ type_err_0$ TF@is_int_1 TF@is_int_2
+JUMPIFNEQ type_err_6$ TF@is_int_1 TF@is_int_2
 PUSHS TF@op1
 PUSHS TF@op2
 MULS
-JUMP mul_end_0$
-LABEL str_int_mul_0$
+JUMP mul_end_6$
+LABEL str_int_mul_6$
 ISINT TF@is_int_2 TF@op2
-JUMPIFNEQ type_err_0$ TF@is_int_2 bool@true
+JUMPIFNEQ type_err_6$ TF@is_int_2 bool@true
 DEFVAR TF@int_op2
 FLOAT2INT TF@int_op2 TF@op2
 MOVE TF@res string@
 DEFVAR TF@i
 MOVE TF@i int@0
-LABEL str_int_loop_0$
-JUMPIFEQ str_int_done_0$ TF@i TF@int_op2
+LABEL str_int_loop_6$
+JUMPIFEQ str_int_done_6$ TF@i TF@int_op2
 CONCAT TF@res TF@res TF@op1
 ADD TF@i TF@i int@1
-JUMP str_int_loop_0$
-LABEL str_int_done_0$
+JUMP str_int_loop_6$
+LABEL str_int_done_6$
 PUSHS TF@res
-JUMP mul_end_0$
-LABEL int_str_mul_0$
+JUMP mul_end_6$
+LABEL int_str_mul_6$
 ISINT TF@is_int_1 TF@op1
-JUMPIFNEQ type_err_0$ TF@is_int_1 bool@true
+JUMPIFNEQ type_err_6$ TF@is_int_1 bool@true
 DEFVAR TF@int_op1
 FLOAT2INT TF@int_op1 TF@op1
 MOVE TF@res string@
 DEFVAR TF@i
 MOVE TF@i int@0
-LABEL int_str_loop_0$
-JUMPIFEQ int_str_done_0$ TF@i TF@int_op1
+LABEL int_str_loop_6$
+JUMPIFEQ int_str_done_6$ TF@i TF@int_op1
 CONCAT TF@res TF@res TF@op2
 ADD TF@i TF@i int@1
-JUMP int_str_loop_0$
-LABEL int_str_done_0$
+JUMP int_str_loop_6$
+LABEL int_str_done_6$
 PUSHS TF@res
-JUMP mul_end_0$
-LABEL type_err_0$
+JUMP mul_end_6$
+LABEL type_err_6$
 EXIT int@25
-LABEL mul_end_0$
+LABEL mul_end_6$
+POPS LF@vysl0
+PUSHS LF@a2
+PUSHS float@0x1p+0
+CREATEFRAME
+DEFVAR TF@op1
+DEFVAR TF@op2
+DEFVAR TF@type1
+DEFVAR TF@type2
+DEFVAR TF@is_int_1
+DEFVAR TF@is_int_2
+POPS TF@op2
+POPS TF@op1
+TYPE TF@type1 TF@op1
+TYPE TF@type2 TF@op2
+JUMPIFEQ minus7$ TF@type1 string@string
+JUMPIFEQ minus7$ TF@type1 string@bool
+JUMPIFEQ minus7$ TF@type1 string@nil
+JUMPIFEQ minus7$ TF@type2 string@string
+JUMPIFEQ minus7$ TF@type2 string@bool
+JUMPIFEQ minus7$ TF@type2 string@nil
+ISINT TF@is_int_1 TF@op1
+ISINT TF@is_int_2 TF@op2
+JUMPIFNEQ minus7$ TF@is_int_1 TF@is_int_2
+PUSHS TF@op1
+PUSHS TF@op2
+SUBS
+JUMP minus_end7$
+LABEL minus7$
+EXIT int@25
+LABEL minus_end7$
+POPS LF@a0
+JUMP $while_start4
+LABEL $while_end4
+PUSHS LF@vysl4
+CALL Ifj_floor$
+POPS LF@vysl0
+PUSHS LF@vysl4
+CALL Ifj_str$
+POPS LF@vysl0
+PUSHS string@Vysledek:\032
+PUSHS LF@vysl4
 CREATEFRAME
 DEFVAR TF@op1
 DEFVAR TF@op2
@@ -611,129 +563,22 @@ POPS TF@op2
 POPS TF@op1
 TYPE TF@type1 TF@op1
 TYPE TF@type2 TF@op2
-JUMPIFNEQ str_add_error1$ TF@type1 TF@type2
-JUMPIFEQ str_add1$ TF@type1 string@string
+JUMPIFNEQ str_add_error8$ TF@type1 TF@type2
+JUMPIFEQ str_add8$ TF@type1 string@string
 ISINT TF@is_int_1 TF@op1
 ISINT TF@is_int_2 TF@op2
-JUMPIFNEQ str_add_error1$ TF@is_int_1 TF@is_int_2
+JUMPIFNEQ str_add_error8$ TF@is_int_1 TF@is_int_2
 PUSHS TF@op1
 PUSHS TF@op2
 ADDS
-JUMP plus_end1$
-LABEL str_add1$
+JUMP plus_end8$
+LABEL str_add8$
 CONCAT TF@res TF@op1 TF@op2
 PUSHS TF@res
-JUMP plus_end1$
-LABEL str_add_error1$
+JUMP plus_end8$
+LABEL str_add_error8$
 EXIT int@25
-LABEL plus_end1$
-POPS LF@str20
-PUSHS LF@str13
-CALL Ifj_write$
-POPS GF@__d
-PUSHS string@\010
-CALL Ifj_write$
-POPS GF@__d
-PUSHS LF@str23
-CALL Ifj_write$
-POPS GF@__d
-PUSHS string@\010
-CALL Ifj_write$
-POPS GF@__d
-PUSHS string@Zadejte\032serazenou\032posloupnost\032malych\032pismen\032a-h:\010
-CALL Ifj_write$
-POPS GF@__d
-CALL Ifj_read_str$
-POPS LF@input0
-PUSHS string@
-POPS LF@all0
-LABEL $while_start2
-PUSHS LF@input3
-PUSHS nil@nil
-CREATEFRAME
-DEFVAR TF@op1
-DEFVAR TF@op2
-DEFVAR TF@type1
-DEFVAR TF@type2
-DEFVAR TF@is_int_1
-DEFVAR TF@is_int_2
-POPS TF@op2
-POPS TF@op1
-TYPE TF@type1 TF@op1
-TYPE TF@type2 TF@op2
-JUMPIFEQ neq_continue3$ TF@type1 string@nil
-JUMPIFEQ neq_continue3$  TF@type2 string@nil
-JUMPIFNEQ neq3$ TF@type1 TF@type2
-JUMPIFEQ neq_int3$ TF@type1 string@float
-LABEL neq_continue3$
-PUSHS TF@op1
-PUSHS TF@op2
-EQS
-NOTS
-JUMP neq_end3$
-LABEL neq3$
-EXIT int@25
-JUMP neq_end3$
-LABEL neq_int3$
-ISINT TF@is_int_1 TF@op1
-ISINT TF@is_int_2 TF@op2
-JUMPIFNEQ neq3$ TF@is_int_1 TF@is_int_2
-JUMP neq_continue3$
-LABEL neq_end3$
-POPS GF@$tmp
-PUSHS GF@$tmp
-PUSHS nil@nil
-JUMPIFEQS $while_end2
-PUSHS GF@$tmp
-PUSHS bool@false
-JUMPIFEQS $while_end2
-PUSHS LF@input3
-PUSHS string@abcdefgh
-CALL Ifj_strcmp$
-POPS LF@strcmpResult0
-LABEL $if_start4
-PUSHS LF@strcmpResult4
-PUSHS float@0x0p+0
-CREATEFRAME
-DEFVAR TF@op1
-DEFVAR TF@op2
-DEFVAR TF@type1
-DEFVAR TF@type2
-DEFVAR TF@is_int_1
-DEFVAR TF@is_int_2
-POPS TF@op2
-POPS TF@op1
-TYPE TF@type1 TF@op1
-TYPE TF@type2 TF@op2
-JUMPIFEQ eq_continue5$ TF@type1 string@nil
-JUMPIFEQ eq_continue5$  TF@type2 string@nil
-JUMPIFNEQ eq5$ TF@type1 TF@type2
-JUMPIFEQ eq_int5$ TF@type1 string@float
-LABEL eq_continue5$
-PUSHS TF@op1
-PUSHS TF@op2
-EQS
-JUMP eq_end5$
-LABEL eq5$
-EXIT int@25
-JUMP eq_end5$
-LABEL eq_int5$
-ISINT TF@is_int_1 TF@op1
-ISINT TF@is_int_2 TF@op2
-JUMPIFNEQ eq5$ TF@is_int_1 TF@is_int_2
-JUMP eq_continue5$
-LABEL eq_end5$
-POPS GF@$tmp
-PUSHS GF@$tmp
-PUSHS nil@nil
-JUMPIFEQS $if_else4
-PUSHS GF@$tmp
-PUSHS bool@false
-JUMPIFEQS $if_else4
-PUSHS string@Spravne\032zadano!\032Predchozi\032pokusy:\010
-CALL Ifj_write$
-POPS GF@__d
-PUSHS LF@all3
+LABEL plus_end8$
 PUSHS string@\010
 CREATEFRAME
 DEFVAR TF@op1
@@ -747,69 +592,33 @@ POPS TF@op2
 POPS TF@op1
 TYPE TF@type1 TF@op1
 TYPE TF@type2 TF@op2
-JUMPIFNEQ str_add_error6$ TF@type1 TF@type2
-JUMPIFEQ str_add6$ TF@type1 string@string
+JUMPIFNEQ str_add_error9$ TF@type1 TF@type2
+JUMPIFEQ str_add9$ TF@type1 string@string
 ISINT TF@is_int_1 TF@op1
 ISINT TF@is_int_2 TF@op2
-JUMPIFNEQ str_add_error6$ TF@is_int_1 TF@is_int_2
+JUMPIFNEQ str_add_error9$ TF@is_int_1 TF@is_int_2
 PUSHS TF@op1
 PUSHS TF@op2
 ADDS
-JUMP plus_end6$
-LABEL str_add6$
+JUMP plus_end9$
+LABEL str_add9$
 CONCAT TF@res TF@op1 TF@op2
 PUSHS TF@res
-JUMP plus_end6$
-LABEL str_add_error6$
+JUMP plus_end9$
+LABEL str_add_error9$
 EXIT int@25
-LABEL plus_end6$
-POPS LF@all0
-PUSHS LF@all3
+LABEL plus_end9$
+POPS LF@vysl0
+PUSHS LF@vysl4
 CALL Ifj_write$
-POPS GF@__d
-PUSHS nil@nil
-POPS LF@input0
-JUMP $if_end4
-LABEL $if_else4
-PUSHS string@Spatne\032zadana\032posloupnost,\032zkuste\032znovu:\010
+POPS LF@dm0
+LABEL $if_end2
+JUMP $if_end0
+LABEL $if_else0
+PUSHS string@Faktorial\032pro\032null\032nelze\032spocitat\010
 CALL Ifj_write$
-POPS GF@__d
-PUSHS LF@all3
-PUSHS LF@input3
-CREATEFRAME
-DEFVAR TF@op1
-DEFVAR TF@op2
-DEFVAR TF@type1
-DEFVAR TF@type2
-DEFVAR TF@res
-DEFVAR TF@is_int_1
-DEFVAR TF@is_int_2
-POPS TF@op2
-POPS TF@op1
-TYPE TF@type1 TF@op1
-TYPE TF@type2 TF@op2
-JUMPIFNEQ str_add_error7$ TF@type1 TF@type2
-JUMPIFEQ str_add7$ TF@type1 string@string
-ISINT TF@is_int_1 TF@op1
-ISINT TF@is_int_2 TF@op2
-JUMPIFNEQ str_add_error7$ TF@is_int_1 TF@is_int_2
-PUSHS TF@op1
-PUSHS TF@op2
-ADDS
-JUMP plus_end7$
-LABEL str_add7$
-CONCAT TF@res TF@op1 TF@op2
-PUSHS TF@res
-JUMP plus_end7$
-LABEL str_add_error7$
-EXIT int@25
-LABEL plus_end7$
-POPS LF@all0
-CALL Ifj_read_str$
-POPS LF@input0
-LABEL $if_end4
-JUMP $while_start2
-LABEL $while_end2
+POPS LF@dm0
+LABEL $if_end0
 PUSHS nil@nil
 POPFRAME
 RETURN

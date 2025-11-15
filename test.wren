@@ -1,34 +1,33 @@
-// Program 3: Prace s retezci a vestavenymi funkcemi
+// Program 1: Vypocet faktorialu (iterativne, bez overeni celociselnosti)
 import "ifj25" for Ifj
 class Program {
+    // Hlavni telo programu - funkce main
     static main() {
-        var str1 
-        str1 = "Toto je text v programu jazyka IFJ25"
-        var str2
-        str2 = ", ktery jeste trochu obohatime"
-        str2 = str1 + (str2 * 3)
-        __d = Ifj. write(str1)
-        __d =  Ifj . write("\n")
-        __d = Ifj .write(str2)
-        __d = Ifj.write("\n")
-        __d = Ifj.write("Zadejte serazenou posloupnost malych pismen a-h:\n")
-        var input
-        input = Ifj.read_str()
-        var all
-        all = ""
-        while (input != null) {
-            var strcmpResult 
-            strcmpResult = Ifj.strcmp(input, "abcdefgh")
-            if (strcmpResult == 0) {
-                __d = Ifj.write("Spravne zadano! Predchozi pokusy:\n")
-                all = all + "\n"
-                __d = Ifj.write(all)  // vypsat spojene nepodarene vstupy
-                input = null          // misto break
+        // v zakladnim zadani neumime volat funkci mimo prirazeni, proto zde prirazujeme
+        // navratovou hodnotu (kazda funkce nejakou ma) napr. do "dummy" promenne dm
+        var dm 
+        dm = Ifj.write("Zadejte cislo pro vypocet faktorialu\n")
+        var a 
+        a = Ifj.read_num()
+        if (a != null) {
+            if (a < 0) {
+                dm = Ifj.write("Faktorial ")
+                dm = Ifj.write(a)
+                dm = Ifj.write(" nelze spocitat\n")
             } else {
-                __d = Ifj.write("Spatne zadana posloupnost, zkuste znovu:\n")
-                all = all + input // spojuji neplatne vstupy
-                input = Ifj.read_str()
+                var vysl 
+                vysl = 1
+                while (a > 0) {
+                    vysl = vysl * a
+                    a = a - 1
+                }
+                vysl = Ifj.floor(vysl)
+                vysl = Ifj.str(vysl)
+                vysl = "Vysledek: " + vysl + "\n"
+                dm = Ifj.write(vysl)
             }
+        } else { // a == null
+            dm = Ifj.write("Faktorial pro null nelze spocitat\n")
         }
     }
 }
