@@ -342,141 +342,149 @@ LABEL $if_start1
 PUSHS LF@arg2
 PUSHS float@0x1p+0
 CREATEFRAME
-DEFVAR TF@op1
-DEFVAR TF@op2
-DEFVAR TF@type1
-DEFVAR TF@type2
-DEFVAR TF@is_int_1
-DEFVAR TF@is_int_2
-POPS TF@op2
-POPS TF@op1
-TYPE TF@type1 TF@op1
-TYPE TF@type2 TF@op2
-JUMPIFEQ minus2$ TF@type1 string@string
-JUMPIFEQ minus2$ TF@type1 string@bool
-JUMPIFEQ minus2$ TF@type1 string@nil
-JUMPIFEQ minus2$ TF@type2 string@string
-JUMPIFEQ minus2$ TF@type2 string@bool
-JUMPIFEQ minus2$ TF@type2 string@nil
-ISINT TF@is_int_1 TF@op1
-ISINT TF@is_int_2 TF@op2
-JUMPIFNEQ minus2$ TF@is_int_1 TF@is_int_2
-PUSHS TF@op1
-PUSHS TF@op2
+PUSHFRAME
+DEFVAR LF@op1
+DEFVAR LF@op2
+DEFVAR LF@type1
+DEFVAR LF@type2
+DEFVAR LF@is_int_1
+DEFVAR LF@is_int_2
+POPS LF@op2
+POPS LF@op1
+TYPE LF@type1 LF@op1
+TYPE LF@type2 LF@op2
+JUMPIFEQ minus2$ LF@type1 string@string
+JUMPIFEQ minus2$ LF@type1 string@bool
+JUMPIFEQ minus2$ LF@type1 string@nil
+JUMPIFEQ minus2$ LF@type2 string@string
+JUMPIFEQ minus2$ LF@type2 string@bool
+JUMPIFEQ minus2$ LF@type2 string@nil
+ISINT LF@is_int_1 LF@op1
+ISINT LF@is_int_2 LF@op2
+JUMPIFNEQ minus2$ LF@is_int_1 LF@is_int_2
+PUSHS LF@op1
+PUSHS LF@op2
 SUBS
 JUMP minus_end2$
 LABEL minus2$
 EXIT int@25
 LABEL minus_end2$
+POPFRAME
 PUSHS float@0x1p+5
 PUSHS float@0x1.5066666666666p+6
 CREATEFRAME
-DEFVAR TF@op1
-DEFVAR TF@op2
-DEFVAR TF@type1
-DEFVAR TF@type2
-DEFVAR TF@res
-DEFVAR TF@tmp
-DEFVAR TF@is_int_1
-DEFVAR TF@is_int_2
-POPS TF@op2
-POPS TF@op1
-TYPE TF@type1 TF@op1
-TYPE TF@type2 TF@op2
-JUMPIFEQ str_int_mul_3$ TF@type1 string@string
-JUMPIFEQ int_str_mul_3$ TF@type2 string@string
-JUMPIFNEQ type_err_3$ TF@type1 string@float
-JUMPIFNEQ type_err_3$ TF@type2 string@float
-ISINT TF@is_int_1 TF@op1
-ISINT TF@is_int_2 TF@op2
-JUMPIFNEQ type_err_3$ TF@is_int_1 TF@is_int_2
-PUSHS TF@op1
-PUSHS TF@op2
+PUSHFRAME
+DEFVAR LF@op1
+DEFVAR LF@op2
+DEFVAR LF@type1
+DEFVAR LF@type2
+DEFVAR LF@res
+DEFVAR LF@tmp
+DEFVAR LF@is_int_1
+DEFVAR LF@is_int_2
+POPS LF@op2
+POPS LF@op1
+TYPE LF@type1 LF@op1
+TYPE LF@type2 LF@op2
+JUMPIFEQ str_int_mul_3$ LF@type1 string@string
+JUMPIFEQ int_str_mul_3$ LF@type2 string@string
+JUMPIFNEQ type_err_3$ LF@type1 string@float
+JUMPIFNEQ type_err_3$ LF@type2 string@float
+ISINT LF@is_int_1 LF@op1
+ISINT LF@is_int_2 LF@op2
+JUMPIFNEQ type_err_3$ LF@is_int_1 LF@is_int_2
+PUSHS LF@op1
+PUSHS LF@op2
 MULS
 JUMP mul_end_3$
 LABEL str_int_mul_3$
-ISINT TF@is_int_2 TF@op2
-JUMPIFNEQ type_err_3$ TF@is_int_2 bool@true
-DEFVAR TF@int_op2
-FLOAT2INT TF@int_op2 TF@op2
-MOVE TF@res string@
-DEFVAR TF@i
-MOVE TF@i int@0
+ISINT LF@is_int_2 LF@op2
+JUMPIFNEQ type_err_3$ LF@is_int_2 bool@true
+DEFVAR LF@int_op2
+FLOAT2INT LF@int_op2 LF@op2
+MOVE LF@res string@
+DEFVAR LF@i
+MOVE LF@i int@0
 LABEL str_int_loop_3$
-JUMPIFEQ str_int_done_3$ TF@i TF@int_op2
-CONCAT TF@res TF@res TF@op1
-ADD TF@i TF@i int@1
+JUMPIFEQ str_int_done_3$ LF@i LF@int_op2
+CONCAT LF@res LF@res LF@op1
+ADD LF@i LF@i int@1
 JUMP str_int_loop_3$
 LABEL str_int_done_3$
-PUSHS TF@res
+PUSHS LF@res
 JUMP mul_end_3$
 LABEL int_str_mul_3$
-ISINT TF@is_int_1 TF@op1
-JUMPIFNEQ type_err_3$ TF@is_int_1 bool@true
-DEFVAR TF@int_op1
-FLOAT2INT TF@int_op1 TF@op1
-MOVE TF@res string@
-DEFVAR TF@i
-MOVE TF@i int@0
+ISINT LF@is_int_1 LF@op1
+JUMPIFNEQ type_err_3$ LF@is_int_1 bool@true
+DEFVAR LF@int_op1
+FLOAT2INT LF@int_op1 LF@op1
+MOVE LF@res string@
+DEFVAR LF@i
+MOVE LF@i int@0
 LABEL int_str_loop_3$
-JUMPIFEQ int_str_done_3$ TF@i TF@int_op1
-CONCAT TF@res TF@res TF@op2
-ADD TF@i TF@i int@1
+JUMPIFEQ int_str_done_3$ LF@i LF@int_op1
+CONCAT LF@res LF@res LF@op2
+ADD LF@i LF@i int@1
 JUMP int_str_loop_3$
 LABEL int_str_done_3$
-PUSHS TF@res
+PUSHS LF@res
 JUMP mul_end_3$
 LABEL type_err_3$
 EXIT int@25
 LABEL mul_end_3$
+POPFRAME
 PUSHS float@0x1.3333333333333p+1
 CREATEFRAME
-DEFVAR TF@op1
-DEFVAR TF@op2
-DEFVAR TF@type1
-DEFVAR TF@type2
-POPS TF@op2
-POPS TF@op1
-TYPE TF@type1 TF@op1
-TYPE TF@type2 TF@op2
-JUMPIFNEQ div4$ TF@type1 string@float
-JUMPIFNEQ div4$ TF@type2 string@float
-PUSHS TF@op1
-PUSHS TF@op2
+PUSHFRAME
+DEFVAR LF@op1
+DEFVAR LF@op2
+DEFVAR LF@type1
+DEFVAR LF@type2
+POPS LF@op2
+POPS LF@op1
+TYPE LF@type1 LF@op1
+TYPE LF@type2 LF@op2
+JUMPIFNEQ div4$ LF@type1 string@float
+JUMPIFNEQ div4$ LF@type2 string@float
+PUSHS LF@op1
+PUSHS LF@op2
 DIVS
 JUMP div_end4$
 LABEL div4$
 EXIT int@25
 LABEL div_end4$
+POPFRAME
 CREATEFRAME
-DEFVAR TF@op1
-DEFVAR TF@op2
-DEFVAR TF@type1
-DEFVAR TF@type2
-DEFVAR TF@is_int_1
-DEFVAR TF@is_int_2
-POPS TF@op2
-POPS TF@op1
-TYPE TF@type1 TF@op1
-TYPE TF@type2 TF@op2
-JUMPIFEQ gt5$ TF@type1 string@nil
-JUMPIFEQ gt5$  TF@type2 string@nil
-JUMPIFNEQ gt5$ TF@type1 TF@type2
-JUMPIFEQ gt_int5$ TF@type1 string@float
+PUSHFRAME
+DEFVAR LF@op1
+DEFVAR LF@op2
+DEFVAR LF@type1
+DEFVAR LF@type2
+DEFVAR LF@is_int_1
+DEFVAR LF@is_int_2
+POPS LF@op2
+POPS LF@op1
+TYPE LF@type1 LF@op1
+TYPE LF@type2 LF@op2
+JUMPIFEQ gt5$ LF@type1 string@nil
+JUMPIFEQ gt5$  LF@type2 string@nil
+JUMPIFNEQ gt5$ LF@type1 LF@type2
+JUMPIFEQ gt_int5$ LF@type1 string@float
 LABEL gt_continue5$
-PUSHS TF@op1
-PUSHS TF@op2
+PUSHS LF@op1
+PUSHS LF@op2
 GTS
 JUMP gt_end5$
 LABEL gt5$
 EXIT int@25
 JUMP gt_end5$
 LABEL gt_int5$
-ISINT TF@is_int_1 TF@op1
-ISINT TF@is_int_2 TF@op2
-JUMPIFNEQ gt5$ TF@is_int_1 TF@is_int_2
+ISINT LF@is_int_1 LF@op1
+ISINT LF@is_int_2 LF@op2
+JUMPIFNEQ gt5$ LF@is_int_1 LF@is_int_2
 JUMP gt_continue5$
 LABEL gt_end5$
+POPFRAME
 POPS GF@$tmp
 PUSHS GF@$tmp
 PUSHS nil@nil
@@ -493,64 +501,66 @@ LABEL $if_end1
 PUSHS LF@arg2
 PUSHS float@0x1.5p+5
 CREATEFRAME
-DEFVAR TF@op1
-DEFVAR TF@op2
-DEFVAR TF@type1
-DEFVAR TF@type2
-DEFVAR TF@res
-DEFVAR TF@tmp
-DEFVAR TF@is_int_1
-DEFVAR TF@is_int_2
-POPS TF@op2
-POPS TF@op1
-TYPE TF@type1 TF@op1
-TYPE TF@type2 TF@op2
-JUMPIFEQ str_int_mul_6$ TF@type1 string@string
-JUMPIFEQ int_str_mul_6$ TF@type2 string@string
-JUMPIFNEQ type_err_6$ TF@type1 string@float
-JUMPIFNEQ type_err_6$ TF@type2 string@float
-ISINT TF@is_int_1 TF@op1
-ISINT TF@is_int_2 TF@op2
-JUMPIFNEQ type_err_6$ TF@is_int_1 TF@is_int_2
-PUSHS TF@op1
-PUSHS TF@op2
+PUSHFRAME
+DEFVAR LF@op1
+DEFVAR LF@op2
+DEFVAR LF@type1
+DEFVAR LF@type2
+DEFVAR LF@res
+DEFVAR LF@tmp
+DEFVAR LF@is_int_1
+DEFVAR LF@is_int_2
+POPS LF@op2
+POPS LF@op1
+TYPE LF@type1 LF@op1
+TYPE LF@type2 LF@op2
+JUMPIFEQ str_int_mul_6$ LF@type1 string@string
+JUMPIFEQ int_str_mul_6$ LF@type2 string@string
+JUMPIFNEQ type_err_6$ LF@type1 string@float
+JUMPIFNEQ type_err_6$ LF@type2 string@float
+ISINT LF@is_int_1 LF@op1
+ISINT LF@is_int_2 LF@op2
+JUMPIFNEQ type_err_6$ LF@is_int_1 LF@is_int_2
+PUSHS LF@op1
+PUSHS LF@op2
 MULS
 JUMP mul_end_6$
 LABEL str_int_mul_6$
-ISINT TF@is_int_2 TF@op2
-JUMPIFNEQ type_err_6$ TF@is_int_2 bool@true
-DEFVAR TF@int_op2
-FLOAT2INT TF@int_op2 TF@op2
-MOVE TF@res string@
-DEFVAR TF@i
-MOVE TF@i int@0
+ISINT LF@is_int_2 LF@op2
+JUMPIFNEQ type_err_6$ LF@is_int_2 bool@true
+DEFVAR LF@int_op2
+FLOAT2INT LF@int_op2 LF@op2
+MOVE LF@res string@
+DEFVAR LF@i
+MOVE LF@i int@0
 LABEL str_int_loop_6$
-JUMPIFEQ str_int_done_6$ TF@i TF@int_op2
-CONCAT TF@res TF@res TF@op1
-ADD TF@i TF@i int@1
+JUMPIFEQ str_int_done_6$ LF@i LF@int_op2
+CONCAT LF@res LF@res LF@op1
+ADD LF@i LF@i int@1
 JUMP str_int_loop_6$
 LABEL str_int_done_6$
-PUSHS TF@res
+PUSHS LF@res
 JUMP mul_end_6$
 LABEL int_str_mul_6$
-ISINT TF@is_int_1 TF@op1
-JUMPIFNEQ type_err_6$ TF@is_int_1 bool@true
-DEFVAR TF@int_op1
-FLOAT2INT TF@int_op1 TF@op1
-MOVE TF@res string@
-DEFVAR TF@i
-MOVE TF@i int@0
+ISINT LF@is_int_1 LF@op1
+JUMPIFNEQ type_err_6$ LF@is_int_1 bool@true
+DEFVAR LF@int_op1
+FLOAT2INT LF@int_op1 LF@op1
+MOVE LF@res string@
+DEFVAR LF@i
+MOVE LF@i int@0
 LABEL int_str_loop_6$
-JUMPIFEQ int_str_done_6$ TF@i TF@int_op1
-CONCAT TF@res TF@res TF@op2
-ADD TF@i TF@i int@1
+JUMPIFEQ int_str_done_6$ LF@i LF@int_op1
+CONCAT LF@res LF@res LF@op2
+ADD LF@i LF@i int@1
 JUMP int_str_loop_6$
 LABEL int_str_done_6$
-PUSHS TF@res
+PUSHS LF@res
 JUMP mul_end_6$
 LABEL type_err_6$
 EXIT int@25
 LABEL mul_end_6$
+POPFRAME
 POPS LF@arg2
 PUSHS LF@arg2
 CALL Ifj_str$
@@ -558,33 +568,35 @@ POPS LF@ansStr4
 PUSHS string@Odpoved\032je\032
 PUSHS LF@ansStr4
 CREATEFRAME
-DEFVAR TF@op1
-DEFVAR TF@op2
-DEFVAR TF@type1
-DEFVAR TF@type2
-DEFVAR TF@res
-DEFVAR TF@is_int_1
-DEFVAR TF@is_int_2
-POPS TF@op2
-POPS TF@op1
-TYPE TF@type1 TF@op1
-TYPE TF@type2 TF@op2
-JUMPIFNEQ str_add_error7$ TF@type1 TF@type2
-JUMPIFEQ str_add7$ TF@type1 string@string
-ISINT TF@is_int_1 TF@op1
-ISINT TF@is_int_2 TF@op2
-JUMPIFNEQ str_add_error7$ TF@is_int_1 TF@is_int_2
-PUSHS TF@op1
-PUSHS TF@op2
+PUSHFRAME
+DEFVAR LF@op1
+DEFVAR LF@op2
+DEFVAR LF@type1
+DEFVAR LF@type2
+DEFVAR LF@res
+DEFVAR LF@is_int_1
+DEFVAR LF@is_int_2
+POPS LF@op2
+POPS LF@op1
+TYPE LF@type1 LF@op1
+TYPE LF@type2 LF@op2
+JUMPIFNEQ str_add_error7$ LF@type1 LF@type2
+JUMPIFEQ str_add7$ LF@type1 string@string
+ISINT LF@is_int_1 LF@op1
+ISINT LF@is_int_2 LF@op2
+JUMPIFNEQ str_add_error7$ LF@is_int_1 LF@is_int_2
+PUSHS LF@op1
+PUSHS LF@op2
 ADDS
 JUMP plus_end7$
 LABEL str_add7$
-CONCAT TF@res TF@op1 TF@op2
-PUSHS TF@res
+CONCAT LF@res LF@op1 LF@op2
+PUSHS LF@res
 JUMP plus_end7$
 LABEL str_add_error7$
 EXIT int@25
 LABEL plus_end7$
+POPFRAME
 POPFRAME
 RETURN
 JUMP $if_end0
@@ -614,33 +626,35 @@ JUMPIFEQS $if_else8
 PUSHS GF@__a
 PUSHS float@0x1.4p+3
 CREATEFRAME
-DEFVAR TF@op1
-DEFVAR TF@op2
-DEFVAR TF@type1
-DEFVAR TF@type2
-DEFVAR TF@res
-DEFVAR TF@is_int_1
-DEFVAR TF@is_int_2
-POPS TF@op2
-POPS TF@op1
-TYPE TF@type1 TF@op1
-TYPE TF@type2 TF@op2
-JUMPIFNEQ str_add_error9$ TF@type1 TF@type2
-JUMPIFEQ str_add9$ TF@type1 string@string
-ISINT TF@is_int_1 TF@op1
-ISINT TF@is_int_2 TF@op2
-JUMPIFNEQ str_add_error9$ TF@is_int_1 TF@is_int_2
-PUSHS TF@op1
-PUSHS TF@op2
+PUSHFRAME
+DEFVAR LF@op1
+DEFVAR LF@op2
+DEFVAR LF@type1
+DEFVAR LF@type2
+DEFVAR LF@res
+DEFVAR LF@is_int_1
+DEFVAR LF@is_int_2
+POPS LF@op2
+POPS LF@op1
+TYPE LF@type1 LF@op1
+TYPE LF@type2 LF@op2
+JUMPIFNEQ str_add_error9$ LF@type1 LF@type2
+JUMPIFEQ str_add9$ LF@type1 string@string
+ISINT LF@is_int_1 LF@op1
+ISINT LF@is_int_2 LF@op2
+JUMPIFNEQ str_add_error9$ LF@is_int_1 LF@is_int_2
+PUSHS LF@op1
+PUSHS LF@op2
 ADDS
 JUMP plus_end9$
 LABEL str_add9$
-CONCAT TF@res TF@op1 TF@op2
-PUSHS TF@res
+CONCAT LF@res LF@op1 LF@op2
+PUSHS LF@res
 JUMP plus_end9$
 LABEL str_add_error9$
 EXIT int@25
 LABEL plus_end9$
+POPFRAME
 POPFRAME
 RETURN
 JUMP $if_end8
@@ -649,14 +663,12 @@ PUSHS nil@nil
 POPFRAME
 RETURN
 LABEL $if_end8
-PUSHS nil@nil
-POPFRAME
 RETURN
 LABEL unicorn$setter
 CREATEFRAME
 PUSHFRAME
-DEFVAR LF@val1
-POPS LF@val1
+DEFVAR LF@val2
+POPS LF@val2
 PUSHS string@Jsem\032jednorozci\032setter,\032ziskal\032jsem\032
 CALL Ifj_write$
 POPS GF@__d
@@ -734,34 +746,36 @@ LABEL $if_start10
 PUSHS LF@myValue3
 PUSHS nil@nil
 CREATEFRAME
-DEFVAR TF@op1
-DEFVAR TF@op2
-DEFVAR TF@type1
-DEFVAR TF@type2
-DEFVAR TF@is_int_1
-DEFVAR TF@is_int_2
-POPS TF@op2
-POPS TF@op1
-TYPE TF@type1 TF@op1
-TYPE TF@type2 TF@op2
-JUMPIFEQ eq_continue11$ TF@type1 string@nil
-JUMPIFEQ eq_continue11$  TF@type2 string@nil
-JUMPIFNEQ eq11$ TF@type1 TF@type2
-JUMPIFEQ eq_int11$ TF@type1 string@float
+PUSHFRAME
+DEFVAR LF@op1
+DEFVAR LF@op2
+DEFVAR LF@type1
+DEFVAR LF@type2
+DEFVAR LF@is_int_1
+DEFVAR LF@is_int_2
+POPS LF@op2
+POPS LF@op1
+TYPE LF@type1 LF@op1
+TYPE LF@type2 LF@op2
+JUMPIFEQ eq_continue11$ LF@type1 string@nil
+JUMPIFEQ eq_continue11$  LF@type2 string@nil
+JUMPIFNEQ eq11$ LF@type1 LF@type2
+JUMPIFEQ eq_int11$ LF@type1 string@float
 LABEL eq_continue11$
-PUSHS TF@op1
-PUSHS TF@op2
+PUSHS LF@op1
+PUSHS LF@op2
 EQS
 JUMP eq_end11$
 LABEL eq11$
 EXIT int@25
 JUMP eq_end11$
 LABEL eq_int11$
-ISINT TF@is_int_1 TF@op1
-ISINT TF@is_int_2 TF@op2
-JUMPIFNEQ eq11$ TF@is_int_1 TF@is_int_2
+ISINT LF@is_int_1 LF@op1
+ISINT LF@is_int_2 LF@op2
+JUMPIFNEQ eq11$ LF@is_int_1 LF@is_int_2
 JUMP eq_continue11$
 LABEL eq_end11$
+POPFRAME
 POPS GF@$tmp
 PUSHS GF@$tmp
 PUSHS nil@nil
@@ -806,61 +820,65 @@ PUSHS LF@valueFromUser3
 PUSHS float@0x0p+0
 PUSHS float@0x1p+1
 CREATEFRAME
-DEFVAR TF@op1
-DEFVAR TF@op2
-DEFVAR TF@type1
-DEFVAR TF@type2
-DEFVAR TF@is_int_1
-DEFVAR TF@is_int_2
-POPS TF@op2
-POPS TF@op1
-TYPE TF@type1 TF@op1
-TYPE TF@type2 TF@op2
-JUMPIFEQ minus14$ TF@type1 string@string
-JUMPIFEQ minus14$ TF@type1 string@bool
-JUMPIFEQ minus14$ TF@type1 string@nil
-JUMPIFEQ minus14$ TF@type2 string@string
-JUMPIFEQ minus14$ TF@type2 string@bool
-JUMPIFEQ minus14$ TF@type2 string@nil
-ISINT TF@is_int_1 TF@op1
-ISINT TF@is_int_2 TF@op2
-JUMPIFNEQ minus14$ TF@is_int_1 TF@is_int_2
-PUSHS TF@op1
-PUSHS TF@op2
+PUSHFRAME
+DEFVAR LF@op1
+DEFVAR LF@op2
+DEFVAR LF@type1
+DEFVAR LF@type2
+DEFVAR LF@is_int_1
+DEFVAR LF@is_int_2
+POPS LF@op2
+POPS LF@op1
+TYPE LF@type1 LF@op1
+TYPE LF@type2 LF@op2
+JUMPIFEQ minus14$ LF@type1 string@string
+JUMPIFEQ minus14$ LF@type1 string@bool
+JUMPIFEQ minus14$ LF@type1 string@nil
+JUMPIFEQ minus14$ LF@type2 string@string
+JUMPIFEQ minus14$ LF@type2 string@bool
+JUMPIFEQ minus14$ LF@type2 string@nil
+ISINT LF@is_int_1 LF@op1
+ISINT LF@is_int_2 LF@op2
+JUMPIFNEQ minus14$ LF@is_int_1 LF@is_int_2
+PUSHS LF@op1
+PUSHS LF@op2
 SUBS
 JUMP minus_end14$
 LABEL minus14$
 EXIT int@25
 LABEL minus_end14$
+POPFRAME
 CREATEFRAME
-DEFVAR TF@op1
-DEFVAR TF@op2
-DEFVAR TF@type1
-DEFVAR TF@type2
-DEFVAR TF@is_int_1
-DEFVAR TF@is_int_2
-POPS TF@op2
-POPS TF@op1
-TYPE TF@type1 TF@op1
-TYPE TF@type2 TF@op2
-JUMPIFEQ gt15$ TF@type1 string@nil
-JUMPIFEQ gt15$  TF@type2 string@nil
-JUMPIFNEQ gt15$ TF@type1 TF@type2
-JUMPIFEQ gt_int15$ TF@type1 string@float
+PUSHFRAME
+DEFVAR LF@op1
+DEFVAR LF@op2
+DEFVAR LF@type1
+DEFVAR LF@type2
+DEFVAR LF@is_int_1
+DEFVAR LF@is_int_2
+POPS LF@op2
+POPS LF@op1
+TYPE LF@type1 LF@op1
+TYPE LF@type2 LF@op2
+JUMPIFEQ gt15$ LF@type1 string@nil
+JUMPIFEQ gt15$  LF@type2 string@nil
+JUMPIFNEQ gt15$ LF@type1 LF@type2
+JUMPIFEQ gt_int15$ LF@type1 string@float
 LABEL gt_continue15$
-PUSHS TF@op1
-PUSHS TF@op2
+PUSHS LF@op1
+PUSHS LF@op2
 GTS
 JUMP gt_end15$
 LABEL gt15$
 EXIT int@25
 JUMP gt_end15$
 LABEL gt_int15$
-ISINT TF@is_int_1 TF@op1
-ISINT TF@is_int_2 TF@op2
-JUMPIFNEQ gt15$ TF@is_int_1 TF@is_int_2
+ISINT LF@is_int_1 LF@op1
+ISINT LF@is_int_2 LF@op2
+JUMPIFNEQ gt15$ LF@is_int_1 LF@is_int_2
 JUMP gt_continue15$
 LABEL gt_end15$
+POPFRAME
 POPS GF@$tmp
 PUSHS GF@$tmp
 PUSHS nil@nil
@@ -880,32 +898,34 @@ POPS GF@__d
 PUSHS LF@valueFromUser3
 PUSHS float@0x1p+0
 CREATEFRAME
-DEFVAR TF@op1
-DEFVAR TF@op2
-DEFVAR TF@type1
-DEFVAR TF@type2
-DEFVAR TF@is_int_1
-DEFVAR TF@is_int_2
-POPS TF@op2
-POPS TF@op1
-TYPE TF@type1 TF@op1
-TYPE TF@type2 TF@op2
-JUMPIFEQ minus16$ TF@type1 string@string
-JUMPIFEQ minus16$ TF@type1 string@bool
-JUMPIFEQ minus16$ TF@type1 string@nil
-JUMPIFEQ minus16$ TF@type2 string@string
-JUMPIFEQ minus16$ TF@type2 string@bool
-JUMPIFEQ minus16$ TF@type2 string@nil
-ISINT TF@is_int_1 TF@op1
-ISINT TF@is_int_2 TF@op2
-JUMPIFNEQ minus16$ TF@is_int_1 TF@is_int_2
-PUSHS TF@op1
-PUSHS TF@op2
+PUSHFRAME
+DEFVAR LF@op1
+DEFVAR LF@op2
+DEFVAR LF@type1
+DEFVAR LF@type2
+DEFVAR LF@is_int_1
+DEFVAR LF@is_int_2
+POPS LF@op2
+POPS LF@op1
+TYPE LF@type1 LF@op1
+TYPE LF@type2 LF@op2
+JUMPIFEQ minus16$ LF@type1 string@string
+JUMPIFEQ minus16$ LF@type1 string@bool
+JUMPIFEQ minus16$ LF@type1 string@nil
+JUMPIFEQ minus16$ LF@type2 string@string
+JUMPIFEQ minus16$ LF@type2 string@bool
+JUMPIFEQ minus16$ LF@type2 string@nil
+ISINT LF@is_int_1 LF@op1
+ISINT LF@is_int_2 LF@op2
+JUMPIFNEQ minus16$ LF@is_int_1 LF@is_int_2
+PUSHS LF@op1
+PUSHS LF@op2
 SUBS
 JUMP minus_end16$
 LABEL minus16$
 EXIT int@25
 LABEL minus_end16$
+POPFRAME
 POPS LF@valueFromUser3
 PUSHS LF@valueFromUser3
 CALL Ifj_str$

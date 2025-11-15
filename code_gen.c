@@ -542,10 +542,10 @@ void code_gen_function(Ast *func){
         printf("LABEL %s$setter\n",func->ast.setter.name);
         printf("CREATEFRAME\n");
         printf("PUSHFRAME\n");
-        printf("DEFVAR LF@%s%d\n",func->ast.setter.param,func->ast.setter.functionDepth);
-        printf("POPS LF@%s%d\n",func->ast.setter.param,func->ast.setter.functionDepth);
+        printf("DEFVAR LF@%s%d\n",func->ast.setter.param,func->ast.setter.paramDepth);
+        printf("POPS LF@%s%d\n",func->ast.setter.param,func->ast.setter.paramDepth);
         clear_defined_vars();
-        add_defined_var(func->ast.setter.param, func->ast.setter.functionDepth);
+        add_defined_var(func->ast.setter.param, func->ast.setter.paramDepth);
         define_all_local_vars(func->ast.setter.body);
         code_gen_block(func->ast.setter.body);
     }
@@ -714,199 +714,208 @@ void code_gen_expression(Ast *expression){
             case TOKEN_MUL: {
                 unsigned long int counter = new_label_id();
                 printf("CREATEFRAME\n");
-                printf("DEFVAR TF@op1\n");
-                printf("DEFVAR TF@op2\n");
-                printf("DEFVAR TF@type1\n");
-                printf("DEFVAR TF@type2\n");
-                printf("DEFVAR TF@res\n");
-                printf("DEFVAR TF@tmp\n");
-                printf("DEFVAR TF@is_int_1\n");
-                printf("DEFVAR TF@is_int_2\n");
+                printf("PUSHFRAME\n");
+                printf("DEFVAR LF@op1\n");
+                printf("DEFVAR LF@op2\n");
+                printf("DEFVAR LF@type1\n");
+                printf("DEFVAR LF@type2\n");
+                printf("DEFVAR LF@res\n");
+                printf("DEFVAR LF@tmp\n");
+                printf("DEFVAR LF@is_int_1\n");
+                printf("DEFVAR LF@is_int_2\n");
 
-                printf("POPS TF@op2\n");
-                printf("POPS TF@op1\n");
+                printf("POPS LF@op2\n");
+                printf("POPS LF@op1\n");
 
-                printf("TYPE TF@type1 TF@op1\n");
-                printf("TYPE TF@type2 TF@op2\n");
+                printf("TYPE LF@type1 LF@op1\n");
+                printf("TYPE LF@type2 LF@op2\n");
 
-                printf("JUMPIFEQ str_int_mul_%ld$ TF@type1 string@string\n", counter);
-                printf("JUMPIFEQ int_str_mul_%ld$ TF@type2 string@string\n", counter);
+                printf("JUMPIFEQ str_int_mul_%ld$ LF@type1 string@string\n", counter);
+                printf("JUMPIFEQ int_str_mul_%ld$ LF@type2 string@string\n", counter);
 
-                printf("JUMPIFNEQ type_err_%ld$ TF@type1 string@float\n", counter);
-                printf("JUMPIFNEQ type_err_%ld$ TF@type2 string@float\n", counter);
+                printf("JUMPIFNEQ type_err_%ld$ LF@type1 string@float\n", counter);
+                printf("JUMPIFNEQ type_err_%ld$ LF@type2 string@float\n", counter);
 
-                printf("ISINT TF@is_int_1 TF@op1\n");
-                printf("ISINT TF@is_int_2 TF@op2\n");
-                printf("JUMPIFNEQ type_err_%ld$ TF@is_int_1 TF@is_int_2\n",counter);
+                printf("ISINT LF@is_int_1 LF@op1\n");
+                printf("ISINT LF@is_int_2 LF@op2\n");
+                printf("JUMPIFNEQ type_err_%ld$ LF@is_int_1 LF@is_int_2\n",counter);
 
-                printf("PUSHS TF@op1\n");
-                printf("PUSHS TF@op2\n");
+                printf("PUSHS LF@op1\n");
+                printf("PUSHS LF@op2\n");
                 printf("MULS\n");
                 printf("JUMP mul_end_%ld$\n", counter);
 
                 printf("LABEL str_int_mul_%ld$\n", counter);
-                printf("ISINT TF@is_int_2 TF@op2\n");
-                printf("JUMPIFNEQ type_err_%ld$ TF@is_int_2 bool@true\n", counter);
-                printf("DEFVAR TF@int_op2\n");               
-                printf("FLOAT2INT TF@int_op2 TF@op2\n");
-                printf("MOVE TF@res string@\n");
-                printf("DEFVAR TF@i\n");
-                printf("MOVE TF@i int@0\n");
+                printf("ISINT LF@is_int_2 LF@op2\n");
+                printf("JUMPIFNEQ type_err_%ld$ LF@is_int_2 bool@true\n", counter);
+                printf("DEFVAR LF@int_op2\n");               
+                printf("FLOAT2INT LF@int_op2 LF@op2\n");
+                printf("MOVE LF@res string@\n");
+                printf("DEFVAR LF@i\n");
+                printf("MOVE LF@i int@0\n");
                 printf("LABEL str_int_loop_%ld$\n", counter);
-                printf("JUMPIFEQ str_int_done_%ld$ TF@i TF@int_op2\n", counter);
-                printf("CONCAT TF@res TF@res TF@op1\n");
-                printf("ADD TF@i TF@i int@1\n");
+                printf("JUMPIFEQ str_int_done_%ld$ LF@i LF@int_op2\n", counter);
+                printf("CONCAT LF@res LF@res LF@op1\n");
+                printf("ADD LF@i LF@i int@1\n");
                 printf("JUMP str_int_loop_%ld$\n", counter);
                 printf("LABEL str_int_done_%ld$\n", counter);
-                printf("PUSHS TF@res\n");
+                printf("PUSHS LF@res\n");
                 printf("JUMP mul_end_%ld$\n", counter);
 
                 printf("LABEL int_str_mul_%ld$\n", counter);
-                printf("ISINT TF@is_int_1 TF@op1\n");
-                printf("JUMPIFNEQ type_err_%ld$ TF@is_int_1 bool@true\n", counter);
-                printf("DEFVAR TF@int_op1\n");               
-                printf("FLOAT2INT TF@int_op1 TF@op1\n"); 
-                printf("MOVE TF@res string@\n");
-                printf("DEFVAR TF@i\n");
-                printf("MOVE TF@i int@0\n");
+                printf("ISINT LF@is_int_1 LF@op1\n");
+                printf("JUMPIFNEQ type_err_%ld$ LF@is_int_1 bool@true\n", counter);
+                printf("DEFVAR LF@int_op1\n");               
+                printf("FLOAT2INT LF@int_op1 LF@op1\n"); 
+                printf("MOVE LF@res string@\n");
+                printf("DEFVAR LF@i\n");
+                printf("MOVE LF@i int@0\n");
                 printf("LABEL int_str_loop_%ld$\n", counter);
-                printf("JUMPIFEQ int_str_done_%ld$ TF@i TF@int_op1\n", counter);
-                printf("CONCAT TF@res TF@res TF@op2\n");
-                printf("ADD TF@i TF@i int@1\n");
+                printf("JUMPIFEQ int_str_done_%ld$ LF@i LF@int_op1\n", counter);
+                printf("CONCAT LF@res LF@res LF@op2\n");
+                printf("ADD LF@i LF@i int@1\n");
                 printf("JUMP int_str_loop_%ld$\n", counter);
                 printf("LABEL int_str_done_%ld$\n", counter);
-                printf("PUSHS TF@res\n");
+                printf("PUSHS LF@res\n");
                 printf("JUMP mul_end_%ld$\n", counter);
 
                 printf("LABEL type_err_%ld$\n", counter);
                 printf("EXIT int@25\n");
 
                 printf("LABEL mul_end_%ld$\n", counter);
+                printf("POPFRAME\n");
                 break;
             }
             case TOKEN_PLUS:
             {
                 unsigned long int counter=new_label_id();
                 printf("CREATEFRAME\n");
-                printf("DEFVAR TF@op1\n");
-                printf("DEFVAR TF@op2\n");
-                printf("DEFVAR TF@type1\n");
-                printf("DEFVAR TF@type2\n");
-                printf("DEFVAR TF@res\n");
-                printf("DEFVAR TF@is_int_1\n");
-                printf("DEFVAR TF@is_int_2\n");
+                printf("PUSHFRAME\n");
+                printf("DEFVAR LF@op1\n");
+                printf("DEFVAR LF@op2\n");
+                printf("DEFVAR LF@type1\n");
+                printf("DEFVAR LF@type2\n");
+                printf("DEFVAR LF@res\n");
+                printf("DEFVAR LF@is_int_1\n");
+                printf("DEFVAR LF@is_int_2\n");
 
-                printf("POPS TF@op2\n");  
-                printf("POPS TF@op1\n");  
+                printf("POPS LF@op2\n");  
+                printf("POPS LF@op1\n");  
 
-                printf("TYPE TF@type1 TF@op1\n");
-                printf("TYPE TF@type2 TF@op2\n");
+                printf("TYPE LF@type1 LF@op1\n");
+                printf("TYPE LF@type2 LF@op2\n");
 
-                printf("JUMPIFNEQ str_add_error%ld$ TF@type1 TF@type2\n",counter);
+                printf("JUMPIFNEQ str_add_error%ld$ LF@type1 LF@type2\n",counter);
 
-                printf("JUMPIFEQ str_add%ld$ TF@type1 string@string\n",counter);
+                printf("JUMPIFEQ str_add%ld$ LF@type1 string@string\n",counter);
 
-                printf("ISINT TF@is_int_1 TF@op1\n");
-                printf("ISINT TF@is_int_2 TF@op2\n");
-                printf("JUMPIFNEQ str_add_error%ld$ TF@is_int_1 TF@is_int_2\n",counter);
+                printf("ISINT LF@is_int_1 LF@op1\n");
+                printf("ISINT LF@is_int_2 LF@op2\n");
+                printf("JUMPIFNEQ str_add_error%ld$ LF@is_int_1 LF@is_int_2\n",counter);
 
-                printf("PUSHS TF@op1\n");
-                printf("PUSHS TF@op2\n");
+                printf("PUSHS LF@op1\n");
+                printf("PUSHS LF@op2\n");
                 printf("ADDS\n");
                 printf("JUMP plus_end%ld$\n",counter);
 
                 printf("LABEL str_add%ld$\n",counter);
-                printf("CONCAT TF@res TF@op1 TF@op2\n");
-                printf("PUSHS TF@res\n");
+                printf("CONCAT LF@res LF@op1 LF@op2\n");
+                printf("PUSHS LF@res\n");
                 printf("JUMP plus_end%ld$\n",counter);
 
                 printf("LABEL str_add_error%ld$\n",counter);
                 printf("EXIT int@25\n");
                 printf("LABEL plus_end%ld$\n",counter);
+                printf("POPFRAME\n");
                 break;
             }
             case TOKEN_MINUS:{
                 unsigned long int counter=new_label_id();
                 printf("CREATEFRAME\n");
-                printf("DEFVAR TF@op1\n");
-                printf("DEFVAR TF@op2\n");
-                printf("DEFVAR TF@type1\n");
-                printf("DEFVAR TF@type2\n");
-                printf("DEFVAR TF@is_int_1\n");
-                printf("DEFVAR TF@is_int_2\n");
+                printf("PUSHFRAME\n");
+                printf("DEFVAR LF@op1\n");
+                printf("DEFVAR LF@op2\n");
+                printf("DEFVAR LF@type1\n");
+                printf("DEFVAR LF@type2\n");
+                printf("DEFVAR LF@is_int_1\n");
+                printf("DEFVAR LF@is_int_2\n");
 
-                printf("POPS TF@op2\n");  
-                printf("POPS TF@op1\n");
-                printf("TYPE TF@type1 TF@op1\n");
-                printf("TYPE TF@type2 TF@op2\n");
-                printf("JUMPIFEQ minus%ld$ TF@type1 string@string\n",counter);
-                printf("JUMPIFEQ minus%ld$ TF@type1 string@bool\n",counter);
-                printf("JUMPIFEQ minus%ld$ TF@type1 string@nil\n",counter);
+                printf("POPS LF@op2\n");  
+                printf("POPS LF@op1\n");
+                printf("TYPE LF@type1 LF@op1\n");
+                printf("TYPE LF@type2 LF@op2\n");
+                printf("JUMPIFEQ minus%ld$ LF@type1 string@string\n",counter);
+                printf("JUMPIFEQ minus%ld$ LF@type1 string@bool\n",counter);
+                printf("JUMPIFEQ minus%ld$ LF@type1 string@nil\n",counter);
 
-                printf("JUMPIFEQ minus%ld$ TF@type2 string@string\n",counter);
-                printf("JUMPIFEQ minus%ld$ TF@type2 string@bool\n",counter);
-                printf("JUMPIFEQ minus%ld$ TF@type2 string@nil\n",counter);
+                printf("JUMPIFEQ minus%ld$ LF@type2 string@string\n",counter);
+                printf("JUMPIFEQ minus%ld$ LF@type2 string@bool\n",counter);
+                printf("JUMPIFEQ minus%ld$ LF@type2 string@nil\n",counter);
 
-                printf("ISINT TF@is_int_1 TF@op1\n");
-                printf("ISINT TF@is_int_2 TF@op2\n");
-                printf("JUMPIFNEQ minus%ld$ TF@is_int_1 TF@is_int_2\n",counter);
+                printf("ISINT LF@is_int_1 LF@op1\n");
+                printf("ISINT LF@is_int_2 LF@op2\n");
+                printf("JUMPIFNEQ minus%ld$ LF@is_int_1 LF@is_int_2\n",counter);
 
-                printf("PUSHS TF@op1\n");
-                printf("PUSHS TF@op2\n");
+                printf("PUSHS LF@op1\n");
+                printf("PUSHS LF@op2\n");
                 printf("SUBS\n");
                 printf("JUMP minus_end%ld$\n",counter);  
                 
                 printf("LABEL minus%ld$\n",counter);
                 printf("EXIT int@25\n");
                 printf("LABEL minus_end%ld$\n",counter);
+                printf("POPFRAME\n");
                 break;
             }
             case TOKEN_DIV:{
                 unsigned long int counter=new_label_id();
                 printf("CREATEFRAME\n");
-                printf("DEFVAR TF@op1\n");
-                printf("DEFVAR TF@op2\n");
-                printf("DEFVAR TF@type1\n");
-                printf("DEFVAR TF@type2\n");
+                printf("PUSHFRAME\n");
+                printf("DEFVAR LF@op1\n");
+                printf("DEFVAR LF@op2\n");
+                printf("DEFVAR LF@type1\n");
+                printf("DEFVAR LF@type2\n");
 
-                printf("POPS TF@op2\n");  
-                printf("POPS TF@op1\n");
-                printf("TYPE TF@type1 TF@op1\n");
-                printf("TYPE TF@type2 TF@op2\n");
-                printf("JUMPIFNEQ div%ld$ TF@type1 string@float\n",counter);
-                printf("JUMPIFNEQ div%ld$ TF@type2 string@float\n",counter);
+                printf("POPS LF@op2\n");  
+                printf("POPS LF@op1\n");
+                printf("TYPE LF@type1 LF@op1\n");
+                printf("TYPE LF@type2 LF@op2\n");
+                printf("JUMPIFNEQ div%ld$ LF@type1 string@float\n",counter);
+                printf("JUMPIFNEQ div%ld$ LF@type2 string@float\n",counter);
 
-                printf("PUSHS TF@op1\n");
-                printf("PUSHS TF@op2\n");
+                printf("PUSHS LF@op1\n");
+                printf("PUSHS LF@op2\n");
                 printf("DIVS\n");
                 printf("JUMP div_end%ld$\n",counter);  
                 
                 printf("LABEL div%ld$\n",counter);
                 printf("EXIT int@25\n");
                 printf("LABEL div_end%ld$\n",counter);
+                printf("POPFRAME\n");
                 break;
             }
             case TOKEN_LT:{
                 unsigned long int counter=new_label_id();
                 printf("CREATEFRAME\n");
-                printf("DEFVAR TF@op1\n");
-                printf("DEFVAR TF@op2\n");
-                printf("DEFVAR TF@type1\n");
-                printf("DEFVAR TF@type2\n");
-                printf("DEFVAR TF@is_int_1\n");
-                printf("DEFVAR TF@is_int_2\n");
+                printf("PUSHFRAME\n");
+                printf("DEFVAR LF@op1\n");
+                printf("DEFVAR LF@op2\n");
+                printf("DEFVAR LF@type1\n");
+                printf("DEFVAR LF@type2\n");
+                printf("DEFVAR LF@is_int_1\n");
+                printf("DEFVAR LF@is_int_2\n");
 
-                printf("POPS TF@op2\n");  
-                printf("POPS TF@op1\n");
-                printf("TYPE TF@type1 TF@op1\n");
-                printf("TYPE TF@type2 TF@op2\n");
-                printf("JUMPIFEQ lt%ld$ TF@type1 string@nil\n",counter);
-                printf("JUMPIFEQ lt%ld$  TF@type2 string@nil\n",counter);
-                printf("JUMPIFNEQ lt%ld$ TF@type1 TF@type2\n",counter);
-                printf("JUMPIFEQ lt_int%ld$ TF@type1 string@float\n",counter);
+                printf("POPS LF@op2\n");  
+                printf("POPS LF@op1\n");
+                printf("TYPE LF@type1 LF@op1\n");
+                printf("TYPE LF@type2 LF@op2\n");
+                printf("JUMPIFEQ lt%ld$ LF@type1 string@nil\n",counter);
+                printf("JUMPIFEQ lt%ld$  LF@type2 string@nil\n",counter);
+                printf("JUMPIFNEQ lt%ld$ LF@type1 LF@type2\n",counter);
+                printf("JUMPIFEQ lt_int%ld$ LF@type1 string@float\n",counter);
                 printf("LABEL lt_continue%ld$\n",counter);
-                printf("PUSHS TF@op1\n");
-                printf("PUSHS TF@op2\n");
+                printf("PUSHS LF@op1\n");
+                printf("PUSHS LF@op2\n");
                 printf("LTS\n");
                 printf("JUMP lt_end%ld$\n",counter);  
                 
@@ -915,36 +924,38 @@ void code_gen_expression(Ast *expression){
                 printf("JUMP lt_end%ld$\n",counter);
 
                 printf("LABEL lt_int%ld$\n",counter);
-                printf("ISINT TF@is_int_1 TF@op1\n");
-                printf("ISINT TF@is_int_2 TF@op2\n");
-                printf("JUMPIFNEQ lt%ld$ TF@is_int_1 TF@is_int_2\n",counter);
+                printf("ISINT LF@is_int_1 LF@op1\n");
+                printf("ISINT LF@is_int_2 LF@op2\n");
+                printf("JUMPIFNEQ lt%ld$ LF@is_int_1 LF@is_int_2\n",counter);
                 printf("JUMP lt_continue%ld$\n",counter);
 
                 printf("LABEL lt_end%ld$\n",counter);
+                printf("POPFRAME\n");
                 break;
             }
             case TOKEN_GT:{
                 unsigned long int counter=new_label_id();
                 printf("CREATEFRAME\n");
-                printf("DEFVAR TF@op1\n");
-                printf("DEFVAR TF@op2\n");
-                printf("DEFVAR TF@type1\n");
-                printf("DEFVAR TF@type2\n");
-                printf("DEFVAR TF@is_int_1\n");
-                printf("DEFVAR TF@is_int_2\n");
+                printf("PUSHFRAME\n");
+                printf("DEFVAR LF@op1\n");
+                printf("DEFVAR LF@op2\n");
+                printf("DEFVAR LF@type1\n");
+                printf("DEFVAR LF@type2\n");
+                printf("DEFVAR LF@is_int_1\n");
+                printf("DEFVAR LF@is_int_2\n");
 
-                printf("POPS TF@op2\n");  
-                printf("POPS TF@op1\n");
-                printf("TYPE TF@type1 TF@op1\n");
-                printf("TYPE TF@type2 TF@op2\n");
-                printf("JUMPIFEQ gt%ld$ TF@type1 string@nil\n",counter);
-                printf("JUMPIFEQ gt%ld$  TF@type2 string@nil\n",counter);
-                printf("JUMPIFNEQ gt%ld$ TF@type1 TF@type2\n",counter);
-                printf("JUMPIFEQ gt_int%ld$ TF@type1 string@float\n",counter);
+                printf("POPS LF@op2\n");  
+                printf("POPS LF@op1\n");
+                printf("TYPE LF@type1 LF@op1\n");
+                printf("TYPE LF@type2 LF@op2\n");
+                printf("JUMPIFEQ gt%ld$ LF@type1 string@nil\n",counter);
+                printf("JUMPIFEQ gt%ld$  LF@type2 string@nil\n",counter);
+                printf("JUMPIFNEQ gt%ld$ LF@type1 LF@type2\n",counter);
+                printf("JUMPIFEQ gt_int%ld$ LF@type1 string@float\n",counter);
                 printf("LABEL gt_continue%ld$\n",counter);
 
-                printf("PUSHS TF@op1\n");
-                printf("PUSHS TF@op2\n");
+                printf("PUSHS LF@op1\n");
+                printf("PUSHS LF@op2\n");
                 printf("GTS\n");
                 printf("JUMP gt_end%ld$\n",counter);  
                 
@@ -953,37 +964,39 @@ void code_gen_expression(Ast *expression){
                 printf("JUMP gt_end%ld$\n",counter);
 
                 printf("LABEL gt_int%ld$\n",counter);
-                printf("ISINT TF@is_int_1 TF@op1\n");
-                printf("ISINT TF@is_int_2 TF@op2\n");
-                printf("JUMPIFNEQ gt%ld$ TF@is_int_1 TF@is_int_2\n",counter);
+                printf("ISINT LF@is_int_1 LF@op1\n");
+                printf("ISINT LF@is_int_2 LF@op2\n");
+                printf("JUMPIFNEQ gt%ld$ LF@is_int_1 LF@is_int_2\n",counter);
                 printf("JUMP gt_continue%ld$\n",counter);
                 printf("LABEL gt_end%ld$\n",counter);
+                printf("POPFRAME\n");
                 break;
             }
             case TOKEN_EQ:{
                 unsigned long int counter=new_label_id();
                 printf("CREATEFRAME\n");
-                printf("DEFVAR TF@op1\n");
-                printf("DEFVAR TF@op2\n");
-                printf("DEFVAR TF@type1\n");
-                printf("DEFVAR TF@type2\n");
-                printf("DEFVAR TF@is_int_1\n");
-                printf("DEFVAR TF@is_int_2\n");
+                printf("PUSHFRAME\n");
+                printf("DEFVAR LF@op1\n");
+                printf("DEFVAR LF@op2\n");
+                printf("DEFVAR LF@type1\n");
+                printf("DEFVAR LF@type2\n");
+                printf("DEFVAR LF@is_int_1\n");
+                printf("DEFVAR LF@is_int_2\n");
 
-                printf("POPS TF@op2\n");  
-                printf("POPS TF@op1\n");
+                printf("POPS LF@op2\n");  
+                printf("POPS LF@op1\n");
 
-                printf("TYPE TF@type1 TF@op1\n");
-                printf("TYPE TF@type2 TF@op2\n");
+                printf("TYPE LF@type1 LF@op1\n");
+                printf("TYPE LF@type2 LF@op2\n");
 
-                printf("JUMPIFEQ eq_continue%ld$ TF@type1 string@nil\n",counter);
-                printf("JUMPIFEQ eq_continue%ld$  TF@type2 string@nil\n",counter);
-                printf("JUMPIFNEQ eq%ld$ TF@type1 TF@type2\n",counter);
-                printf("JUMPIFEQ eq_int%ld$ TF@type1 string@float\n",counter);
+                printf("JUMPIFEQ eq_continue%ld$ LF@type1 string@nil\n",counter);
+                printf("JUMPIFEQ eq_continue%ld$  LF@type2 string@nil\n",counter);
+                printf("JUMPIFNEQ eq%ld$ LF@type1 LF@type2\n",counter);
+                printf("JUMPIFEQ eq_int%ld$ LF@type1 string@float\n",counter);
                 printf("LABEL eq_continue%ld$\n",counter);
 
-                printf("PUSHS TF@op1\n");
-                printf("PUSHS TF@op2\n");
+                printf("PUSHS LF@op1\n");
+                printf("PUSHS LF@op2\n");
                 printf("EQS\n");
                 printf("JUMP eq_end%ld$\n",counter);  
                 
@@ -992,37 +1005,39 @@ void code_gen_expression(Ast *expression){
                 printf("JUMP eq_end%ld$\n",counter);
 
                 printf("LABEL eq_int%ld$\n",counter);
-                printf("ISINT TF@is_int_1 TF@op1\n");
-                printf("ISINT TF@is_int_2 TF@op2\n");
-                printf("JUMPIFNEQ eq%ld$ TF@is_int_1 TF@is_int_2\n",counter);
+                printf("ISINT LF@is_int_1 LF@op1\n");
+                printf("ISINT LF@is_int_2 LF@op2\n");
+                printf("JUMPIFNEQ eq%ld$ LF@is_int_1 LF@is_int_2\n",counter);
                 printf("JUMP eq_continue%ld$\n",counter);
                 printf("LABEL eq_end%ld$\n",counter);
+                printf("POPFRAME\n");
                 break;
             }
             case TOKEN_NEQ:{
                 unsigned long int counter=new_label_id();
                 printf("CREATEFRAME\n");
-                printf("DEFVAR TF@op1\n");
-                printf("DEFVAR TF@op2\n");
-                printf("DEFVAR TF@type1\n");
-                printf("DEFVAR TF@type2\n");
-                printf("DEFVAR TF@is_int_1\n");
-                printf("DEFVAR TF@is_int_2\n");
+                printf("PUSHFRAME\n");
+                printf("DEFVAR LF@op1\n");
+                printf("DEFVAR LF@op2\n");
+                printf("DEFVAR LF@type1\n");
+                printf("DEFVAR LF@type2\n");
+                printf("DEFVAR LF@is_int_1\n");
+                printf("DEFVAR LF@is_int_2\n");
 
-                printf("POPS TF@op2\n");  
-                printf("POPS TF@op1\n");
+                printf("POPS LF@op2\n");  
+                printf("POPS LF@op1\n");
 
-                printf("TYPE TF@type1 TF@op1\n");
-                printf("TYPE TF@type2 TF@op2\n");
+                printf("TYPE LF@type1 LF@op1\n");
+                printf("TYPE LF@type2 LF@op2\n");
 
-                printf("JUMPIFEQ neq_continue%ld$ TF@type1 string@nil\n",counter);
-                printf("JUMPIFEQ neq_continue%ld$  TF@type2 string@nil\n",counter);
-                printf("JUMPIFNEQ neq%ld$ TF@type1 TF@type2\n",counter);
-                printf("JUMPIFEQ neq_int%ld$ TF@type1 string@float\n",counter);
+                printf("JUMPIFEQ neq_continue%ld$ LF@type1 string@nil\n",counter);
+                printf("JUMPIFEQ neq_continue%ld$  LF@type2 string@nil\n",counter);
+                printf("JUMPIFNEQ neq%ld$ LF@type1 LF@type2\n",counter);
+                printf("JUMPIFEQ neq_int%ld$ LF@type1 string@float\n",counter);
                 printf("LABEL neq_continue%ld$\n",counter);
 
-                printf("PUSHS TF@op1\n");
-                printf("PUSHS TF@op2\n");
+                printf("PUSHS LF@op1\n");
+                printf("PUSHS LF@op2\n");
                 printf("EQS\n");
                 printf("NOTS\n");
                 printf("JUMP neq_end%ld$\n",counter);  
@@ -1032,35 +1047,37 @@ void code_gen_expression(Ast *expression){
                 printf("JUMP neq_end%ld$\n",counter);
 
                 printf("LABEL neq_int%ld$\n",counter);
-                printf("ISINT TF@is_int_1 TF@op1\n");
-                printf("ISINT TF@is_int_2 TF@op2\n");
-                printf("JUMPIFNEQ neq%ld$ TF@is_int_1 TF@is_int_2\n",counter);
+                printf("ISINT LF@is_int_1 LF@op1\n");
+                printf("ISINT LF@is_int_2 LF@op2\n");
+                printf("JUMPIFNEQ neq%ld$ LF@is_int_1 LF@is_int_2\n",counter);
                 printf("JUMP neq_continue%ld$\n",counter);
                 printf("LABEL neq_end%ld$\n",counter);
+                printf("POPFRAME\n");
                 break;
             }
             case TOKEN_GE:{
                 unsigned long int counter=new_label_id();
                 printf("CREATEFRAME\n");
-                printf("DEFVAR TF@op1\n");
-                printf("DEFVAR TF@op2\n");
-                printf("DEFVAR TF@type1\n");
-                printf("DEFVAR TF@type2\n");
-                printf("DEFVAR TF@is_int_1\n");
-                printf("DEFVAR TF@is_int_2\n");
+                printf("PUSHFRAME\n");
+                printf("DEFVAR LF@op1\n");
+                printf("DEFVAR LF@op2\n");
+                printf("DEFVAR LF@type1\n");
+                printf("DEFVAR LF@type2\n");
+                printf("DEFVAR LF@is_int_1\n");
+                printf("DEFVAR LF@is_int_2\n");
 
-                printf("POPS TF@op2\n");  
-                printf("POPS TF@op1\n");
-                printf("TYPE TF@type1 TF@op1\n");
-                printf("TYPE TF@type2 TF@op2\n");
-                printf("JUMPIFEQ ge%ld$ TF@type1 string@nil\n",counter);
-                printf("JUMPIFEQ ge%ld$  TF@type2 string@nil\n",counter);
-                printf("JUMPIFNEQ ge%ld$ TF@type1 TF@type2\n",counter);
-                printf("JUMPIFEQ ge_int%ld$ TF@type1 string@float\n",counter);
+                printf("POPS LF@op2\n");  
+                printf("POPS LF@op1\n");
+                printf("TYPE LF@type1 LF@op1\n");
+                printf("TYPE LF@type2 LF@op2\n");
+                printf("JUMPIFEQ ge%ld$ LF@type1 string@nil\n",counter);
+                printf("JUMPIFEQ ge%ld$  LF@type2 string@nil\n",counter);
+                printf("JUMPIFNEQ ge%ld$ LF@type1 LF@type2\n",counter);
+                printf("JUMPIFEQ ge_int%ld$ LF@type1 string@float\n",counter);
                 printf("LABEL ge_continue%ld$\n",counter);
 
-                printf("PUSHS TF@op1\n");
-                printf("PUSHS TF@op2\n");
+                printf("PUSHS LF@op1\n");
+                printf("PUSHS LF@op2\n");
                 printf("LTS\n");
                 printf("NOTS\n");
                 printf("JUMP ge_end%ld$\n",counter);  
@@ -1070,35 +1087,37 @@ void code_gen_expression(Ast *expression){
                 printf("JUMP ge_end%ld$\n",counter);
 
                 printf("LABEL ge_int%ld$\n",counter);
-                printf("ISINT TF@is_int_1 TF@op1\n");
-                printf("ISINT TF@is_int_2 TF@op2\n");
-                printf("JUMPIFNEQ ge%ld$ TF@is_int_1 TF@is_int_2\n",counter);
+                printf("ISINT LF@is_int_1 LF@op1\n");
+                printf("ISINT LF@is_int_2 LF@op2\n");
+                printf("JUMPIFNEQ ge%ld$ LF@is_int_1 LF@is_int_2\n",counter);
                 printf("JUMP ge_continue%ld$\n",counter);
                 printf("LABEL ge_end%ld$\n",counter);
+                printf("POPFRAME\n");
                 break;
             }
             case TOKEN_LE:{
                 unsigned long int counter=new_label_id();
                 printf("CREATEFRAME\n");
-                printf("DEFVAR TF@op1\n");
-                printf("DEFVAR TF@op2\n");
-                printf("DEFVAR TF@type1\n");
-                printf("DEFVAR TF@type2\n");
-                printf("DEFVAR TF@is_int_1\n");
-                printf("DEFVAR TF@is_int_2\n");
+                printf("PUSHFRAME\n");
+                printf("DEFVAR LF@op1\n");
+                printf("DEFVAR LF@op2\n");
+                printf("DEFVAR LF@type1\n");
+                printf("DEFVAR LF@type2\n");
+                printf("DEFVAR LF@is_int_1\n");
+                printf("DEFVAR LF@is_int_2\n");
 
-                printf("POPS TF@op2\n");  
-                printf("POPS TF@op1\n");
-                printf("TYPE TF@type1 TF@op1\n");
-                printf("TYPE TF@type2 TF@op2\n");
-                printf("JUMPIFEQ le%ld$ TF@type1 string@nil\n",counter);
-                printf("JUMPIFEQ le%ld$  TF@type2 string@nil\n",counter);
-                printf("JUMPIFNEQ le%ld$ TF@type1 TF@type2\n",counter);
-                printf("JUMPIFEQ le_int%ld$ TF@type1 string@float\n",counter);
+                printf("POPS LF@op2\n");  
+                printf("POPS LF@op1\n");
+                printf("TYPE LF@type1 LF@op1\n");
+                printf("TYPE LF@type2 LF@op2\n");
+                printf("JUMPIFEQ le%ld$ LF@type1 string@nil\n",counter);
+                printf("JUMPIFEQ le%ld$  LF@type2 string@nil\n",counter);
+                printf("JUMPIFNEQ le%ld$ LF@type1 LF@type2\n",counter);
+                printf("JUMPIFEQ le_int%ld$ LF@type1 string@float\n",counter);
                 printf("LABEL le_continue%ld$\n",counter);
 
-                printf("PUSHS TF@op1\n");
-                printf("PUSHS TF@op2\n");
+                printf("PUSHS LF@op1\n");
+                printf("PUSHS LF@op2\n");
                 printf("GTS\n");
                 printf("NOTS\n");
                 printf("JUMP le_end%ld$\n",counter);  
@@ -1108,11 +1127,12 @@ void code_gen_expression(Ast *expression){
                 printf("JUMP le_end%ld$\n",counter);
 
                 printf("LABEL le_int%ld$\n",counter);
-                printf("ISINT TF@is_int_1 TF@op1\n");
-                printf("ISINT TF@is_int_2 TF@op2\n");
-                printf("JUMPIFNEQ le%ld$ TF@is_int_1 TF@is_int_2\n",counter);
+                printf("ISINT LF@is_int_1 LF@op1\n");
+                printf("ISINT LF@is_int_2 LF@op2\n");
+                printf("JUMPIFNEQ le%ld$ LF@is_int_1 LF@is_int_2\n",counter);
                 printf("JUMP le_continue%ld$\n",counter);
                 printf("LABEL le_end%ld$\n",counter);
+                printf("POPFRAME\n");
                 break;
             }
         }

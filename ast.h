@@ -82,6 +82,7 @@ struct Ast {
             char *name;
             bool isStatic;
             int functionDepth;
+            int paramDepth;
             char *param;
             Ast *body;
         } setter;

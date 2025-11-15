@@ -180,6 +180,7 @@ Ast *astSetter(char *name, bool isStatic, int functionDepth, char *param, Ast *b
     node->ast.setter.functionDepth = functionDepth;
     node->ast.setter.param = param;
     node->ast.setter.body = body;
+    node->ast.setter.paramDepth = functionDepth;
     
     return node;
 }

@@ -799,16 +799,27 @@ static Ast *parseFunction(Parser *p) {
 
 static int findVarDepth (Parser *p, const char *name) {
     int best = -1;
-    for (Symbol *s = p->symbolTable.symbols; s!= NULL; s = s->next) {
-        if ((s->symType == SYM_VARIABLE || s->symType == SYM_PARAMETER) && s->name && strcmp(s->name, name) == 0) {
-            if (s->depth > best && s->depth <= p->varDepth) {
-                best = s->depth;
+    
+    // Pre každý symbol s týmto menom
+    for (Symbol *s = p->symbolTable.symbols; s != NULL; s = s->next) {
+        if ((s->symType == SYM_VARIABLE || s->symType == SYM_PARAMETER) && 
+            s->name && strcmp(s->name, name) == 0) {
+            
+            // Vyber NAJVÄČŠÍ depth, ktorý je <= aktuálnemu varDepth
+            // ALE iba ak je >= functionDepth (aby sa nebrali symboly z vonkajších funkcií)
+            if (s->depth <= p->varDepth) {
+                // Ak nie sme vo funkcii (functionDepth == 0), bráť všetko
+                // Ak sme vo funkcii, brať iba symboly s depth >= functionDepth
+                if (p->functionDepth == 0 || s->depth >= p->functionDepth) {
+                    if (best == -1 || s->depth > best) {
+                        best = s->depth;
+                    }
+                }
             }
         }
     }
     return best;
 }
-
 static Ast *parseStatement(Parser *p) {
 
     if (currentType(p) == TOKEN_KW_STATIC) {
@@ -1554,6 +1565,7 @@ static Ast *parseSetter(Parser *p, bool isStatic, char *name) {
     }
     
     Ast *paramNode = astExId(paramNameForAst, p->varDepth);
+    int savedParamDepth = p->varDepth;
     if (paramNode == NULL) {
         p->error = INTERNAL_ERROR;
         free(name);
@@ -1600,6 +1612,7 @@ static Ast *parseSetter(Parser *p, bool isStatic, char *name) {
     }
     
     Ast *setterNode = astSetter(name, isStatic, currentDepth, setterParamName, body);
+    setterNode->ast.setter.paramDepth = savedParamDepth;
     if (setterNode == NULL) {
         p->error = INTERNAL_ERROR;
         free(name);
