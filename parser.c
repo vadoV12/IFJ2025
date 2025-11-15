@@ -2604,8 +2604,6 @@ error_code parse(Parser *p) {
     }
 
     scopePop(p);
-
-    astPrint(p->root, 0);
     //printf("\n=== SYMBOL TABLE BEFORE SEMANTIC ANALYSIS ===\n");
     //fflush(stdout);
     //printSymbolTable(p);
@@ -2630,65 +2628,5 @@ error_code parse(Parser *p) {
         return STATIC_SEM_PARAM_ERROR;
     }
 
-    printSymbolTable(p);
-
     return NO_ERROR;
-}
-void printSymbolTable(Parser *p) {
-    printf("=== SYMBOL TABLE ===\n");
-    printf("Total symbols: %d\n\n", p->symbolTable.count);
-    
-    Symbol *current = p->symbolTable.symbols;
-    int index = 1;
-    
-    while (current != NULL) {
-        if (current == NULL) break;
-        const char *typeStr = "UNKNOWN";
-        switch (current->symType) {
-            case SYM_VARIABLE: typeStr = "VARIABLE"; break;
-            case SYM_FUNCTION: typeStr = "FUNCTION"; break;
-            case SYM_PARAMETER: typeStr = "PARAMETER"; break;
-            case SYM_BUILTIN: typeStr = "BUILTIN"; break;
-            case SYM_GETTER: typeStr = "GETTER"; break;
-            case SYM_SETTER: typeStr = "SETTER"; break;
-            default: typeStr = "UNKNOWN"; break;
-        }
-        
-        const char *dataTypeStr = "UNKNOWN";
-        switch (current->dataType) {
-            case TYPE_NUM: dataTypeStr = "NUM"; break;
-            case TYPE_STRING: dataTypeStr = "STRING"; break;
-            case TYPE_NULL: dataTypeStr = "NULL"; break;
-            case TYPE_BOOL: dataTypeStr = "BOOL"; break;
-            case TYPE_DYNAMIC: dataTypeStr = "DYNAMIC"; break;
-            case TYPE_UNKNOWN: dataTypeStr = "UNKNOWN"; break;
-            default: dataTypeStr = "UNKNOWN"; break;
-        }
-        
-        const char *scopeStr = current->isGlobal ? "GLOBAL" : "LOCAL";
-        const char *staticStr = current->isStatic ? "STATIC" : "INSTANCE";
-        
-        printf("%d. Name: %s\n", index, current->name);
-        printf("   Type: %s\n", typeStr);
-        printf("   Data Type: %s\n", dataTypeStr);
-        printf("   Scope: %s\n", scopeStr);
-        printf("   Modifier: %s\n", staticStr);
-        printf("   Depth: %d\n", current->depth);
-        
-        // VÝPIS POČTU PARAMETROV PRE FUNKCIE A BUILT-IN
-        if (current->symType == SYM_FUNCTION || current->symType == SYM_BUILTIN || 
-            current->symType == SYM_SETTER) {
-            printf("   Param Count: %d\n", current->paramCount);
-        }
-        
-        printf("   --------------------\n");
-        
-        current = current->next;
-        index++;
-    }
-    
-    if (p->symbolTable.count == 0) {
-        printf("No symbols found in the table.\n");
-    }
-    printf("\n");
 }

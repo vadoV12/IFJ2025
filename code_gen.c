@@ -11,31 +11,31 @@ unsigned long new_label_id(){
     return __counter++;
 }
 
-static DefinedVarNode *defined_vars_head = NULL;
+static DefinedVarNode *defined_vars_head=NULL;
 
-static bool is_var_defined(const char *name, int depth) {
-    for (DefinedVarNode *v = defined_vars_head; v != NULL; v = v->next) {
-        if (strcmp(v->name, name) == 0 && v->depth == depth) {
+static bool is_var_defined(const char *name, int depth){
+    for(DefinedVarNode *v=defined_vars_head;v!=NULL;v=v->next){
+        if(strcmp(v->name,name)==0 && v->depth==depth) {
             return true;
         }
     }
     return false;
 }
 
-static void add_defined_var(const char *name, int depth) {
-    DefinedVarNode *v = (DefinedVarNode*)malloc(sizeof(DefinedVarNode));
-    strncpy(v->name, name, 255);
-    v->name[255] = '\0';
-    v->depth = depth;
-    v->next = defined_vars_head;
-    defined_vars_head = v;
+static void add_defined_var(const char *name, int depth){
+    DefinedVarNode *v=(DefinedVarNode*)malloc(sizeof(DefinedVarNode));
+    strncpy(v->name,name,255);
+    v->name[255]='\0';
+    v->depth=depth;
+    v->next=defined_vars_head;
+    defined_vars_head=v;
 }
 
-static void clear_defined_vars(void) {
-    while (defined_vars_head != NULL) {
-        DefinedVarNode *next = defined_vars_head->next;
+static void clear_defined_vars(void){
+    while(defined_vars_head!=NULL){
+        DefinedVarNode *next=defined_vars_head->next;
         free(defined_vars_head);
-        defined_vars_head = next;
+        defined_vars_head=next;
     }
 }
 
@@ -484,13 +484,13 @@ void define_all_local_vars(Ast *node) {
             break;
             
         case AST_ST_VAR: {
-            const char *name = node->ast.st_var.name;
-            int depth = node->ast.st_var.varDepth;
+            const char *name=node->ast.st_var.name;
+            int depth=node->ast.st_var.varDepth;
             
-            if (!is_var_defined(name, depth)) {
-                printf("DEFVAR LF@%s%d\n", name, depth);
-                printf("MOVE LF@%s%d nil@nil\n", name, depth);
-                add_defined_var(name, depth);
+            if(!is_var_defined(name, depth)){
+                printf("DEFVAR LF@%s%d\n",name,depth);
+                printf("MOVE LF@%s%d nil@nil\n",name,depth);
+                add_defined_var(name,depth);
             }
             break;
         }
@@ -505,18 +505,18 @@ void define_all_local_vars(Ast *node) {
             define_all_local_vars(node->ast.st_while.body);
             break;
         
-        case AST_ST_ASSIGN: {
-            const char *name = node->ast.st_assign.name;
-            int depth = node->ast.st_assign.varDepth;
+        case AST_ST_ASSIGN:{
+            const char *name=node->ast.st_assign.name;
+            int depth=node->ast.st_assign.varDepth;
             
-            if (name[0] == '_' && name[1] == '_') {
+            if(name[0]=='_' && name[1]=='_'){
                 break;
             }
             
-            if (!is_var_defined(name, depth)) {
-                printf("DEFVAR LF@%s%d\n", name, depth);
-                printf("MOVE LF@%s%d nil@nil\n", name, depth);
-                add_defined_var(name, depth);
+            if(!is_var_defined(name, depth)){
+                printf("DEFVAR LF@%s%d\n",name,depth);
+                printf("MOVE LF@%s%d nil@nil\n",name,depth);
+                add_defined_var(name,depth);
             }
             break;
         }
@@ -592,14 +592,8 @@ void code_gen_block(Ast *block){
     }
 
     for(AstList *statements_list=block->ast.block.statements;statements_list!=NULL;statements_list=statements_list->next){
-        Ast *stmt = statements_list->node;
-        
-        if (stmt->type == AST_BLOCK) {
-            code_gen_block(stmt);
-        }
-        else {
-            code_gen_statements(stmt);
-        }
+        Ast *stmt=statements_list->node;
+        code_gen_statements(stmt);
     }
 
 }
