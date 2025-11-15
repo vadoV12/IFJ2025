@@ -797,6 +797,18 @@ static Ast *parseFunction(Parser *p) {
     }
 }
 
+static int findVarDepth (Parser *p, const char *name) {
+    int best = -1;
+    for (Symbol *s = p->symbolTable.symbols; s!= NULL; s = s->next) {
+        if ((s->symType == SYM_VARIABLE || s->symType == SYM_PARAMETER) && s->name && strcmp(s->name, name) == 0) {
+            if (s->depth > best && s->depth <= p->varDepth) {
+                best = s->depth;
+            }
+        }
+    }
+    return best;
+}
+
 static Ast *parseStatement(Parser *p) {
 
     if (currentType(p) == TOKEN_KW_STATIC) {
@@ -1104,7 +1116,12 @@ static Ast *parseStatement(Parser *p) {
                     astFree(expr);
                     return NULL;
                 }
-            int depth = 0;
+            
+            int depth = findVarDepth(p, name);
+            if (depth < 0) {
+                depth = 0; 
+            }
+            
             Symbol *symbolToUpdate = p->symbolTable.symbols;  
                 while (symbolToUpdate != NULL) {
                     if (symbolToUpdate->symType == SYM_VARIABLE && 
@@ -1858,17 +1875,6 @@ static bool psa_reduce(Parser *p, PsaStack *stack) {
 //#undef PSA_SYM
 //#undef PSA_HAS
 
-static int findVarDepth (Parser *p, const char *name) {
-    int best = -1;
-    for (Symbol *s = p->symbolTable.symbols; s!= NULL; s = s->next) {
-        if ((s->symType == SYM_VARIABLE || s->symType == SYM_PARAMETER) && s->name && strcmp(s->name, name) == 0) {
-            if (s->depth > best) {
-                best = s->depth;
-            }
-        }
-    }
-    return best;
-}
 
 static Ast *parsePrimary(Parser *p) {
     //printf("DEBUG: parsePrimary START, token=%d\n", currentType(p));
