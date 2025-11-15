@@ -248,6 +248,7 @@ static bool addSymbol(Parser *p, const char *name, SymbolType symType,
         newSym->depth = 0;
     } else {
         newSym->depth = p->varDepth;
+        newSym->functionDepth = p->functionDepth;
     }
 
     newSym->definition = definition;
@@ -606,6 +607,8 @@ static Ast *parseRegularFunction(Parser *p, bool isStatic, char *funcName) {
         return NULL;
     }
 
+    p->functionDepth++;
+    int currentDepth = p->functionDepth;
     AstList *params = NULL;
     int paramCount = 0;
 
@@ -616,7 +619,6 @@ static Ast *parseRegularFunction(Parser *p, bool isStatic, char *funcName) {
             scopePop(p);
             return NULL;
         }
-        
         char *paramName = p->currentToken.content.ident;
         p->currentToken.content.ident = NULL;
 
@@ -662,6 +664,8 @@ static Ast *parseRegularFunction(Parser *p, bool isStatic, char *funcName) {
             
             char *paramNames = p->currentToken.content.ident;
             p->currentToken.content.ident = NULL;
+            fprintf(stderr, "\n=== DEBUG ADDING PARAMETER '%s' ===\n", paramName);
+            fprintf(stderr, "Before scopeAddLocal: p->scopeTop = %p\n", (void*)p->scopeTop);
 
             if(!scopeAddLocal(p, paramNames)) {
                 p->error = SEM_REDEF_ERROR;
@@ -720,8 +724,6 @@ static Ast *parseRegularFunction(Parser *p, bool isStatic, char *funcName) {
         return NULL;
     }
 
-    p->functionDepth++;
-    int currentDepth = p->functionDepth;
     //printf("DEBUG: Entering function '%s', depth now %d\n", funcName, p->functionDepth);
 
     Ast *body = parseBlock(p);
@@ -799,22 +801,16 @@ static Ast *parseFunction(Parser *p) {
 
 static int findVarDepth (Parser *p, const char *name) {
     int best = -1;
-    
-    // Pre každý symbol s týmto menom
     for (Symbol *s = p->symbolTable.symbols; s != NULL; s = s->next) {
         if ((s->symType == SYM_VARIABLE || s->symType == SYM_PARAMETER) && 
-            s->name && strcmp(s->name, name) == 0) {
+            s->name && strcmp(s->name, name) == 0 &&
+            s->functionDepth == p->functionDepth) {
             
-            // Vyber NAJVÄČŠÍ depth, ktorý je <= aktuálnemu varDepth
-            // ALE iba ak je >= functionDepth (aby sa nebrali symboly z vonkajších funkcií)
             if (s->depth <= p->varDepth) {
-                // Ak nie sme vo funkcii (functionDepth == 0), bráť všetko
-                // Ak sme vo funkcii, brať iba symboly s depth >= functionDepth
-                if (p->functionDepth == 0 || s->depth >= p->functionDepth) {
-                    if (best == -1 || s->depth > best) {
-                        best = s->depth;
-                    }
-                }
+                return s->depth;
+            }
+            if (s->depth > best) {
+                best = s->depth;
             }
         }
     }
@@ -849,7 +845,21 @@ static Ast *parseStatement(Parser *p) {
             char *varName = p->currentToken.content.ident;
             p->currentToken.content.ident = NULL;
             updateToken(p);
-            
+
+            Symbol *existing = p->symbolTable.symbols;
+            while (existing != NULL) {
+                if (existing->symType == SYM_PARAMETER && 
+                    strcmp(existing->name, varName) == 0 &&
+                    existing->depth == p->varDepth - 1) {  // Parameter je o 1 level vyššie
+                    
+                    fprintf(stderr, "SEMANTIC: Variable '%s' redefines parameter\n", varName);
+                    p->error = SEM_REDEF_ERROR;
+                    free(varName);
+                    return NULL;
+                }
+                existing = existing->next;
+            }
+            fprintf(stderr, "Calling scopeAddLocal('%s')...\n", varName);
             if (!scopeAddLocal(p, varName)) {
                 p->error = SEM_REDEF_ERROR;
                 free(varName);
@@ -1536,6 +1546,8 @@ static Ast *parseSetter(Parser *p, bool isStatic, char *name) {
         free(paramName);
         return NULL;
     }
+    p->functionDepth++;
+    int currentDepth = p->functionDepth;
     
     if (!scopeAddLocal(p, paramName)) {
         p->error = SEM_REDEF_ERROR;
@@ -1583,8 +1595,7 @@ static Ast *parseSetter(Parser *p, bool isStatic, char *name) {
         scopePop(p);
         return NULL;
     }
-    p->functionDepth++;
-    int currentDepth = p->functionDepth;
+    
     //printf("DEBUG: Entering setter '%s', depth now %d\n", name, p->functionDepth);
 
     Ast *body = parseBlock(p);
@@ -2095,13 +2106,14 @@ static Ast *parsePrimary(Parser *p) {
             }
             
             if (scopeFindAny(p, name)) {
-                //printf("DEBUG: ID '%s' found in scope - treating as variable\n", name);
-                int d = findVarDepth(p, name);
-                if (d < 0) {
-                    d = p->varDepth;
-                }
-                return astExId(name, d);
+            int d = findVarDepth(p, name);
+            fprintf(stderr, "parsePrimary: Found '%s' in scope, findVarDepth returned %d\n", name, d);
+            if (d < 0) {
+                d = p->varDepth;
+                fprintf(stderr, "parsePrimary: Using p->varDepth=%d instead\n", d);
             }
+            return astExId(name, d);
+        }
             Symbol *getter = NULL;
             Symbol *current = p->symbolTable.symbols;
             while (current != NULL) {
