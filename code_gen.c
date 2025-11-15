@@ -11,6 +11,34 @@ unsigned long new_label_id(){
     return __counter++;
 }
 
+static DefinedVarNode *defined_vars_head = NULL;
+
+static bool is_var_defined(const char *name, int depth) {
+    for (DefinedVarNode *v = defined_vars_head; v != NULL; v = v->next) {
+        if (strcmp(v->name, name) == 0 && v->depth == depth) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static void add_defined_var(const char *name, int depth) {
+    DefinedVarNode *v = (DefinedVarNode*)malloc(sizeof(DefinedVarNode));
+    strncpy(v->name, name, 255);
+    v->name[255] = '\0';
+    v->depth = depth;
+    v->next = defined_vars_head;
+    defined_vars_head = v;
+}
+
+static void clear_defined_vars(void) {
+    while (defined_vars_head != NULL) {
+        DefinedVarNode *next = defined_vars_head->next;
+        free(defined_vars_head);
+        defined_vars_head = next;
+    }
+}
+
 
 int hex(char s){
     if(s>='0' && s<='9'){
@@ -461,11 +489,17 @@ void define_all_local_vars(Ast *node) {
             }
             break;
             
-        case AST_ST_VAR:
-            printf("DEFVAR LF@%s%d\n",node->ast.st_var.name,node->ast.st_var.varDepth);
-            printf("MOVE LF@%s%d nil@nil\n",node->ast.st_var.name,node->ast.st_var.varDepth);
-            break;
+        case AST_ST_VAR: {
+            const char *name = node->ast.st_var.name;
+            int depth = node->ast.st_var.varDepth;
             
+            if (!is_var_defined(name, depth)) {
+                printf("DEFVAR LF@%s%d\n", name, depth);
+                printf("MOVE LF@%s%d nil@nil\n", name, depth);
+                add_defined_var(name, depth);
+            }
+            break;
+        }
         case AST_ST_IF:
             define_all_local_vars(node->ast.st_if.ifBlock);
             if (node->ast.st_if.elseBlock!=NULL){
@@ -476,6 +510,22 @@ void define_all_local_vars(Ast *node) {
         case AST_ST_WHILE:
             define_all_local_vars(node->ast.st_while.body);
             break;
+        
+        case AST_ST_ASSIGN: {
+            const char *name = node->ast.st_assign.name;
+            int depth = node->ast.st_assign.varDepth;
+            
+            if (name[0] == '_' && name[1] == '_') {
+                break;
+            }
+            
+            if (!is_var_defined(name, depth)) {
+                printf("DEFVAR LF@%s%d\n", name, depth);
+                printf("MOVE LF@%s%d nil@nil\n", name, depth);
+                add_defined_var(name, depth);
+            }
+            break;
+        }
             
         default:
             break;
@@ -490,6 +540,7 @@ void code_gen_function(Ast *func){
         printf("LABEL %s$getter\n",func->ast.getter.name);
         printf("CREATEFRAME\n");
         printf("PUSHFRAME\n");
+        clear_defined_vars();
         define_all_local_vars(func->ast.getter.body);
         code_gen_block(func->ast.getter.body);
     }
@@ -499,6 +550,8 @@ void code_gen_function(Ast *func){
         printf("PUSHFRAME\n");
         printf("DEFVAR LF@%s%d\n",func->ast.setter.param,func->ast.setter.functionDepth);
         printf("POPS LF@%s%d\n",func->ast.setter.param,func->ast.setter.functionDepth);
+        clear_defined_vars();
+        add_defined_var(func->ast.setter.param, func->ast.setter.functionDepth);
         define_all_local_vars(func->ast.setter.body);
         code_gen_block(func->ast.setter.body);
     }
@@ -511,6 +564,13 @@ void code_gen_function(Ast *func){
         printf("CREATEFRAME\n");
         printf("PUSHFRAME\n");
         code_gen_params(func->ast.func.params);
+        clear_defined_vars();
+        for(AstList *p=func->ast.func.params; p!=NULL; p=p->next) {
+                if(p->node->type == AST_EX_ID) {
+                    add_defined_var(p->node->ast.ex_id.name, p->node->ast.ex_id.varDepth);
+                }
+            }        
+            
         define_all_local_vars(func->ast.func.body);
         code_gen_block(func->ast.func.body);
     }
