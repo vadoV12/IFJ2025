@@ -526,6 +526,25 @@ void define_all_local_vars(Ast *node) {
     }
 }
 
+static bool block_ends_with_return(Ast *block) {
+    if (block == NULL || block->type != AST_BLOCK) {
+        return false;
+    }
+    
+    // Nájdeme posledný statement v bloku
+    AstList *last = block->ast.block.statements;
+    if (last == NULL) {
+        return false;
+    }
+    
+    while (last->next != NULL) {
+        last = last->next;
+    }
+    
+    // Skontrolujeme či je to RETURN
+    return (last->node != NULL && last->node->type == AST_ST_RETURN);
+}
+
 void code_gen_function(Ast *func){
     if(func==NULL){
         return;
@@ -534,20 +553,29 @@ void code_gen_function(Ast *func){
         printf("LABEL %s$getter\n",func->ast.getter.name);
         printf("CREATEFRAME\n");
         printf("PUSHFRAME\n");
-        clear_defined_vars();
         define_all_local_vars(func->ast.getter.body);
         code_gen_block(func->ast.getter.body);
+        
+        if (!block_ends_with_return(func->ast.getter.body)) {
+            printf("PUSHS nil@nil\n");
+            printf("POPFRAME\n");
+            printf("RETURN\n");
+        }
     }
     else if(func->type==AST_SETTER){
         printf("LABEL %s$setter\n",func->ast.setter.name);
         printf("CREATEFRAME\n");
         printf("PUSHFRAME\n");
-        printf("DEFVAR LF@%s%d\n",func->ast.setter.param,func->ast.setter.paramDepth);
-        printf("POPS LF@%s%d\n",func->ast.setter.param,func->ast.setter.paramDepth);
-        clear_defined_vars();
-        add_defined_var(func->ast.setter.param, func->ast.setter.paramDepth);
+        printf("DEFVAR LF@%s%d\n",func->ast.setter.param,func->ast.setter.functionDepth);
+        printf("POPS LF@%s%d\n",func->ast.setter.param,func->ast.setter.functionDepth);
         define_all_local_vars(func->ast.setter.body);
         code_gen_block(func->ast.setter.body);
+        
+        if (!block_ends_with_return(func->ast.setter.body)) {
+            printf("PUSHS nil@nil\n");
+            printf("POPFRAME\n");
+            printf("RETURN\n");
+        }
     }
     else{  
         int param_count=0;
@@ -558,20 +586,15 @@ void code_gen_function(Ast *func){
         printf("CREATEFRAME\n");
         printf("PUSHFRAME\n");
         code_gen_params(func->ast.func.params);
-        clear_defined_vars();
-        for(AstList *p=func->ast.func.params; p!=NULL; p=p->next) {
-                if(p->node->type == AST_EX_ID) {
-                    add_defined_var(p->node->ast.ex_id.name, p->node->ast.ex_id.varDepth);
-                }
-            }        
-            
         define_all_local_vars(func->ast.func.body);
         code_gen_block(func->ast.func.body);
+        
+        if (!block_ends_with_return(func->ast.func.body)) {
+            printf("PUSHS nil@nil\n");
+            printf("POPFRAME\n");
+            printf("RETURN\n");
+        }
     }
-
-    printf("PUSHS nil@nil\n");    
-    printf("POPFRAME\n");
-    printf("RETURN\n");
 }
 
 void code_gen_params(AstList *params){
@@ -663,8 +686,11 @@ void code_gen_statements(Ast *statements){
     }
     case AST_ST_EX:
         code_gen_expression(statements->ast.st_ex.ex);
-        printf("POPS GF@$discard\n");
-        break;
+        if (statements->ast.st_ex.ex->type == AST_EX_FUNC_CALL &&
+        statements->ast.st_ex.ex->ast.ex_func_call.isSetter) {
+        printf("POPS GF@$discard\n");  
+    }
+    break;
     
     default:
         break;
