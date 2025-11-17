@@ -768,6 +768,10 @@ void code_gen_statements(Ast *statements){
             printf("POPS GF@$discard\n");  
         }
         break;
+    case AST_BLOCK:
+        code_gen_block(statements);
+        break;
+
     
     default:
         break;
