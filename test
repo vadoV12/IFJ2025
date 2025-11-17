@@ -663,6 +663,8 @@ PUSHS nil@nil
 POPFRAME
 RETURN
 LABEL $if_end8
+PUSHS nil@nil
+POPFRAME
 RETURN
 LABEL unicorn$setter
 CREATEFRAME

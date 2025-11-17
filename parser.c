@@ -859,7 +859,6 @@ static Ast *parseStatement(Parser *p) {
                 }
                 existing = existing->next;
             }
-            fprintf(stderr, "Calling scopeAddLocal('%s')...\n", varName);
             if (!scopeAddLocal(p, varName)) {
                 p->error = SEM_REDEF_ERROR;
                 free(varName);
@@ -2107,7 +2106,6 @@ static Ast *parsePrimary(Parser *p) {
             
             if (scopeFindAny(p, name)) {
             int d = findVarDepth(p, name);
-            fprintf(stderr, "parsePrimary: Found '%s' in scope, findVarDepth returned %d\n", name, d);
             if (d < 0) {
                 d = p->varDepth;
                 fprintf(stderr, "parsePrimary: Using p->varDepth=%d instead\n", d);
