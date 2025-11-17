@@ -247,7 +247,11 @@ static bool addSymbol(Parser *p, const char *name, SymbolType symType,
     if (isGlobal) {
         newSym->depth = 0;
     } else {
-        newSym->depth = p->varDepth;
+        if (symType == SYM_PARAMETER) {
+            newSym->depth = p->functionDepth;
+        } else {
+            newSym->depth = p->varDepth;
+        }
         newSym->functionDepth = p->functionDepth;
     }
 
@@ -631,7 +635,7 @@ static Ast *parseRegularFunction(Parser *p, bool isStatic, char *funcName) {
             return NULL;
         }
 
-        Ast *paramNode = astExId(paramName, p->varDepth);
+        Ast *paramNode = astExId(paramName, p->functionDepth);
         if (paramNode == NULL || astListAppend(&params, paramNode) == NULL) {
             p->error = INTERNAL_ERROR;
             free(funcName);
@@ -676,7 +680,7 @@ static Ast *parseRegularFunction(Parser *p, bool isStatic, char *funcName) {
                 return NULL;
             }
 
-            Ast *newNode = astExId(paramNames, p->varDepth);
+            Ast *newNode = astExId(paramNames, p->functionDepth);
             if (newNode == NULL || astListAppend(&params, newNode) == NULL) {
                 p->error = INTERNAL_ERROR;
                 free(funcName);
@@ -799,22 +803,30 @@ static Ast *parseFunction(Parser *p) {
     }
 }
 
-static int findVarDepth (Parser *p, const char *name) {
+static int findVarDepth(Parser *p, const char *name) {
+    fprintf(stderr, "findVarDepth: looking for '%s', functionDepth=%d, varDepth=%d\n", 
+            name, p->functionDepth, p->varDepth);
+    
     int best = -1;
-    for (Symbol *s = p->symbolTable.symbols; s != NULL; s = s->next) {
-        if ((s->symType == SYM_VARIABLE || s->symType == SYM_PARAMETER) && 
-            s->name && strcmp(s->name, name) == 0 &&
-            s->functionDepth == p->functionDepth) {
-            
-            if (s->depth <= p->varDepth) {
-                return s->depth;
-            }
-            if (s->depth > best) {
-                best = s->depth;
+    
+    for (int targetDepth = p->varDepth; targetDepth >= 0; targetDepth--) {
+        for (Symbol *s = p->symbolTable.symbols; s != NULL; s = s->next) {
+            if ((s->symType == SYM_VARIABLE || s->symType == SYM_PARAMETER) && 
+                s->name && strcmp(s->name, name) == 0) {
+                
+                fprintf(stderr, "  Found '%s': symType=%d, functionDepth=%d, depth=%d\n",
+                        s->name, s->symType, s->functionDepth, s->depth);
+                
+                if (s->functionDepth == p->functionDepth && s->depth == targetDepth) {
+                    fprintf(stderr, "  -> MATCH! Returning depth=%d\n", targetDepth);
+                    return targetDepth;
+                }
             }
         }
     }
-    return best;
+    
+    fprintf(stderr, "  -> NOT FOUND, returning -1\n");
+    return -1;
 }
 static Ast *parseStatement(Parser *p) {
 
@@ -1576,7 +1588,7 @@ static Ast *parseSetter(Parser *p, bool isStatic, char *name) {
         return NULL;
     }
     
-    Ast *paramNode = astExId(paramNameForAst, p->varDepth);
+    Ast *paramNode = astExId(paramNameForAst, p->functionDepth);
     int savedParamDepth = p->varDepth;
     if (paramNode == NULL) {
         p->error = INTERNAL_ERROR;
