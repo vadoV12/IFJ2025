@@ -410,7 +410,7 @@ DEFVAR LF@i3
 MOVE LF@i3 nil@nil
 DEFVAR LF@char3
 MOVE LF@char3 nil@nil
-PUSHS LF@s3
+PUSHS LF@s1
 CALL Ifj_length$
 POPS LF@l3
 PUSHS float@0x0p+0
@@ -445,7 +445,7 @@ PUSHS GF@$tmp
 PUSHS bool@false
 JUMPIFEQS $while_end0
 LABEL $while_body_0
-PUSHS LF@s3
+PUSHS LF@s1
 PUSHS LF@i3
 CALL Ifj_ord$
 POPS LF@char3
@@ -605,7 +605,7 @@ LABEL plus_end9$
 POPS LF@i3
 JUMP $while_start0
 LABEL $while_end0
-PUSHS LF@s3
+PUSHS LF@s1
 CALL Ifj_length$
 POPS LF@l3
 PUSHS float@0x0p+0
@@ -640,7 +640,7 @@ PUSHS GF@$tmp
 PUSHS bool@false
 JUMPIFEQS $while_end10
 LABEL $while_body_10
-PUSHS LF@s3
+PUSHS LF@s1
 PUSHS LF@i3
 CALL Ifj_ord$
 POPS LF@char3
