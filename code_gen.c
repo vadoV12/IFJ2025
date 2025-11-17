@@ -11,31 +11,42 @@ unsigned long new_label_id(){
     return __counter++;
 }
 
-static DefinedVarNode *defined_vars_head=NULL;
+typedef struct DefinedVar {
+    char *name;
+    int depth;
+    struct DefinedVar *next;
+} DefinedVar;
 
-static bool is_var_defined(const char *name, int depth){
-    for(DefinedVarNode *v=defined_vars_head;v!=NULL;v=v->next){
-        if(strcmp(v->name,name)==0 && v->depth==depth) {
+static DefinedVar *defined_vars = NULL;
+
+static bool is_var_defined(const char *name, int depth) {
+    for (DefinedVar *v = defined_vars; v != NULL; v = v->next) {
+        if (strcmp(v->name, name) == 0 && v->depth == depth) {
             return true;
         }
     }
     return false;
 }
 
-static void add_defined_var(const char *name, int depth){
-    DefinedVarNode *v=(DefinedVarNode*)malloc(sizeof(DefinedVarNode));
-    strncpy(v->name,name,255);
-    v->name[255]='\0';
-    v->depth=depth;
-    v->next=defined_vars_head;
-    defined_vars_head=v;
+static void add_defined_var(const char *name, int depth) {
+    DefinedVar *v = malloc(sizeof(DefinedVar));
+    if (!v) return;
+    v->name = strdup(name);
+    if (!v->name) {
+        free(v);
+        return;
+    }
+    v->depth = depth;
+    v->next = defined_vars;
+    defined_vars = v;
 }
 
-static void clear_defined_vars(void){
-    while(defined_vars_head!=NULL){
-        DefinedVarNode *next=defined_vars_head->next;
-        free(defined_vars_head);
-        defined_vars_head=next;
+static void clear_defined_vars(void) {
+    while (defined_vars != NULL) {
+        DefinedVar *next = defined_vars->next;
+        free(defined_vars->name);
+        free(defined_vars);
+        defined_vars = next;
     }
 }
 
@@ -119,7 +130,9 @@ void code_gen_wrenfunctions(){
     printf("POPS LF@var\n");
     printf("WRITE LF@var\n");
     printf("PUSHS nil@nil\n");
+    printf("POPS GF@$tmp\n");      
     printf("POPFRAME\n");
+    printf("PUSHS GF@$tmp\n");     
     printf("RETURN\n\n");
     //read_str
     printf("LABEL Ifj_read_str$\n");
@@ -128,7 +141,9 @@ void code_gen_wrenfunctions(){
     printf("DEFVAR LF@result\n");
     printf("READ LF@result string\n");
     printf("PUSHS LF@result\n");
+    printf("POPS GF@$tmp\n");      
     printf("POPFRAME\n");
+    printf("PUSHS GF@$tmp\n");     
     printf("RETURN\n\n");
     //read_num
     printf("LABEL Ifj_read_num$\n");
@@ -137,7 +152,9 @@ void code_gen_wrenfunctions(){
     printf("DEFVAR LF@result\n");
     printf("READ LF@result float\n");
     printf("PUSHS LF@result\n");
+    printf("POPS GF@$tmp\n");      
     printf("POPFRAME\n");
+    printf("PUSHS GF@$tmp\n");     
     printf("RETURN\n\n");
     //floor
     printf("LABEL Ifj_floor$\n");
@@ -152,7 +169,9 @@ void code_gen_wrenfunctions(){
     printf("FLOAT2INT LF@result LF@float\n");
     printf("INT2FLOAT LF@result LF@result\n");
     printf("PUSHS LF@result\n");
+    printf("POPS GF@$tmp\n");      
     printf("POPFRAME\n");
+    printf("PUSHS GF@$tmp\n");     
     printf("RETURN\n\n");
     printf("LABEL floor_error$\n");
     printf("EXIT int@25\n\n");
@@ -203,7 +222,9 @@ void code_gen_wrenfunctions(){
 
     printf("LABEL str_done$\n");
     printf("PUSHS LF@result\n");
+    printf("POPS GF@$tmp\n");      
     printf("POPFRAME\n");
+    printf("PUSHS GF@$tmp\n");     
     printf("RETURN\n\n");
     //length
     printf("LABEL Ifj_length$\n");
@@ -218,7 +239,9 @@ void code_gen_wrenfunctions(){
     printf("STRLEN LF@result LF@string\n");
     printf("INT2FLOAT LF@result LF@result\n");
     printf("PUSHS LF@result\n");
+    printf("POPS GF@$tmp\n");      
     printf("POPFRAME\n");
+    printf("PUSHS GF@$tmp\n");     
     printf("RETURN\n\n");   
     printf("LABEL length_error$\n");
     printf("EXIT int@25\n\n");
@@ -291,7 +314,9 @@ void code_gen_wrenfunctions(){
     printf("LABEL strcmp_DONE$\n");
 
     printf("PUSHS LF@result3\n");
+    printf("POPS GF@$tmp\n");      
     printf("POPFRAME\n");
+    printf("PUSHS GF@$tmp\n");     
     printf("RETURN\n\n");
     printf("LABEL strcmp_error$\n");
     printf("EXIT int@25\n\n");
@@ -364,7 +389,9 @@ void code_gen_wrenfunctions(){
 
     printf("LABEL substring_done$\n");
     printf("PUSHS LF@result\n");
+    printf("POPS GF@$tmp\n");      
     printf("POPFRAME\n");
+    printf("PUSHS GF@$tmp\n");     
     printf("RETURN\n\n");
     printf("LABEL substring_error$\n");
     printf("EXIT int@25\n\n");
@@ -411,7 +438,9 @@ void code_gen_wrenfunctions(){
 
     printf("LABEL ord_DONE$\n");
     printf("PUSHS LF@result2\n");
+    printf("POPS GF@$tmp\n");      
     printf("POPFRAME\n");
+    printf("PUSHS GF@$tmp\n");     
     printf("RETURN\n\n");
     printf("LABEL ord_type_error$\n");
     printf("EXIT int@25\n\n");
@@ -435,7 +464,9 @@ void code_gen_wrenfunctions(){
     printf("FLOAT2INT LF@result LF@value\n");
     printf("INT2CHAR LF@result LF@result\n");
     printf("PUSHS LF@result\n");
+    printf("POPS GF@$tmp\n");      
     printf("POPFRAME\n");
+    printf("PUSHS GF@$tmp\n");     
     printf("RETURN\n\n");
     printf("LABEL chr_error$\n");
     printf("EXIT int@25\n\n");
@@ -451,6 +482,21 @@ void generate_code(Ast *root,Parser *parser){
 
     printf("DEFVAR GF@$tmp\n");
     printf("DEFVAR GF@$discard\n");
+    printf("DEFVAR GF@$tmp_type\n");
+
+    printf("DEFVAR GF@binop_op1\n");
+    printf("DEFVAR GF@binop_op2\n");
+    printf("DEFVAR GF@binop_type1\n");
+    printf("DEFVAR GF@binop_type2\n");
+    printf("DEFVAR GF@binop_res\n");
+    printf("DEFVAR GF@binop_tmp\n");
+    printf("DEFVAR GF@binop_is_int_1\n");
+    printf("DEFVAR GF@binop_is_int_2\n");
+    printf("DEFVAR GF@binop_int_op1\n");
+    printf("DEFVAR GF@binop_int_op2\n");
+    printf("DEFVAR GF@binop_i\n");
+    
+    
     htab_for_each(parser->globalVars,code_gen_globalvar);
     
     printf("JUMP $main\n\n");
@@ -526,28 +572,62 @@ void define_all_local_vars(Ast *node) {
     }
 }
 
+static bool block_ends_with_return(Ast *block) {
+    if (block == NULL || block->type != AST_BLOCK) {
+        return false;
+    }
+    
+    // Nájdeme posledný statement v bloku
+    AstList *last = block->ast.block.statements;
+    if (last == NULL) {
+        return false;
+    }
+    
+    while (last->next != NULL) {
+        last = last->next;
+    }
+    
+    // Skontrolujeme či je to RETURN
+    return (last->node != NULL && last->node->type == AST_ST_RETURN);
+}
+
 void code_gen_function(Ast *func){
     if(func==NULL){
         return;
     }
+    clear_defined_vars();
     if(func->type==AST_GETTER){
         printf("LABEL %s$getter\n",func->ast.getter.name);
         printf("CREATEFRAME\n");
         printf("PUSHFRAME\n");
-        clear_defined_vars();
         define_all_local_vars(func->ast.getter.body);
         code_gen_block(func->ast.getter.body);
+        
+        if (!block_ends_with_return(func->ast.getter.body)) {
+            printf("PUSHS nil@nil\n");
+            printf("POPS GF@$tmp\n");      
+            printf("POPFRAME\n");
+            printf("PUSHS GF@$tmp\n");     
+            printf("RETURN\n");
+        }
     }
     else if(func->type==AST_SETTER){
         printf("LABEL %s$setter\n",func->ast.setter.name);
         printf("CREATEFRAME\n");
         printf("PUSHFRAME\n");
-        printf("DEFVAR LF@%s%d\n",func->ast.setter.param,func->ast.setter.paramDepth);
-        printf("POPS LF@%s%d\n",func->ast.setter.param,func->ast.setter.paramDepth);
-        clear_defined_vars();
-        add_defined_var(func->ast.setter.param, func->ast.setter.paramDepth);
+        printf("DEFVAR LF@%s%d\n",func->ast.setter.param,func->ast.setter.functionDepth);
+        printf("POPS LF@%s%d\n",func->ast.setter.param,func->ast.setter.functionDepth);
+        add_defined_var(func->ast.setter.param, func->ast.setter.functionDepth);
         define_all_local_vars(func->ast.setter.body);
         code_gen_block(func->ast.setter.body);
+        
+        if (!block_ends_with_return(func->ast.setter.body)) {
+            printf("PUSHS nil@nil\n");
+            printf("POPS GF@$tmp\n");      
+            printf("POPFRAME\n");
+            printf("PUSHS GF@$tmp\n");     
+            printf("RETURN\n");
+        }
     }
     else{  
         int param_count=0;
@@ -558,20 +638,17 @@ void code_gen_function(Ast *func){
         printf("CREATEFRAME\n");
         printf("PUSHFRAME\n");
         code_gen_params(func->ast.func.params);
-        clear_defined_vars();
-        for(AstList *p=func->ast.func.params; p!=NULL; p=p->next) {
-                if(p->node->type == AST_EX_ID) {
-                    add_defined_var(p->node->ast.ex_id.name, p->node->ast.ex_id.varDepth);
-                }
-            }        
-            
         define_all_local_vars(func->ast.func.body);
         code_gen_block(func->ast.func.body);
+        
+        if (!block_ends_with_return(func->ast.func.body)) {
+            printf("PUSHS nil@nil\n");
+            printf("POPS GF@$tmp\n");      
+            printf("POPFRAME\n");
+            printf("PUSHS GF@$tmp\n");     
+            printf("RETURN\n");
+        }
     }
-
-    printf("PUSHS nil@nil\n");    
-    printf("POPFRAME\n");
-    printf("RETURN\n");
 }
 
 void code_gen_params(AstList *params){
@@ -582,6 +659,7 @@ void code_gen_params(AstList *params){
         if(parameters->node->type==AST_EX_ID){
             printf("DEFVAR LF@%s%d\n",parameters->node->ast.ex_id.name,parameters->node->ast.ex_id.varDepth);
             printf("POPS LF@%s%d\n",parameters->node->ast.ex_id.name,parameters->node->ast.ex_id.varDepth);
+            add_defined_var(parameters->node->ast.ex_id.name, parameters->node->ast.ex_id.varDepth);
         }
     }
 }
@@ -606,23 +684,33 @@ void code_gen_statements(Ast *statements){
     switch (statements->type){
 
     case AST_ST_ASSIGN:
-        code_gen_expression(statements->ast.st_assign.ex);
-        if(statements->ast.st_assign.name[0]=='_' && statements->ast.st_assign.name[1]=='_')
-            printf("POPS GF@%s\n",statements->ast.st_assign.name);
-        else
-            printf("POPS LF@%s%d\n",statements->ast.st_assign.name,statements->ast.st_assign.varDepth);
-        break;
+    fprintf(stderr, "DEBUG: Generating assignment to %s\n", statements->ast.st_assign.name);
+    code_gen_expression(statements->ast.st_assign.ex);
+    if(statements->ast.st_assign.name[0]=='_' && statements->ast.st_assign.name[1]=='_')
+        printf("POPS GF@%s\n",statements->ast.st_assign.name);
+    else
+        printf("POPS LF@%s%d\n",statements->ast.st_assign.name,statements->ast.st_assign.varDepth);
+    break;
     case AST_ST_IF:{
         unsigned long int count_if=new_label_id();
         printf("LABEL $if_start%lu\n",count_if);
         code_gen_expression(statements->ast.st_if.condition);
         printf("POPS GF@$tmp\n");
+        
         printf("PUSHS GF@$tmp\n");
         printf("PUSHS nil@nil\n");              
         printf("JUMPIFEQS $if_else%lu\n",count_if);
+        
+        printf("TYPE GF@$tmp_type GF@$tmp\n");
+        printf("JUMPIFEQ $check_false_%lu GF@$tmp_type string@bool\n", count_if);
+        printf("JUMP $if_body_%lu\n", count_if);
+        
+        printf("LABEL $check_false_%lu\n", count_if);
         printf("PUSHS GF@$tmp\n");
-        printf("PUSHS bool@false\n");              
+        printf("PUSHS bool@false\n");
         printf("JUMPIFEQS $if_else%lu\n",count_if);
+        
+        printf("LABEL $if_body_%lu\n", count_if);
         code_gen_block(statements->ast.st_if.ifBlock);
         printf("JUMP $if_end%lu\n",count_if);
         printf("LABEL $if_else%lu\n",count_if);
@@ -640,7 +728,9 @@ void code_gen_statements(Ast *statements){
         else{
             printf("PUSHS nil@nil\n");  
         }
-        printf("POPFRAME\n");
+        printf("POPS GF@$tmp\n");      
+        printf("POPFRAME\n");           
+        printf("PUSHS GF@$tmp\n");      
         printf("RETURN\n");
         break;
     case AST_ST_VAR:
@@ -650,12 +740,21 @@ void code_gen_statements(Ast *statements){
         printf("LABEL $while_start%lu\n",count_while);
         code_gen_expression(statements->ast.st_while.condition);
         printf("POPS GF@$tmp\n");
+        
         printf("PUSHS GF@$tmp\n"); 
         printf("PUSHS nil@nil\n");   
         printf("JUMPIFEQS $while_end%lu\n",count_while);
+        
+        printf("TYPE GF@$tmp_type GF@$tmp\n");
+        printf("JUMPIFEQ $check_false_while_%lu GF@$tmp_type string@bool\n", count_while);
+        printf("JUMP $while_body_%lu\n", count_while);
+        
+        printf("LABEL $check_false_while_%lu\n", count_while);
         printf("PUSHS GF@$tmp\n");
         printf("PUSHS bool@false\n");              
         printf("JUMPIFEQS $while_end%lu\n",count_while);
+        
+        printf("LABEL $while_body_%lu\n", count_while);
         code_gen_block(statements->ast.st_while.body);
         printf("JUMP $while_start%lu\n",count_while);
         printf("LABEL $while_end%lu\n",count_while);
@@ -663,8 +762,16 @@ void code_gen_statements(Ast *statements){
     }
     case AST_ST_EX:
         code_gen_expression(statements->ast.st_ex.ex);
-        printf("POPS GF@$discard\n");
+        if (statements->ast.st_ex.ex->type == AST_EX_FUNC_CALL ||
+            statements->ast.st_ex.ex->type == AST_GETTER ||
+            statements->ast.st_ex.ex->type == AST_SETTER) {
+            printf("POPS GF@$discard\n");  
+        }
         break;
+    case AST_BLOCK:
+        code_gen_block(statements);
+        break;
+
     
     default:
         break;
@@ -713,209 +820,161 @@ void code_gen_expression(Ast *expression){
         switch(expression->ast.ex_binop.op){
             case TOKEN_MUL: {
                 unsigned long int counter = new_label_id();
-                printf("CREATEFRAME\n");
-                printf("PUSHFRAME\n");
-                printf("DEFVAR LF@op1\n");
-                printf("DEFVAR LF@op2\n");
-                printf("DEFVAR LF@type1\n");
-                printf("DEFVAR LF@type2\n");
-                printf("DEFVAR LF@res\n");
-                printf("DEFVAR LF@tmp\n");
-                printf("DEFVAR LF@is_int_1\n");
-                printf("DEFVAR LF@is_int_2\n");
 
-                printf("POPS LF@op2\n");
-                printf("POPS LF@op1\n");
+                printf("POPS GF@binop_op2\n");
+                printf("POPS GF@binop_op1\n");
 
-                printf("TYPE LF@type1 LF@op1\n");
-                printf("TYPE LF@type2 LF@op2\n");
+                printf("TYPE GF@binop_type1 GF@binop_op1\n");
+                printf("TYPE GF@binop_type2 GF@binop_op2\n");
 
-                printf("JUMPIFEQ str_int_mul_%ld$ LF@type1 string@string\n", counter);
-                printf("JUMPIFEQ int_str_mul_%ld$ LF@type2 string@string\n", counter);
+                printf("JUMPIFEQ str_int_mul_%ld$ GF@binop_type1 string@string\n", counter);
+                printf("JUMPIFEQ int_str_mul_%ld$ GF@binop_type2 string@string\n", counter);
 
-                printf("JUMPIFNEQ type_err_%ld$ LF@type1 string@float\n", counter);
-                printf("JUMPIFNEQ type_err_%ld$ LF@type2 string@float\n", counter);
+                printf("JUMPIFNEQ type_err_%ld$ GF@binop_type1 string@float\n", counter);
+                printf("JUMPIFNEQ type_err_%ld$ GF@binop_type2 string@float\n", counter);
 
-                printf("ISINT LF@is_int_1 LF@op1\n");
-                printf("ISINT LF@is_int_2 LF@op2\n");
-                printf("JUMPIFNEQ type_err_%ld$ LF@is_int_1 LF@is_int_2\n",counter);
+                printf("ISINT GF@binop_is_int_1 GF@binop_op1\n");
+                printf("ISINT GF@binop_is_int_2 GF@binop_op2\n");
+                printf("JUMPIFNEQ type_err_%ld$ GF@binop_is_int_1 GF@binop_is_int_2\n",counter);
 
-                printf("PUSHS LF@op1\n");
-                printf("PUSHS LF@op2\n");
+                printf("PUSHS GF@binop_op1\n");
+                printf("PUSHS GF@binop_op2\n");
                 printf("MULS\n");
                 printf("JUMP mul_end_%ld$\n", counter);
 
                 printf("LABEL str_int_mul_%ld$\n", counter);
-                printf("ISINT LF@is_int_2 LF@op2\n");
-                printf("JUMPIFNEQ type_err_%ld$ LF@is_int_2 bool@true\n", counter);
-                printf("DEFVAR LF@int_op2\n");               
-                printf("FLOAT2INT LF@int_op2 LF@op2\n");
-                printf("MOVE LF@res string@\n");
-                printf("DEFVAR LF@i\n");
-                printf("MOVE LF@i int@0\n");
+                printf("ISINT GF@binop_is_int_2 GF@binop_op2\n");
+                printf("JUMPIFNEQ type_err_%ld$ GF@binop_is_int_2 bool@true\n", counter);
+                printf("FLOAT2INT GF@binop_int_op2 GF@binop_op2\n");
+                printf("MOVE GF@binop_res string@\n");
+                printf("MOVE GF@binop_i int@0\n");
                 printf("LABEL str_int_loop_%ld$\n", counter);
-                printf("JUMPIFEQ str_int_done_%ld$ LF@i LF@int_op2\n", counter);
-                printf("CONCAT LF@res LF@res LF@op1\n");
-                printf("ADD LF@i LF@i int@1\n");
+                printf("JUMPIFEQ str_int_done_%ld$ GF@binop_i GF@binop_int_op2\n", counter);
+                printf("CONCAT GF@binop_res GF@binop_res GF@binop_op1\n");
+                printf("ADD GF@binop_i GF@binop_i int@1\n");
                 printf("JUMP str_int_loop_%ld$\n", counter);
                 printf("LABEL str_int_done_%ld$\n", counter);
-                printf("PUSHS LF@res\n");
+                printf("PUSHS GF@binop_res\n");
                 printf("JUMP mul_end_%ld$\n", counter);
 
                 printf("LABEL int_str_mul_%ld$\n", counter);
-                printf("ISINT LF@is_int_1 LF@op1\n");
-                printf("JUMPIFNEQ type_err_%ld$ LF@is_int_1 bool@true\n", counter);
-                printf("DEFVAR LF@int_op1\n");               
-                printf("FLOAT2INT LF@int_op1 LF@op1\n"); 
-                printf("MOVE LF@res string@\n");
-                printf("DEFVAR LF@i\n");
-                printf("MOVE LF@i int@0\n");
+                printf("ISINT GF@binop_is_int_1 GF@binop_op1\n");
+                printf("JUMPIFNEQ type_err_%ld$ GF@binop_is_int_1 bool@true\n", counter);
+                printf("FLOAT2INT GF@binop_int_op1 GF@binop_op1\n"); 
+                printf("MOVE GF@binop_res string@\n");
+                printf("MOVE GF@binop_i int@0\n");
                 printf("LABEL int_str_loop_%ld$\n", counter);
-                printf("JUMPIFEQ int_str_done_%ld$ LF@i LF@int_op1\n", counter);
-                printf("CONCAT LF@res LF@res LF@op2\n");
-                printf("ADD LF@i LF@i int@1\n");
+                printf("JUMPIFEQ int_str_done_%ld$ GF@binop_i GF@binop_int_op1\n", counter);
+                printf("CONCAT GF@binop_res GF@binop_res GF@binop_op2\n");
+                printf("ADD GF@binop_i GF@binop_i int@1\n");
                 printf("JUMP int_str_loop_%ld$\n", counter);
                 printf("LABEL int_str_done_%ld$\n", counter);
-                printf("PUSHS LF@res\n");
+                printf("PUSHS GF@binop_res\n");
                 printf("JUMP mul_end_%ld$\n", counter);
 
                 printf("LABEL type_err_%ld$\n", counter);
                 printf("EXIT int@25\n");
 
                 printf("LABEL mul_end_%ld$\n", counter);
-                printf("POPFRAME\n");
                 break;
             }
             case TOKEN_PLUS:
             {
                 unsigned long int counter=new_label_id();
-                printf("CREATEFRAME\n");
-                printf("PUSHFRAME\n");
-                printf("DEFVAR LF@op1\n");
-                printf("DEFVAR LF@op2\n");
-                printf("DEFVAR LF@type1\n");
-                printf("DEFVAR LF@type2\n");
-                printf("DEFVAR LF@res\n");
-                printf("DEFVAR LF@is_int_1\n");
-                printf("DEFVAR LF@is_int_2\n");
+                printf("POPS GF@binop_op2\n");  
+                printf("POPS GF@binop_op1\n");  
 
-                printf("POPS LF@op2\n");  
-                printf("POPS LF@op1\n");  
+                printf("TYPE GF@binop_type1 GF@binop_op1\n");
+                printf("TYPE GF@binop_type2 GF@binop_op2\n");
 
-                printf("TYPE LF@type1 LF@op1\n");
-                printf("TYPE LF@type2 LF@op2\n");
+                printf("JUMPIFNEQ str_add_error%ld$ GF@binop_type1 GF@binop_type2\n",counter);
 
-                printf("JUMPIFNEQ str_add_error%ld$ LF@type1 LF@type2\n",counter);
+                printf("JUMPIFEQ str_add%ld$ GF@binop_type1 string@string\n",counter);
 
-                printf("JUMPIFEQ str_add%ld$ LF@type1 string@string\n",counter);
+                printf("ISINT GF@binop_is_int_1 GF@binop_op1\n");
+                printf("ISINT GF@binop_is_int_2 GF@binop_op2\n");
+                printf("JUMPIFNEQ str_add_error%ld$ GF@binop_is_int_1 GF@binop_is_int_2\n",counter);
 
-                printf("ISINT LF@is_int_1 LF@op1\n");
-                printf("ISINT LF@is_int_2 LF@op2\n");
-                printf("JUMPIFNEQ str_add_error%ld$ LF@is_int_1 LF@is_int_2\n",counter);
-
-                printf("PUSHS LF@op1\n");
-                printf("PUSHS LF@op2\n");
+                printf("PUSHS GF@binop_op1\n");
+                printf("PUSHS GF@binop_op2\n");
                 printf("ADDS\n");
                 printf("JUMP plus_end%ld$\n",counter);
 
                 printf("LABEL str_add%ld$\n",counter);
-                printf("CONCAT LF@res LF@op1 LF@op2\n");
-                printf("PUSHS LF@res\n");
+                printf("CONCAT GF@binop_res GF@binop_op1 GF@binop_op2\n");
+                printf("PUSHS GF@binop_res\n");
                 printf("JUMP plus_end%ld$\n",counter);
 
                 printf("LABEL str_add_error%ld$\n",counter);
                 printf("EXIT int@25\n");
                 printf("LABEL plus_end%ld$\n",counter);
-                printf("POPFRAME\n");
                 break;
             }
             case TOKEN_MINUS:{
                 unsigned long int counter=new_label_id();
-                printf("CREATEFRAME\n");
-                printf("PUSHFRAME\n");
-                printf("DEFVAR LF@op1\n");
-                printf("DEFVAR LF@op2\n");
-                printf("DEFVAR LF@type1\n");
-                printf("DEFVAR LF@type2\n");
-                printf("DEFVAR LF@is_int_1\n");
-                printf("DEFVAR LF@is_int_2\n");
+               
+                printf("POPS GF@binop_op2\n");  
+                printf("POPS GF@binop_op1\n");
+                printf("TYPE GF@binop_type1 GF@binop_op1\n");
+                printf("TYPE GF@binop_type2 GF@binop_op2\n");
+                printf("JUMPIFEQ minus%ld$ GF@binop_type1 string@string\n",counter);
+                printf("JUMPIFEQ minus%ld$ GF@binop_type1 string@bool\n",counter);
+                printf("JUMPIFEQ minus%ld$ GF@binop_type1 string@nil\n",counter);
 
-                printf("POPS LF@op2\n");  
-                printf("POPS LF@op1\n");
-                printf("TYPE LF@type1 LF@op1\n");
-                printf("TYPE LF@type2 LF@op2\n");
-                printf("JUMPIFEQ minus%ld$ LF@type1 string@string\n",counter);
-                printf("JUMPIFEQ minus%ld$ LF@type1 string@bool\n",counter);
-                printf("JUMPIFEQ minus%ld$ LF@type1 string@nil\n",counter);
+                printf("JUMPIFEQ minus%ld$ GF@binop_type2 string@string\n",counter);
+                printf("JUMPIFEQ minus%ld$ GF@binop_type2 string@bool\n",counter);
+                printf("JUMPIFEQ minus%ld$ GF@binop_type2 string@nil\n",counter);
 
-                printf("JUMPIFEQ minus%ld$ LF@type2 string@string\n",counter);
-                printf("JUMPIFEQ minus%ld$ LF@type2 string@bool\n",counter);
-                printf("JUMPIFEQ minus%ld$ LF@type2 string@nil\n",counter);
+                printf("ISINT GF@binop_is_int_1 GF@binop_op1\n");
+                printf("ISINT GF@binop_is_int_2 GF@binop_op2\n");
+                printf("JUMPIFNEQ minus%ld$ GF@binop_is_int_1 GF@binop_is_int_2\n",counter);
 
-                printf("ISINT LF@is_int_1 LF@op1\n");
-                printf("ISINT LF@is_int_2 LF@op2\n");
-                printf("JUMPIFNEQ minus%ld$ LF@is_int_1 LF@is_int_2\n",counter);
-
-                printf("PUSHS LF@op1\n");
-                printf("PUSHS LF@op2\n");
+                printf("PUSHS GF@binop_op1\n");
+                printf("PUSHS GF@binop_op2\n");
                 printf("SUBS\n");
                 printf("JUMP minus_end%ld$\n",counter);  
                 
                 printf("LABEL minus%ld$\n",counter);
                 printf("EXIT int@25\n");
                 printf("LABEL minus_end%ld$\n",counter);
-                printf("POPFRAME\n");
                 break;
             }
             case TOKEN_DIV:{
                 unsigned long int counter=new_label_id();
-                printf("CREATEFRAME\n");
-                printf("PUSHFRAME\n");
-                printf("DEFVAR LF@op1\n");
-                printf("DEFVAR LF@op2\n");
-                printf("DEFVAR LF@type1\n");
-                printf("DEFVAR LF@type2\n");
+                
 
-                printf("POPS LF@op2\n");  
-                printf("POPS LF@op1\n");
-                printf("TYPE LF@type1 LF@op1\n");
-                printf("TYPE LF@type2 LF@op2\n");
-                printf("JUMPIFNEQ div%ld$ LF@type1 string@float\n",counter);
-                printf("JUMPIFNEQ div%ld$ LF@type2 string@float\n",counter);
+                printf("POPS GF@binop_op2\n");  
+                printf("POPS GF@binop_op1\n");
+                printf("TYPE GF@binop_type1 GF@binop_op1\n");
+                printf("TYPE GF@binop_type2 GF@binop_op2\n");
+                printf("JUMPIFNEQ div%ld$ GF@binop_type1 string@float\n",counter);
+                printf("JUMPIFNEQ div%ld$ GF@binop_type2 string@float\n",counter);
 
-                printf("PUSHS LF@op1\n");
-                printf("PUSHS LF@op2\n");
+                printf("PUSHS GF@binop_op1\n");
+                printf("PUSHS GF@binop_op2\n");
                 printf("DIVS\n");
                 printf("JUMP div_end%ld$\n",counter);  
                 
                 printf("LABEL div%ld$\n",counter);
                 printf("EXIT int@25\n");
                 printf("LABEL div_end%ld$\n",counter);
-                printf("POPFRAME\n");
                 break;
             }
             case TOKEN_LT:{
                 unsigned long int counter=new_label_id();
-                printf("CREATEFRAME\n");
-                printf("PUSHFRAME\n");
-                printf("DEFVAR LF@op1\n");
-                printf("DEFVAR LF@op2\n");
-                printf("DEFVAR LF@type1\n");
-                printf("DEFVAR LF@type2\n");
-                printf("DEFVAR LF@is_int_1\n");
-                printf("DEFVAR LF@is_int_2\n");
+                
 
-                printf("POPS LF@op2\n");  
-                printf("POPS LF@op1\n");
-                printf("TYPE LF@type1 LF@op1\n");
-                printf("TYPE LF@type2 LF@op2\n");
-                printf("JUMPIFEQ lt%ld$ LF@type1 string@nil\n",counter);
-                printf("JUMPIFEQ lt%ld$  LF@type2 string@nil\n",counter);
-                printf("JUMPIFNEQ lt%ld$ LF@type1 LF@type2\n",counter);
-                printf("JUMPIFEQ lt_int%ld$ LF@type1 string@float\n",counter);
+                printf("POPS GF@binop_op2\n");  
+                printf("POPS GF@binop_op1\n");
+                printf("TYPE GF@binop_type1 GF@binop_op1\n");
+                printf("TYPE GF@binop_type2 GF@binop_op2\n");
+                printf("JUMPIFEQ lt%ld$ GF@binop_type1 string@nil\n",counter);
+                printf("JUMPIFEQ lt%ld$  GF@binop_type2 string@nil\n",counter);
+                printf("JUMPIFNEQ lt%ld$ GF@binop_type1 GF@binop_type2\n",counter);
+                printf("JUMPIFEQ lt_int%ld$ GF@binop_type1 string@float\n",counter);
                 printf("LABEL lt_continue%ld$\n",counter);
-                printf("PUSHS LF@op1\n");
-                printf("PUSHS LF@op2\n");
+                printf("PUSHS GF@binop_op1\n");
+                printf("PUSHS GF@binop_op2\n");
                 printf("LTS\n");
                 printf("JUMP lt_end%ld$\n",counter);  
                 
@@ -924,38 +983,30 @@ void code_gen_expression(Ast *expression){
                 printf("JUMP lt_end%ld$\n",counter);
 
                 printf("LABEL lt_int%ld$\n",counter);
-                printf("ISINT LF@is_int_1 LF@op1\n");
-                printf("ISINT LF@is_int_2 LF@op2\n");
-                printf("JUMPIFNEQ lt%ld$ LF@is_int_1 LF@is_int_2\n",counter);
+                printf("ISINT GF@binop_is_int_1 GF@binop_op1\n");
+                printf("ISINT GF@binop_is_int_2 GF@binop_op2\n");
+                printf("JUMPIFNEQ lt%ld$ GF@binop_is_int_1 GF@binop_is_int_2\n",counter);
                 printf("JUMP lt_continue%ld$\n",counter);
 
                 printf("LABEL lt_end%ld$\n",counter);
-                printf("POPFRAME\n");
                 break;
             }
             case TOKEN_GT:{
                 unsigned long int counter=new_label_id();
-                printf("CREATEFRAME\n");
-                printf("PUSHFRAME\n");
-                printf("DEFVAR LF@op1\n");
-                printf("DEFVAR LF@op2\n");
-                printf("DEFVAR LF@type1\n");
-                printf("DEFVAR LF@type2\n");
-                printf("DEFVAR LF@is_int_1\n");
-                printf("DEFVAR LF@is_int_2\n");
+                
 
-                printf("POPS LF@op2\n");  
-                printf("POPS LF@op1\n");
-                printf("TYPE LF@type1 LF@op1\n");
-                printf("TYPE LF@type2 LF@op2\n");
-                printf("JUMPIFEQ gt%ld$ LF@type1 string@nil\n",counter);
-                printf("JUMPIFEQ gt%ld$  LF@type2 string@nil\n",counter);
-                printf("JUMPIFNEQ gt%ld$ LF@type1 LF@type2\n",counter);
-                printf("JUMPIFEQ gt_int%ld$ LF@type1 string@float\n",counter);
+                printf("POPS GF@binop_op2\n");  
+                printf("POPS GF@binop_op1\n");
+                printf("TYPE GF@binop_type1 GF@binop_op1\n");
+                printf("TYPE GF@binop_type2 GF@binop_op2\n");
+                printf("JUMPIFEQ gt%ld$ GF@binop_type1 string@nil\n",counter);
+                printf("JUMPIFEQ gt%ld$  GF@binop_type2 string@nil\n",counter);
+                printf("JUMPIFNEQ gt%ld$ GF@binop_type1 GF@binop_type2\n",counter);
+                printf("JUMPIFEQ gt_int%ld$ GF@binop_type1 string@float\n",counter);
                 printf("LABEL gt_continue%ld$\n",counter);
 
-                printf("PUSHS LF@op1\n");
-                printf("PUSHS LF@op2\n");
+                printf("PUSHS GF@binop_op1\n");
+                printf("PUSHS GF@binop_op2\n");
                 printf("GTS\n");
                 printf("JUMP gt_end%ld$\n",counter);  
                 
@@ -964,39 +1015,30 @@ void code_gen_expression(Ast *expression){
                 printf("JUMP gt_end%ld$\n",counter);
 
                 printf("LABEL gt_int%ld$\n",counter);
-                printf("ISINT LF@is_int_1 LF@op1\n");
-                printf("ISINT LF@is_int_2 LF@op2\n");
-                printf("JUMPIFNEQ gt%ld$ LF@is_int_1 LF@is_int_2\n",counter);
+                printf("ISINT GF@binop_is_int_1 GF@binop_op1\n");
+                printf("ISINT GF@binop_is_int_2 GF@binop_op2\n");
+                printf("JUMPIFNEQ gt%ld$ GF@binop_is_int_1 GF@binop_is_int_2\n",counter);
                 printf("JUMP gt_continue%ld$\n",counter);
                 printf("LABEL gt_end%ld$\n",counter);
-                printf("POPFRAME\n");
                 break;
             }
             case TOKEN_EQ:{
                 unsigned long int counter=new_label_id();
-                printf("CREATEFRAME\n");
-                printf("PUSHFRAME\n");
-                printf("DEFVAR LF@op1\n");
-                printf("DEFVAR LF@op2\n");
-                printf("DEFVAR LF@type1\n");
-                printf("DEFVAR LF@type2\n");
-                printf("DEFVAR LF@is_int_1\n");
-                printf("DEFVAR LF@is_int_2\n");
 
-                printf("POPS LF@op2\n");  
-                printf("POPS LF@op1\n");
+                printf("POPS GF@binop_op2\n");  
+                printf("POPS GF@binop_op1\n");
 
-                printf("TYPE LF@type1 LF@op1\n");
-                printf("TYPE LF@type2 LF@op2\n");
+                printf("TYPE GF@binop_type1 GF@binop_op1\n");
+                printf("TYPE GF@binop_type2 GF@binop_op2\n");
 
-                printf("JUMPIFEQ eq_continue%ld$ LF@type1 string@nil\n",counter);
-                printf("JUMPIFEQ eq_continue%ld$  LF@type2 string@nil\n",counter);
-                printf("JUMPIFNEQ eq%ld$ LF@type1 LF@type2\n",counter);
-                printf("JUMPIFEQ eq_int%ld$ LF@type1 string@float\n",counter);
+                printf("JUMPIFEQ eq_continue%ld$ GF@binop_type1 string@nil\n",counter);
+                printf("JUMPIFEQ eq_continue%ld$  GF@binop_type2 string@nil\n",counter);
+                printf("JUMPIFNEQ eq%ld$ GF@binop_type1 GF@binop_type2\n",counter);
+                printf("JUMPIFEQ eq_int%ld$ GF@binop_type1 string@float\n",counter);
                 printf("LABEL eq_continue%ld$\n",counter);
 
-                printf("PUSHS LF@op1\n");
-                printf("PUSHS LF@op2\n");
+                printf("PUSHS GF@binop_op1\n");
+                printf("PUSHS GF@binop_op2\n");
                 printf("EQS\n");
                 printf("JUMP eq_end%ld$\n",counter);  
                 
@@ -1005,39 +1047,30 @@ void code_gen_expression(Ast *expression){
                 printf("JUMP eq_end%ld$\n",counter);
 
                 printf("LABEL eq_int%ld$\n",counter);
-                printf("ISINT LF@is_int_1 LF@op1\n");
-                printf("ISINT LF@is_int_2 LF@op2\n");
-                printf("JUMPIFNEQ eq%ld$ LF@is_int_1 LF@is_int_2\n",counter);
+                printf("ISINT GF@binop_is_int_1 GF@binop_op1\n");
+                printf("ISINT GF@binop_is_int_2 GF@binop_op2\n");
+                printf("JUMPIFNEQ eq%ld$ GF@binop_is_int_1 GF@binop_is_int_2\n",counter);
                 printf("JUMP eq_continue%ld$\n",counter);
                 printf("LABEL eq_end%ld$\n",counter);
-                printf("POPFRAME\n");
                 break;
             }
             case TOKEN_NEQ:{
                 unsigned long int counter=new_label_id();
-                printf("CREATEFRAME\n");
-                printf("PUSHFRAME\n");
-                printf("DEFVAR LF@op1\n");
-                printf("DEFVAR LF@op2\n");
-                printf("DEFVAR LF@type1\n");
-                printf("DEFVAR LF@type2\n");
-                printf("DEFVAR LF@is_int_1\n");
-                printf("DEFVAR LF@is_int_2\n");
 
-                printf("POPS LF@op2\n");  
-                printf("POPS LF@op1\n");
+                printf("POPS GF@binop_op2\n");  
+                printf("POPS GF@binop_op1\n");
 
-                printf("TYPE LF@type1 LF@op1\n");
-                printf("TYPE LF@type2 LF@op2\n");
+                printf("TYPE GF@binop_type1 GF@binop_op1\n");
+                printf("TYPE GF@binop_type2 GF@binop_op2\n");
 
-                printf("JUMPIFEQ neq_continue%ld$ LF@type1 string@nil\n",counter);
-                printf("JUMPIFEQ neq_continue%ld$  LF@type2 string@nil\n",counter);
-                printf("JUMPIFNEQ neq%ld$ LF@type1 LF@type2\n",counter);
-                printf("JUMPIFEQ neq_int%ld$ LF@type1 string@float\n",counter);
+                printf("JUMPIFEQ neq_continue%ld$ GF@binop_type1 string@nil\n",counter);
+                printf("JUMPIFEQ neq_continue%ld$  GF@binop_type2 string@nil\n",counter);
+                printf("JUMPIFNEQ neq%ld$ GF@binop_type1 GF@binop_type2\n",counter);
+                printf("JUMPIFEQ neq_int%ld$ GF@binop_type1 string@float\n",counter);
                 printf("LABEL neq_continue%ld$\n",counter);
 
-                printf("PUSHS LF@op1\n");
-                printf("PUSHS LF@op2\n");
+                printf("PUSHS GF@binop_op1\n");
+                printf("PUSHS GF@binop_op2\n");
                 printf("EQS\n");
                 printf("NOTS\n");
                 printf("JUMP neq_end%ld$\n",counter);  
@@ -1047,37 +1080,28 @@ void code_gen_expression(Ast *expression){
                 printf("JUMP neq_end%ld$\n",counter);
 
                 printf("LABEL neq_int%ld$\n",counter);
-                printf("ISINT LF@is_int_1 LF@op1\n");
-                printf("ISINT LF@is_int_2 LF@op2\n");
-                printf("JUMPIFNEQ neq%ld$ LF@is_int_1 LF@is_int_2\n",counter);
+                printf("ISINT GF@binop_is_int_1 GF@binop_op1\n");
+                printf("ISINT GF@binop_is_int_2 GF@binop_op2\n");
+                printf("JUMPIFNEQ neq%ld$ GF@binop_is_int_1 GF@binop_is_int_2\n",counter);
                 printf("JUMP neq_continue%ld$\n",counter);
                 printf("LABEL neq_end%ld$\n",counter);
-                printf("POPFRAME\n");
                 break;
             }
             case TOKEN_GE:{
                 unsigned long int counter=new_label_id();
-                printf("CREATEFRAME\n");
-                printf("PUSHFRAME\n");
-                printf("DEFVAR LF@op1\n");
-                printf("DEFVAR LF@op2\n");
-                printf("DEFVAR LF@type1\n");
-                printf("DEFVAR LF@type2\n");
-                printf("DEFVAR LF@is_int_1\n");
-                printf("DEFVAR LF@is_int_2\n");
 
-                printf("POPS LF@op2\n");  
-                printf("POPS LF@op1\n");
-                printf("TYPE LF@type1 LF@op1\n");
-                printf("TYPE LF@type2 LF@op2\n");
-                printf("JUMPIFEQ ge%ld$ LF@type1 string@nil\n",counter);
-                printf("JUMPIFEQ ge%ld$  LF@type2 string@nil\n",counter);
-                printf("JUMPIFNEQ ge%ld$ LF@type1 LF@type2\n",counter);
-                printf("JUMPIFEQ ge_int%ld$ LF@type1 string@float\n",counter);
+                printf("POPS GF@binop_op2\n");  
+                printf("POPS GF@binop_op1\n");
+                printf("TYPE GF@binop_type1 GF@binop_op1\n");
+                printf("TYPE GF@binop_type2 GF@binop_op2\n");
+                printf("JUMPIFEQ ge%ld$ GF@binop_type1 string@nil\n",counter);
+                printf("JUMPIFEQ ge%ld$  GF@binop_type2 string@nil\n",counter);
+                printf("JUMPIFNEQ ge%ld$ GF@binop_type1 GF@binop_type2\n",counter);
+                printf("JUMPIFEQ ge_int%ld$ GF@binop_type1 string@float\n",counter);
                 printf("LABEL ge_continue%ld$\n",counter);
 
-                printf("PUSHS LF@op1\n");
-                printf("PUSHS LF@op2\n");
+                printf("PUSHS GF@binop_op1\n");
+                printf("PUSHS GF@binop_op2\n");
                 printf("LTS\n");
                 printf("NOTS\n");
                 printf("JUMP ge_end%ld$\n",counter);  
@@ -1087,37 +1111,28 @@ void code_gen_expression(Ast *expression){
                 printf("JUMP ge_end%ld$\n",counter);
 
                 printf("LABEL ge_int%ld$\n",counter);
-                printf("ISINT LF@is_int_1 LF@op1\n");
-                printf("ISINT LF@is_int_2 LF@op2\n");
-                printf("JUMPIFNEQ ge%ld$ LF@is_int_1 LF@is_int_2\n",counter);
+                printf("ISINT GF@binop_is_int_1 GF@binop_op1\n");
+                printf("ISINT GF@binop_is_int_2 GF@binop_op2\n");
+                printf("JUMPIFNEQ ge%ld$ GF@binop_is_int_1 GF@binop_is_int_2\n",counter);
                 printf("JUMP ge_continue%ld$\n",counter);
                 printf("LABEL ge_end%ld$\n",counter);
-                printf("POPFRAME\n");
                 break;
             }
             case TOKEN_LE:{
                 unsigned long int counter=new_label_id();
-                printf("CREATEFRAME\n");
-                printf("PUSHFRAME\n");
-                printf("DEFVAR LF@op1\n");
-                printf("DEFVAR LF@op2\n");
-                printf("DEFVAR LF@type1\n");
-                printf("DEFVAR LF@type2\n");
-                printf("DEFVAR LF@is_int_1\n");
-                printf("DEFVAR LF@is_int_2\n");
 
-                printf("POPS LF@op2\n");  
-                printf("POPS LF@op1\n");
-                printf("TYPE LF@type1 LF@op1\n");
-                printf("TYPE LF@type2 LF@op2\n");
-                printf("JUMPIFEQ le%ld$ LF@type1 string@nil\n",counter);
-                printf("JUMPIFEQ le%ld$  LF@type2 string@nil\n",counter);
-                printf("JUMPIFNEQ le%ld$ LF@type1 LF@type2\n",counter);
-                printf("JUMPIFEQ le_int%ld$ LF@type1 string@float\n",counter);
+                printf("POPS GF@binop_op2\n");  
+                printf("POPS GF@binop_op1\n");
+                printf("TYPE GF@binop_type1 GF@binop_op1\n");
+                printf("TYPE GF@binop_type2 GF@binop_op2\n");
+                printf("JUMPIFEQ le%ld$ GF@binop_type1 string@nil\n",counter);
+                printf("JUMPIFEQ le%ld$  GF@binop_type2 string@nil\n",counter);
+                printf("JUMPIFNEQ le%ld$ GF@binop_type1 GF@binop_type2\n",counter);
+                printf("JUMPIFEQ le_int%ld$ GF@binop_type1 string@float\n",counter);
                 printf("LABEL le_continue%ld$\n",counter);
 
-                printf("PUSHS LF@op1\n");
-                printf("PUSHS LF@op2\n");
+                printf("PUSHS GF@binop_op1\n");
+                printf("PUSHS GF@binop_op2\n");
                 printf("GTS\n");
                 printf("NOTS\n");
                 printf("JUMP le_end%ld$\n",counter);  
@@ -1127,12 +1142,11 @@ void code_gen_expression(Ast *expression){
                 printf("JUMP le_end%ld$\n",counter);
 
                 printf("LABEL le_int%ld$\n",counter);
-                printf("ISINT LF@is_int_1 LF@op1\n");
-                printf("ISINT LF@is_int_2 LF@op2\n");
-                printf("JUMPIFNEQ le%ld$ LF@is_int_1 LF@is_int_2\n",counter);
+                printf("ISINT GF@binop_is_int_1 GF@binop_op1\n");
+                printf("ISINT GF@binop_is_int_2 GF@binop_op2\n");
+                printf("JUMPIFNEQ le%ld$ GF@binop_is_int_1 GF@binop_is_int_2\n",counter);
                 printf("JUMP le_continue%ld$\n",counter);
                 printf("LABEL le_end%ld$\n",counter);
-                printf("POPFRAME\n");
                 break;
             }
         }

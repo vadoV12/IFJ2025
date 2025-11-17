@@ -14,11 +14,6 @@
 #include "error.h"
 #include "ast.h"
 
-typedef struct DefinedVarNode {
-    char name[256];
-    int depth;
-    struct DefinedVarNode *next;
-} DefinedVarNode;
 
 void generate_code(Ast *root,Parser *parser);
 void code_gen_function(Ast *func);
