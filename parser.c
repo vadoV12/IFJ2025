@@ -804,30 +804,26 @@ static Ast *parseFunction(Parser *p) {
 }
 
 static int findVarDepth(Parser *p, const char *name) {
-    fprintf(stderr, "findVarDepth: looking for '%s', functionDepth=%d, varDepth=%d\n", 
-            name, p->functionDepth, p->varDepth);
+    int bestDepth = -1;
     
-    int best = -1;
-    
-    for (int targetDepth = p->varDepth; targetDepth >= 0; targetDepth--) {
-        for (Symbol *s = p->symbolTable.symbols; s != NULL; s = s->next) {
-            if ((s->symType == SYM_VARIABLE || s->symType == SYM_PARAMETER) && 
-                s->name && strcmp(s->name, name) == 0) {
-                
-                fprintf(stderr, "  Found '%s': symType=%d, functionDepth=%d, depth=%d\n",
-                        s->name, s->symType, s->functionDepth, s->depth);
-                
-                if (s->functionDepth == p->functionDepth && s->depth == targetDepth) {
-                    fprintf(stderr, "  -> MATCH! Returning depth=%d\n", targetDepth);
-                    return targetDepth;
-                }
+    for (Symbol *s = p->symbolTable.symbols; s != NULL; s = s->next) {
+        if ((s->symType == SYM_VARIABLE || s->symType == SYM_PARAMETER) && 
+            s->name && strcmp(s->name, name) == 0 &&
+            s->functionDepth == p->functionDepth) {
+            
+            if (s->symType == SYM_PARAMETER) {
+                return s->depth;
+            }
+            
+            if (bestDepth < 0 || s->depth <= p->varDepth) {
+                bestDepth = s->depth;
             }
         }
     }
     
-    fprintf(stderr, "  -> NOT FOUND, returning -1\n");
-    return -1;
+    return bestDepth;
 }
+
 static Ast *parseStatement(Parser *p) {
 
     if (currentType(p) == TOKEN_KW_STATIC) {
@@ -2117,13 +2113,28 @@ static Ast *parsePrimary(Parser *p) {
             }
             
             if (scopeFindAny(p, name)) {
-            int d = findVarDepth(p, name);
-            if (d < 0) {
-                d = p->varDepth;
-                fprintf(stderr, "parsePrimary: Using p->varDepth=%d instead\n", d);
+                fprintf(stderr, "\n=== PARSING ID '%s' ===\n", name);
+                fprintf(stderr, "Current functionDepth=%d, varDepth=%d\n", p->functionDepth, p->varDepth);
+                
+                for (Symbol *s = p->symbolTable.symbols; s != NULL; s = s->next) {
+                    if (strcmp(s->name, name) == 0) {
+                        fprintf(stderr, "Found symbol: name=%s, symType=%d, depth=%d, functionDepth=%d\n",
+                            s->name, s->symType, s->depth, s->functionDepth);
+                    }
+                }
+                
+                int d = findVarDepth(p, name);
+                fprintf(stderr, "findVarDepth returned: %d\n", d);
+                
+                if (d < 0) {
+                    Symbol *sym = findSymbol(p, name);
+                    d = sym ? sym->depth : 0;
+                    fprintf(stderr, "Using symbol->depth: %d\n", d);
+                }
+                
+                fprintf(stderr, "Creating astExId with depth=%d\n", d);
+                return astExId(name, d);
             }
-            return astExId(name, d);
-        }
             Symbol *getter = NULL;
             Symbol *current = p->symbolTable.symbols;
             while (current != NULL) {
