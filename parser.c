@@ -804,30 +804,32 @@ static Ast *parseFunction(Parser *p) {
 }
 
 static int findVarDepth(Parser *p, const char *name) {
-    fprintf(stderr, "findVarDepth: looking for '%s', functionDepth=%d, varDepth=%d\n", 
-            name, p->functionDepth, p->varDepth);
+    int bestDepth = -1;
+    Symbol *bestSymbol = NULL;
     
-    int best = -1;
-    
-    for (int targetDepth = p->varDepth; targetDepth >= 0; targetDepth--) {
-        for (Symbol *s = p->symbolTable.symbols; s != NULL; s = s->next) {
-            if ((s->symType == SYM_VARIABLE || s->symType == SYM_PARAMETER) && 
-                s->name && strcmp(s->name, name) == 0) {
-                
-                fprintf(stderr, "  Found '%s': symType=%d, functionDepth=%d, depth=%d\n",
-                        s->name, s->symType, s->functionDepth, s->depth);
-                
-                if (s->functionDepth == p->functionDepth && s->depth == targetDepth) {
-                    fprintf(stderr, "  -> MATCH! Returning depth=%d\n", targetDepth);
-                    return targetDepth;
+    for (Symbol *s = p->symbolTable.symbols; s != NULL; s = s->next) {
+        if ((s->symType == SYM_VARIABLE || s->symType == SYM_PARAMETER) && 
+            s->name && strcmp(s->name, name) == 0 &&
+            s->functionDepth == p->functionDepth) {
+            
+            // Parameter má vždy prioritu
+            if (s->symType == SYM_PARAMETER) {
+                return s->depth;
+            }
+            
+            // Pre premenné: hľadáme najnovšiu (najvyššiu depth) ktorá je platná
+            if (s->depth <= p->varDepth) {
+                if (bestDepth < 0 || s->depth > bestDepth) {
+                    bestDepth = s->depth;
+                    bestSymbol = s;
                 }
             }
         }
     }
     
-    fprintf(stderr, "  -> NOT FOUND, returning -1\n");
-    return -1;
+    return bestDepth >= 0 ? bestDepth : 0;
 }
+
 static Ast *parseStatement(Parser *p) {
 
     if (currentType(p) == TOKEN_KW_STATIC) {
@@ -846,88 +848,86 @@ static Ast *parseStatement(Parser *p) {
             //printf("DEBUG: Found standalone block\n");
             return parseBlock(p);
         }
-       case TOKEN_KW_VAR: {
-            updateToken(p);
+case TOKEN_KW_VAR: {
+    updateToken(p);
+    
+    if (currentType(p) != TOKEN_ID || p->currentToken.content.ident == NULL) {
+        p->error = SYNTACTIC_ERROR;
+        return NULL;    
+    }
+    
+    char *varName = p->currentToken.content.ident;
+    p->currentToken.content.ident = NULL;
+    updateToken(p);
+
+    Symbol *existing = p->symbolTable.symbols;
+    while (existing != NULL) {
+        if (existing->symType == SYM_PARAMETER && 
+            strcmp(existing->name, varName) == 0 &&
+            existing->depth == p->varDepth - 1) {
             
-            if (currentType(p) != TOKEN_ID || p->currentToken.content.ident == NULL) {
-                p->error = SYNTACTIC_ERROR;
-                return NULL;    
-            }
-            
-            char *varName = p->currentToken.content.ident;
-            p->currentToken.content.ident = NULL;
-            updateToken(p);
-
-            Symbol *existing = p->symbolTable.symbols;
-            while (existing != NULL) {
-                if (existing->symType == SYM_PARAMETER && 
-                    strcmp(existing->name, varName) == 0 &&
-                    existing->depth == p->varDepth - 1) {  // Parameter je o 1 level vyššie
-                    
-                    fprintf(stderr, "SEMANTIC: Variable '%s' redefines parameter\n", varName);
-                    p->error = SEM_REDEF_ERROR;
-                    free(varName);
-                    return NULL;
-                }
-                existing = existing->next;
-            }
-            if (!scopeAddLocal(p, varName)) {
-                p->error = SEM_REDEF_ERROR;
-                free(varName);
-                return NULL;
-            }
-
-            if (!addSymbol(p, varName, SYM_VARIABLE, TYPE_UNKNOWN, false, false, 0, NULL)) {
-                free(varName);
-                if (p->error == NO_ERROR) {
-                    p->error = SEM_REDEF_ERROR;
-                }
-                return NULL;
-            }
-
-            Symbol *varSym = findSymbol(p, varName);
-            int depth = varSym ? varSym->depth : 0;
-
-            if (accept(p, TOKEN_ASSIGN)) {
-                Ast *expr = parseExpression(p);
-                
-
-                DataType inferredType = inferTypeFromExpression(p, expr);
-                Symbol *current = p->symbolTable.symbols;
-                while (current != NULL) {
-                    if (current->symType == SYM_VARIABLE && strcmp(current->name, varName) == 0) {
-                        current->dataType = inferredType;
-                        //printf("DEBUG: Variable '%s' initialized with type %d\n", varName, inferredType);
-                        break;
-                    }
-                    current = current->next;
-                }
-                
-                if (currentType(p) == TOKEN_EOL) {
-                    updateToken(p);
-                    Ast *resultNode = astStAssign(varName, expr);
-                    resultNode->ast.st_assign.varDepth = depth;
-                    return resultNode;
-                } else {
-                    p->error = SYNTACTIC_ERROR;
-                    free(varName);
-                    astFree(expr);
-                    return NULL;
-                }
-            } else {
-                if (currentType(p) == TOKEN_EOL) {
-                    updateToken(p);
-                } else {
-                    p->error = SYNTACTIC_ERROR;
-                    free(varName);
-                    return NULL;
-                }
-                
-                Ast *resultNode = astStVar(varName);
-                resultNode->ast.st_var.varDepth = depth;
-                return resultNode;
-            }
+            fprintf(stderr, "SEMANTIC: Variable '%s' redefines parameter\n", varName);
+            p->error = SEM_REDEF_ERROR;
+            free(varName);
+            return NULL;
         }
+        existing = existing->next;
+    }
+    if (!scopeAddLocal(p, varName)) {
+        p->error = SEM_REDEF_ERROR;
+        free(varName);
+        return NULL;
+    }
+
+    if (!addSymbol(p, varName, SYM_VARIABLE, TYPE_UNKNOWN, false, false, 0, NULL)) {
+        free(varName);
+        if (p->error == NO_ERROR) {
+            p->error = SEM_REDEF_ERROR;
+        }
+        return NULL;
+    }
+
+    // OPRAVA: Použite aktuálny varDepth namiesto hľadania v symbol table
+    int depth = p->varDepth;
+
+    if (accept(p, TOKEN_ASSIGN)) {
+        Ast *expr = parseExpression(p);
+        
+        DataType inferredType = inferTypeFromExpression(p, expr);
+        Symbol *current = p->symbolTable.symbols;
+        while (current != NULL) {
+            if (current->symType == SYM_VARIABLE && strcmp(current->name, varName) == 0) {
+                current->dataType = inferredType;
+                break;
+            }
+            current = current->next;
+        }
+        
+        if (currentType(p) == TOKEN_EOL) {
+            updateToken(p);
+            Ast *resultNode = astStAssign(varName, expr);
+            resultNode->ast.st_assign.varDepth = depth;
+            return resultNode;
+        } else {
+            p->error = SYNTACTIC_ERROR;
+            free(varName);
+            astFree(expr);
+            return NULL;
+        }
+    } else {
+        if (currentType(p) == TOKEN_EOL) {
+            updateToken(p);
+        } else {
+            p->error = SYNTACTIC_ERROR;
+            free(varName);
+            return NULL;
+        }
+        
+        Ast *resultNode = astStVar(varName);
+        resultNode->ast.st_var.varDepth = depth;
+        return resultNode;
+    }
+}
         
         case TOKEN_KW_IF: {
             updateToken(p);
@@ -2117,13 +2117,28 @@ static Ast *parsePrimary(Parser *p) {
             }
             
             if (scopeFindAny(p, name)) {
-            int d = findVarDepth(p, name);
-            if (d < 0) {
-                d = p->varDepth;
-                fprintf(stderr, "parsePrimary: Using p->varDepth=%d instead\n", d);
+                fprintf(stderr, "\n=== PARSING ID '%s' ===\n", name);
+                fprintf(stderr, "Current functionDepth=%d, varDepth=%d\n", p->functionDepth, p->varDepth);
+                
+                for (Symbol *s = p->symbolTable.symbols; s != NULL; s = s->next) {
+                    if (strcmp(s->name, name) == 0) {
+                        fprintf(stderr, "Found symbol: name=%s, symType=%d, depth=%d, functionDepth=%d\n",
+                            s->name, s->symType, s->depth, s->functionDepth);
+                    }
+                }
+                
+                int d = findVarDepth(p, name);
+                fprintf(stderr, "findVarDepth returned: %d\n", d);
+                
+                if (d < 0) {
+                    Symbol *sym = findSymbol(p, name);
+                    d = sym ? sym->depth : 0;
+                    fprintf(stderr, "Using symbol->depth: %d\n", d);
+                }
+                
+                fprintf(stderr, "Creating astExId with depth=%d\n", d);
+                return astExId(name, d);
             }
-            return astExId(name, d);
-        }
             Symbol *getter = NULL;
             Symbol *current = p->symbolTable.symbols;
             while (current != NULL) {
