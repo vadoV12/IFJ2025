@@ -13,6 +13,7 @@
 #include "symtable.h"
 #include "error.h"
 #include "ast.h"
+#include "utils.h"
 
 
 void generate_code(Ast *root,Parser *parser);
