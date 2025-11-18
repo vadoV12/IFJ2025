@@ -1,7 +1,7 @@
 // - - - ------------------- parser.h -------------------- - - -
 // Project: Implementation of a compiler for the IFJ25 language.
 // Author: Ondrej Rohar (xroharo00)
-//
+
 #ifndef PARSER_H
 #define PARSER_H
 #include <stdbool.h>
@@ -9,7 +9,6 @@
 #include "symtable.h"
 #include "ast.h"
 
-// Symbol types enumeration
 typedef enum {
     SYM_VARIABLE,
     SYM_FUNCTION,
@@ -19,10 +18,8 @@ typedef enum {
     SYM_SETTER
 } SymbolType;
 
-// Data type alias
 typedef AstTypeIs DataType;
 
-// Symbol structure
 typedef struct Symbol {
     char *name;
     SymbolType symType;
@@ -32,12 +29,11 @@ typedef struct Symbol {
     int paramCount;
     int scopeLevel;
     struct Ast *definition;
-    int depth; // 0 = global, >=1 = local / parameter 
+    int depth; // 0 = global
     int functionDepth;
     struct Symbol *next;
 } Symbol;
 
-// Symbol table structure
 typedef struct SymbolTable {
     Symbol *symbols;
     int count;
@@ -45,7 +41,6 @@ typedef struct SymbolTable {
 
 typedef struct Scope Scope;
 
-// Parser structure
 typedef struct Parser {
     Token currentToken;
     Ast *root;

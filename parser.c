@@ -11,48 +11,37 @@
 #include "semantic.h"
 #include "utils.h"
 
-// Scope structure definition
 struct Scope {
     htab_t *locals;
     struct Scope *parent;
 };
 
-// ============================================================================
-// FORWARD DECLARATIONS - ALL INTERNAL FUNCTIONS
-// ============================================================================
+// - - - - - - deklaracia funkcii - - - - - -
 
-// Initialization and cleanup
 static void initBuiltinFunctions(Parser *p);
 static void initSymbolTable(Parser *p);
 static void freeSymbolTable(Parser *p);
 
-// Symbol table management
 static bool addSymbol(Parser *p, const char *name, SymbolType symType, 
                      DataType dataType, bool isGlobal, bool isStatic,
                      int paramCount, Ast *definition);
 
-// Token handling
 static error_code updateToken(Parser *p);
 static TokenType currentType(Parser *p);
+
 static bool accept(Parser *p, TokenType type);
 static void expect(Parser *p, TokenType type);
 
-// Scope management
 static void scopePush(Parser *p);
 static void scopePop(Parser *p);
 static bool scopeAddLocal(Parser *p, const char *name);
-//static bool scopeHasLocal(Parser *p, const char *name);
 static bool scopeFindAny(Parser *p, const char *name);
 
-// Global variable management
 static bool globalAddVar(Parser *p, const char *name);
 static bool globalHasVar(Parser *p, const char *name);
 
-// Function table management
 static bool funcAdd(Parser *p, const char *name, int paramCount);
-//static bool funcHas(Parser *p, const char *name);
 
-// Parsing functions
 static void parseProlog(Parser *p);
 static void parseClass(Parser *p);
 static Ast *parseFunction(Parser *p);
@@ -66,19 +55,15 @@ static Ast *parsePrimary(Parser *p);
 static Ast *parseTypeLiteral(Parser *p);
 static Ast *parseIfjCall(Parser *p);
 
-// Expression parsing helpers
 static inline bool isExprEnd(TokenType t);
 static inline bool isBinOp(Parser *p, TokenType t);
 
-// ============================================================================
-// IMPLEMENTATION
-// ============================================================================
+// - - - - - - definicia funkcii - - - - - -
 
-// Vkladanie vstavanych funkcii do symtable
+// vkladanie vstavanych funkcii do symtable
 static void initBuiltinFunctions(Parser *p) {
     //printf("DEBUG: Adding built-in functions to symbol table\n");
     
-    // Pôvodné built-in funkcie s prefixom Ifj.
     addSymbol(p, "Ifj.read_str", SYM_BUILTIN, TYPE_STRING, true, true, 0, NULL);
     addSymbol(p, "Ifj.read_num", SYM_BUILTIN, TYPE_NUM, true, true, 0, NULL);
     addSymbol(p, "Ifj.write", SYM_BUILTIN, TYPE_NULL, true, true, 1, NULL);
@@ -90,7 +75,6 @@ static void initBuiltinFunctions(Parser *p) {
     addSymbol(p, "Ifj.ord", SYM_BUILTIN, TYPE_NUM, true, true, 2, NULL);
     addSymbol(p, "Ifj.chr", SYM_BUILTIN, TYPE_STRING, true, true, 1, NULL);
     
-    // Built-in funkcie BEZ prefixu
     addSymbol(p, "write", SYM_BUILTIN, TYPE_NULL, true, true, 1, NULL);
     addSymbol(p, "read_str", SYM_BUILTIN, TYPE_STRING, true, true, 0, NULL);
     addSymbol(p, "read_num", SYM_BUILTIN, TYPE_NUM, true, true, 0, NULL);
@@ -191,6 +175,7 @@ static bool funcAddTyped(Parser *p, const char *name, int paramCount, SymbolType
 static bool funcAdd(Parser *p, const char *name, int paramCount) {
     return funcAddTyped(p, name, paramCount, SYM_FUNCTION);
 }
+
 static bool addSymbol(Parser *p, const char *name, SymbolType symType, 
                      DataType dataType, bool isGlobal, bool isStatic,
                      int paramCount, Ast *definition) {
@@ -202,7 +187,7 @@ static bool addSymbol(Parser *p, const char *name, SymbolType symType,
         while (existing != NULL) {
             if (strcmp(existing->name, name) == 0) {
                 
-                //dva gettery = konflikt
+                // dva gettery = konflikt
                 if (symType == SYM_GETTER && existing->symType == SYM_GETTER) {
                     //printf("DEBUG: addSymbol - DUPLICATE: getter '%s'\n", name);
                     p->error = SEM_REDEF_ERROR;
@@ -237,13 +222,7 @@ static bool addSymbol(Parser *p, const char *name, SymbolType symType,
     newSym->isGlobal = isGlobal;
     newSym->isStatic = isStatic;
     newSym->paramCount = paramCount;
-    /*
-    if (isGlobal) {
-        newSym->depth = 0;
-    } else {
-        newSym->depth = p->scopeDepth;
-    }
-    */
+    
     if (isGlobal) {
         newSym->depth = 0;
     } else {
@@ -551,14 +530,11 @@ static Ast *parseBlock(Parser *p) {
             //printf("DEBUG: parseBlock - After astListAppend - SUCCESS\n");
         }
         
-        // Preskočiť EOLy medzi statements (voliteľné)
-        // Ak nie je EOL, môže byť hneď RBRACE a to je OK
         while (currentType(p) == TOKEN_EOL) {
             //printf("DEBUG: parseBlock - skipping EOL\n");
             updateToken(p);
         }
         
-        // Ak nie je statement a nie je RBRACE/EOF, je to problém
         if (statement == NULL && currentType(p) != TOKEN_RBRACE && currentType(p) != TOKEN_EOF) {
             //printf("DEBUG: parseBlock - unexpected token after null statement: %d\n", currentType(p));
             p->error = SYNTACTIC_ERROR;
@@ -580,7 +556,6 @@ static Ast *parseBlock(Parser *p) {
         return NULL;
     }
     
-    // Voliteľne preskočiť EOL za RBRACE
     if (currentType(p) == TOKEN_EOL) {
         updateToken(p);
     }
@@ -806,18 +781,15 @@ static Ast *parseFunction(Parser *p) {
 static int findVarDepth(Parser *p, const char *name) {
     int bestDepth = -1;
     Symbol *bestSymbol = NULL;
-    
     for (Symbol *s = p->symbolTable.symbols; s != NULL; s = s->next) {
         if ((s->symType == SYM_VARIABLE || s->symType == SYM_PARAMETER) && 
             s->name && strcmp(s->name, name) == 0 &&
             s->functionDepth == p->functionDepth) {
             
-            // Parameter má vždy prioritu
             if (s->symType == SYM_PARAMETER) {
                 return s->depth;
             }
             
-            // Pre premenné: hľadáme najnovšiu (najvyššiu depth) ktorá je platná
             if (s->depth <= p->varDepth) {
                 if (bestDepth < 0 || s->depth > bestDepth) {
                     bestDepth = s->depth;
@@ -887,7 +859,6 @@ case TOKEN_KW_VAR: {
         return NULL;
     }
 
-    // OPRAVA: Použite aktuálny varDepth namiesto hľadania v symbol table
     int depth = p->varDepth;
 
     if (accept(p, TOKEN_ASSIGN)) {
@@ -1003,7 +974,6 @@ case TOKEN_KW_VAR: {
             
             //fprintf(stderr, "DEBUG: Before expect(EOL), current token=%d\n", currentType(p));
             
-            // Voliteľný EOL
             if (currentType(p) == TOKEN_EOL) {
                 updateToken(p);
             } else if (currentType(p) != TOKEN_RBRACE) {
@@ -1040,7 +1010,6 @@ case TOKEN_KW_VAR: {
             updateToken(p);
 
             if (currentType(p) == TOKEN_LPAREN) {
-                // ID(...) - volanie funkcie
                 updateToken(p);
                 AstList *args = NULL;
                 
@@ -1093,8 +1062,7 @@ case TOKEN_KW_VAR: {
                 Ast *funcCall = astExFuncCall(name, isGid, args);
                 return astStEx(funcCall);
             }
-            else if (accept(p, TOKEN_ASSIGN)) {
-                // ID = expr
+            else if (accept(p, TOKEN_ASSIGN)) { // ID = expr
                 
                 Symbol *setter = NULL;
                 Symbol *current = p->symbolTable.symbols;
@@ -1196,7 +1164,7 @@ case TOKEN_KW_VAR: {
             updateToken(p);
 
             if (isGid && currentType(p) == TOKEN_DOT) {
-                updateToken(p); // Zjedz DOT
+                updateToken(p);
                 
                 if (currentType(p) != TOKEN_ID || !p->currentToken.content.ident) {
                     p->error = SYNTACTIC_ERROR;
@@ -1697,28 +1665,25 @@ typedef enum {
     PSA_MINUS,
     PSA_MUL,
     PSA_DIV,
-    PSA_REL, // < <= > >= == != is
+    PSA_REL,
     PSA_LPAREN,
     PSA_RPAREN,
-    //PSA_QUESTION,
-    //PSA_COLON,
     PSA_ID,
-    //PSA_TYPE, // Num, String, Null
     PSA_DOLLAR,
     PSA_COUNT
 } PsaTerminal;
 
 static const char PSA_TABLE[PSA_COUNT][PSA_COUNT] = {
-/*              +     -     *     /     rel   (     )     id    $   */
-/* + */      { '>',  '>',  '<',  '<',  '>',  '<',  '>',  '<',  '>' },
-/* - */      { '>',  '>',  '<',  '<',  '>',  '<',  '>',  '<',  '>' },
-/* * */      { '>',  '>',  '>',  '>',  '>',  '<',  '>',  '<',  '>' },
-/* / */      { '>',  '>',  '>',  '>',  '>',  '<',  '>',  '<',  '>' },
-/* rel */   { '<',  '<',  '<',  '<',  '>',  '<',  '>',  '<',  '>' },
-/* ( */      { '<',  '<',  '<',  '<',  '<',  '<',  '=',  '<', ' ' },
-/* ) */      { '>',  '>',  '>',  '>',  '>',  ' ',  '>',  ' ', '>' },
-/* id */     { '>',  '>',  '>',  '>',  '>',  ' ',  '>',  ' ', '>' },
-/* $ */      { '<',  '<',  '<',  '<',  '<',  '<',  ' ',  '<', '=' }
+// +     -     *     /     rel   (     )     id    $
+{ '>',  '>',  '<',  '<',  '>',  '<',  '>',  '<',  '>' }, // +
+{ '>',  '>',  '<',  '<',  '>',  '<',  '>',  '<',  '>' }, // -
+{ '>',  '>',  '>',  '>',  '>',  '<',  '>',  '<',  '>' }, // *
+{ '>',  '>',  '>',  '>',  '>',  '<',  '>',  '<',  '>' }, // /
+{ '<',  '<',  '<',  '<',  '>',  '<',  '>',  '<',  '>' }, // rel
+{ '<',  '<',  '<',  '<',  '<',  '<',  '=',  '<', ' ' }, // (
+{ '>',  '>',  '>',  '>',  '>',  ' ',  '>',  ' ', '>' }, // )
+{ '>',  '>',  '>',  '>',  '>',  ' ',  '>',  ' ', '>' }, // id
+{ '<',  '<',  '<',  '<',  '<',  '<',  ' ',  '<', '=' } // $
 };
 
 typedef enum {PSA_TERM, PSA_NONTERM} PsaKind;
@@ -1768,7 +1733,7 @@ static void psa_push_term (PsaStack *stack, PsaTerminal t, TokenType tok) {
 static void psa_push_nonterm (PsaStack *stack, Ast *node) {
     PsaSymbol s;
     s.kind = PSA_NONTERM;
-    s.term = PSA_ID;    //!!!!!
+    s.term = PSA_ID;
     s.token = TOKEN_INVALID;
     s.node = node;
     psa_push(stack, s);
@@ -1797,10 +1762,7 @@ static PsaTerminal psa_term_of_token (const Token *t) {
         case TOKEN_KW_IS:  
             return PSA_REL;
 
-        //case TOKEN_QUESTION:return PSA_QUESTION;
-        //case TOKEN_COLON:  return PSA_COLON;
         case TOKEN_LPAREN: return PSA_ID;
-        //case TOKEN_RPAREN: return PSA_RPAREN;
 
         case TOKEN_INT:
         case TOKEN_FLOAT:
@@ -1855,11 +1817,11 @@ static bool psa_reduce(Parser *p, PsaStack *stack) {
 
 
     if (stack->size >= 3) {
-        PsaSymbol s2 = stack->data[stack->size - 1]; // top
+        PsaSymbol s2 = stack->data[stack->size - 1];
         PsaSymbol s1 = stack->data[stack->size - 2];
         PsaSymbol s0 = stack->data[stack->size - 3];
 
-        // 1) ( E )
+        // ( E )
         if (s0.kind == PSA_TERM && s0.term == PSA_LPAREN &&
             s1.kind == PSA_NONTERM &&
             s2.kind == PSA_TERM && s2.term == PSA_RPAREN) {
@@ -1870,7 +1832,7 @@ static bool psa_reduce(Parser *p, PsaStack *stack) {
             return true;
         }
 
-        // 2) E op E
+        // E op E
         if (s0.kind == PSA_NONTERM &&
             s1.kind == PSA_TERM &&
             s2.kind == PSA_NONTERM &&
@@ -1906,10 +1868,6 @@ static bool psa_reduce(Parser *p, PsaStack *stack) {
     p->error = SYNTACTIC_ERROR;
     return false;
 }
-
-//#undef PSA_SYM
-//#undef PSA_HAS
-
 
 static Ast *parsePrimary(Parser *p) {
     //printf("DEBUG: parsePrimary START, token=%d\n", currentType(p));
@@ -2009,7 +1967,6 @@ static Ast *parsePrimary(Parser *p) {
                 
                 //printf("DEBUG: Parsed %s.%s\n", name, memberName);
                 
-                // Teraz máme Class.member
                 if (accept(p, TOKEN_LPAREN)) {
                     AstList *args = NULL;
                     
@@ -2287,7 +2244,6 @@ static Ast *parsePrimary(Parser *p) {
                 return astExFuncCall(gidName, true, args);
             }
             
-            // GID bez zátvoriek - globálna premenná
             if (!globalHasVar(p, gidName)) {
                 globalAddVar(p, gidName);
             }
@@ -2322,7 +2278,6 @@ static Ast *psa_parse_expression(Parser *p) {
         char rel = PSA_TABLE[a][b];
         
         if (rel == '<' || rel == '=') {
-            // Nesmieš "posúvať" koniec výrazu (DOLLAR)
             if (b == PSA_DOLLAR) {
                 p->error = SYNTACTIC_ERROR;
                 psa_free(&stack);
@@ -2330,7 +2285,6 @@ static Ast *psa_parse_expression(Parser *p) {
             }
 
             if (b == PSA_ID) {
-                // primárny výraz – volá parsePrimary
                 Ast *node = parsePrimary(p);
                 if (!node) {
                     psa_free(&stack);
@@ -2338,20 +2292,17 @@ static Ast *psa_parse_expression(Parser *p) {
                 }
                 psa_push_nonterm(&stack, node);
             } else {
-                // obyčajný operátor / '(' / ')'
                 Token t = p->currentToken;
                 updateToken(p);
                 psa_push_term(&stack, b, t.type);
             }
         }
         else if (rel == '>') {
-            // REDUKCIA
             if (!psa_reduce(p, &stack)) {
                 psa_free(&stack);
                 return NULL;
             }
         } else {
-            // ' ' alebo iná blbosť
             p->error = SYNTACTIC_ERROR;
             psa_free(&stack);
             return NULL;
@@ -2407,21 +2358,19 @@ static Ast *parseIfjCall(Parser *p) {
     
     //printf("DEBUG: parseIfjCall - ENTERED, current token: %d\n", currentType(p));
     
-    // Očakávame DOT za Ifj
     expect(p, TOKEN_DOT);
     if (p->error) return NULL;
     
-    // Názov metódy (write, read_str, etc.)
+    // metoda
     if (currentType(p) != TOKEN_ID || !p->currentToken.content.ident) {
         p->error = SYNTACTIC_ERROR;
         return NULL;
     }
     
     char *methodName = p->currentToken.content.ident;
-    p->currentToken.content.ident = NULL;  // Prevzatie vlastníctva
+    p->currentToken.content.ident = NULL;
     updateToken(p);
     
-    // Zátvorky s parametrami
     expect(p, TOKEN_LPAREN);
     if (p->error) {
         free(methodName);
@@ -2431,7 +2380,7 @@ static Ast *parseIfjCall(Parser *p) {
     AstList *args = NULL;
     int argCount = 0;
     
-    // Spracuj parametre
+    // parametre
     if (currentType(p) != TOKEN_RPAREN) {
         Ast *argument = parseExpression(p);
         //printf("DEBUG: parseIfjCall - After parseExpression, current token: %d\n", currentType(p));
@@ -2479,7 +2428,6 @@ static Ast *parseIfjCall(Parser *p) {
         return NULL;
     }
     
-    // Vytvor plný názov funkcie
     char *fullName;
     if (func_asprintf(&fullName, "Ifj.%s", methodName) == -1) {
         p->error = INTERNAL_ERROR;
@@ -2491,7 +2439,6 @@ static Ast *parseIfjCall(Parser *p) {
     
     //printf("DEBUG: Ifj call %s with %d arguments\n", fullName, argCount);
     
-    // Vyhľadaj funkciu v tabuľke symbolov
     Symbol *funcSymbol = NULL;
     Symbol *currentSym = p->symbolTable.symbols;
     while (currentSym != NULL) {
@@ -2511,7 +2458,6 @@ static Ast *parseIfjCall(Parser *p) {
         return NULL;
     }
     
-    // Kontrola počtu parametrov
     if (funcSymbol->paramCount != argCount) {
         //printf("DEBUG: Parameter count mismatch for %s: expected %d, got %d\n", fullName, funcSymbol->paramCount, argCount);
         p->error = STATIC_SEM_PARAM_ERROR;
@@ -2523,10 +2469,8 @@ static Ast *parseIfjCall(Parser *p) {
     
     //printf("DEBUG: Ifj call %s validated successfully\n", fullName);
     
-    // Vytvor AST uzol pre volanie funkcie
     Ast *result = astExFuncCall(fullName, false, args);
     
-    // Ak astExFuncCall zlyhá
     if (!result) {
         p->error = INTERNAL_ERROR;
         free(methodName);
@@ -2535,15 +2479,7 @@ static Ast *parseIfjCall(Parser *p) {
         return NULL;
     }
     
-    // Upratanie
-    // POZNÁMKA: Ak astExFuncCall NEKOPÍRUJE fullName, ale len ukladá pointer,
-    // potom NESMIEŠ volať free(fullName). Skontroluj implementáciu astExFuncCall!
-    // Ak kopíruje, odkomentuj nasledujúci riadok:
-    // free(fullName);
-    
     free(methodName);
-    
-    // POZNÁMKA: args už vlastní Ast uzol, takže ich NEVOĽAJ astFreeList(args)
     
     return result;
 }
@@ -2568,11 +2504,7 @@ static Ast *parseTypeLiteral(Parser *p) {
     }
 }
 
-
-
-// ============================================================================
-// PUBLIC API IMPLEMENTATION
-// ============================================================================
+// - - - hlavne parser funkcie - - - 
 
 void parserInit(Parser *p) {
     if (p == NULL) return;
@@ -2666,13 +2598,11 @@ error_code parse(Parser *p) {
     //printf("=== Starting Comprehensive Semantic Analysis ===\n");
     //fflush(stdout);
     
-    // Kontrola existencie main funkcie
     if (!p->sawMain) {
         printf("SEMANTIC: Missing static main() function\n");
         return SEM_UNDEFINED_ERROR;
     }
 
-    // Kontrola všetkých volaní funkcií
     SemanticError semResult = check_all_function_calls(p);
     if (semResult != SEM_CHECK_OK) {
         return STATIC_SEM_PARAM_ERROR;
