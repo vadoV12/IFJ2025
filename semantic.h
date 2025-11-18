@@ -12,15 +12,20 @@ typedef enum {
     SEM_INVALID_OPERATION
 } SemanticError;
 
-// Zmeňte deklaráciu:
 DataType inferTypeFromExpression(Parser *p, Ast *expr);
 
 SemanticError check_binary_operation(Parser *p, int op, Ast *left, Ast *right);
+
 SemanticError check_assignment_operation(Parser *p, const char *targetName, Ast *source);
+
 SemanticError check_getter_call(Parser *p, const char *getterName);
+
 SemanticError check_setter_call(Parser *p, const char *setterName, int argCount);
+
 SemanticError check_parameter_count(Parser *p, const char *funcName, int argCount);
+
 SemanticError check_all_function_calls(Parser *p);
+
 void semantic_print_error(SemanticError error, const char *details);
 
 #endif

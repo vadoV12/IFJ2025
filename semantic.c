@@ -1,5 +1,6 @@
-// Semanticka analyza
-// Auto Filip krajcovic ~ xkrajcf00
+// - - - ---------------- semantic.c -------------------- - - -
+// Project: Implementation of a compiler for the IFJ25 language
+// Author: Filip Krajcovic (xkrajcf00)
 
 #include <stdio.h>
 #include <string.h>
@@ -136,18 +137,17 @@ DataType inferTypeFromExpression(Parser *p, Ast *expr) {
                     current = current->next;
                 }
                 
-                // Built-in functions type inference
                 if (strcmp(expr->ast.ex_func_call.name, "Ifj.write") == 0 ||
                     strcmp(expr->ast.ex_func_call.name, "write") == 0) {
                     return TYPE_NULL;
                 }
                 if (strcmp(expr->ast.ex_func_call.name, "Ifj.read_str") == 0 ||
                     strcmp(expr->ast.ex_func_call.name, "read_str") == 0) {
-                    return TYPE_STRING;  // Returns String or Null
+                    return TYPE_STRING;  
                 }
                 if (strcmp(expr->ast.ex_func_call.name, "Ifj.read_num") == 0 ||
                     strcmp(expr->ast.ex_func_call.name, "read_num") == 0) {
-                    return TYPE_NUM;  // Returns Num or Null
+                    return TYPE_NUM;  
                 }
                 if (strcmp(expr->ast.ex_func_call.name, "Ifj.floor") == 0 ||
                     strcmp(expr->ast.ex_func_call.name, "floor") == 0) {
@@ -171,7 +171,7 @@ DataType inferTypeFromExpression(Parser *p, Ast *expr) {
                 }
                 if (strcmp(expr->ast.ex_func_call.name, "Ifj.substring") == 0 ||
                     strcmp(expr->ast.ex_func_call.name, "substring") == 0) {
-                    return TYPE_STRING;  // Returns String or Null
+                    return TYPE_STRING;  
                 }
                 if (strcmp(expr->ast.ex_func_call.name, "Ifj.chr") == 0 ||
                     strcmp(expr->ast.ex_func_call.name, "chr") == 0) {
@@ -191,23 +191,18 @@ DataType inferTypeFromExpression(Parser *p, Ast *expr) {
                     
             switch (expr->ast.ex_binop.op) {
                 case TOKEN_PLUS: {
-                    // STRING + STRING = STRING (concatenation)
                     if (leftType == TYPE_STRING && rightType == TYPE_STRING) {
                         return TYPE_STRING;
                     }
-                    // NUM + NUM = NUM
                     if (leftType == TYPE_NUM && rightType == TYPE_NUM) {
                         return TYPE_NUM;
                     }
-                    // Dynamic types or mixed types - return dynamic
                     return TYPE_DYNAMIC;
                 }
                 case TOKEN_MUL: {
-                    // STRING * NUM = STRING (iteration)
                     if (leftType == TYPE_STRING && rightType == TYPE_NUM) {
                         return TYPE_STRING;
                     }
-                    // NUM * NUM = NUM
                     if (leftType == TYPE_NUM && rightType == TYPE_NUM) {
                         return TYPE_NUM;
                     }
@@ -215,7 +210,6 @@ DataType inferTypeFromExpression(Parser *p, Ast *expr) {
                 }
                 case TOKEN_MINUS:
                 case TOKEN_DIV:
-                    // Arithmetic operations result in NUM
                     return TYPE_NUM;
                     
                 case TOKEN_EQ:
@@ -225,7 +219,6 @@ DataType inferTypeFromExpression(Parser *p, Ast *expr) {
                 case TOKEN_GT:
                 case TOKEN_GE:
                 case TOKEN_KW_IS:
-                    // Comparison operations result in BOOL
                     return TYPE_BOOL;
                     
                 default:
@@ -233,7 +226,6 @@ DataType inferTypeFromExpression(Parser *p, Ast *expr) {
             }
             
         case AST_EX_TYPE:
-            // Type expression used with 'is' operator
             return TYPE_BOOL;
             
         default:
@@ -260,7 +252,6 @@ SemanticError check_binary_operation(Parser *p, int op, Ast *left, Ast *right) {
     DataType leftType = inferTypeFromExpression(p, left);
     DataType rightType = inferTypeFromExpression(p, right);
     
-    // Allow function calls (dynamic checking at runtime)
     if (left && left->type == AST_EX_FUNC_CALL) {
         return SEM_CHECK_OK;
     }
@@ -268,10 +259,8 @@ SemanticError check_binary_operation(Parser *p, int op, Ast *left, Ast *right) {
         return SEM_CHECK_OK;
     }
 
-    // Arithmetic operations: +, -, *, /
     if (op == TOKEN_PLUS || op == TOKEN_MINUS || op == TOKEN_MUL || op == TOKEN_DIV) {
         if (op == TOKEN_PLUS) {
-            // Allow NUM + NUM, STRING + STRING
             if ((is_numeric_type(leftType) && is_numeric_type(rightType)) ||
                 (is_string_type(leftType) && is_string_type(rightType))) {
                 return SEM_CHECK_OK;
@@ -281,7 +270,6 @@ SemanticError check_binary_operation(Parser *p, int op, Ast *left, Ast *right) {
             return SEM_TYPE_MISMATCH;
             
         } else if (op == TOKEN_MUL) {
-            // Allow NUM * NUM, STRING * NUM
             if ((is_numeric_type(leftType) && is_numeric_type(rightType)) ||
                 (is_string_type(leftType) && is_numeric_type(rightType))) {
                 return SEM_CHECK_OK;
@@ -291,7 +279,6 @@ SemanticError check_binary_operation(Parser *p, int op, Ast *left, Ast *right) {
             return SEM_TYPE_MISMATCH;
             
         } else {
-            // -, / require NUM types
             if (is_numeric_type(leftType) && is_numeric_type(rightType)) {
                 return SEM_CHECK_OK;
             }
@@ -301,16 +288,13 @@ SemanticError check_binary_operation(Parser *p, int op, Ast *left, Ast *right) {
         }
     }
     
-    // Relational operations
     if (op == TOKEN_EQ || op == TOKEN_NEQ || op == TOKEN_LT || 
         op == TOKEN_LE || op == TOKEN_GT || op == TOKEN_GE) {
         
-        // For == and !=, any types can be compared (including null)
         if (op == TOKEN_EQ || op == TOKEN_NEQ) {
             return SEM_CHECK_OK;
         }
         
-        // For <, <=, >, >= - only numeric types allowed
         if (op == TOKEN_LT || op == TOKEN_LE || op == TOKEN_GT || op == TOKEN_GE) {
             if (is_numeric_type(leftType) && is_numeric_type(rightType)) {
                 return SEM_CHECK_OK;
@@ -321,7 +305,6 @@ SemanticError check_binary_operation(Parser *p, int op, Ast *left, Ast *right) {
         }
     }
     
-    // Type check operator 'is'
     if (op == TOKEN_KW_IS) {
         if (right && right->type == AST_EX_TYPE) {
             return SEM_CHECK_OK;
@@ -338,7 +321,6 @@ SemanticError check_assignment_operation(Parser *p, const char *targetName, Ast 
         return SEM_CHECK_OK;
     }
     
-    // Allow function calls as source (dynamic types)
     if (source && source->type == AST_EX_FUNC_CALL) {
         return SEM_CHECK_OK;
     }
@@ -350,14 +332,12 @@ SemanticError check_assignment_operation(Parser *p, const char *targetName, Ast 
         return SEM_TYPE_MISMATCH;
     }
     
-    // Ak je targetName NULL, znamená to var declaration - vždy OK
     if (targetName == NULL) {
         return SEM_CHECK_OK;
     }
     
     Symbol *targetSym = find_symbol(p, targetName);
     if (!targetSym) {
-        // Global variables are created on first assignment
         if (targetName && targetName[0] == '_' && targetName[1] == '_') {
             return SEM_CHECK_OK;
         }
@@ -367,11 +347,8 @@ SemanticError check_assignment_operation(Parser *p, const char *targetName, Ast 
     
     DataType targetType = targetSym->dataType;
     
-    // *** KĽÚČOVÁ ZMENA: Dynamické typy - VŽDY aktualizuj typ premennej ***
-    // Podľa zadania: "Proměnné jsou dynamicky typované, jejich typ se tak může při přiřazení změnit."
     targetSym->dataType = sourceType;
     
-    // Ak je nový typ iný, informuj (voliteľné pre debugging)
     if (targetType != TYPE_UNKNOWN && targetType != sourceType && targetType != TYPE_DYNAMIC) {
         //printf("SEMANTIC: Variable '%s' type changed from %d to %d (dynamic typing)\n", 
                //targetName, targetType, sourceType);
@@ -389,7 +366,6 @@ SemanticError check_parameter_count(Parser *p, const char *funcName, int argCoun
     
     //printf("SEMANTIC: No matching function/getter/setter '%s' with %d arguments\n", funcName, argCount);
     
-    // Check if function exists at all
     Symbol *current = p->symbolTable.symbols;
     bool foundAny = false;
     
