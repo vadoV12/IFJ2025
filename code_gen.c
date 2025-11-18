@@ -30,11 +30,14 @@ static bool is_var_defined(const char *name,int depth){
 
 static void add_defined_var(const char *name, int depth) {
     DefinedVar *v=malloc(sizeof(DefinedVar));
-    if(!v) return;
+    if(v==NULL) 
+    {
+        exit(99);
+    }
     v->name=func_strdup(name);
-    if(!v->name){
+    if(v->name==NULL){
         free(v);
-        return;
+        exit(99);
     }
     v->depth=depth;
     v->next=defined_vars;
@@ -572,22 +575,17 @@ void define_all_local_vars(Ast *node) {
     }
 }
 
-static bool block_ends_with_return(Ast *block) {
-    if (block == NULL || block->type != AST_BLOCK) {
+static bool block_ends_with_return(Ast *block){
+    if(block==NULL || block->type!=AST_BLOCK){
         return false;
     }
-    
-    // Nájdeme posledný statement v bloku
-    AstList *last = block->ast.block.statements;
-    if (last == NULL) {
+    AstList *last=block->ast.block.statements;
+    if(last==NULL){
         return false;
     }
-    
-    while (last->next != NULL) {
-        last = last->next;
+    while(last->next!=NULL){
+        last=last->next;
     }
-    
-    // Skontrolujeme či je to RETURN
     return (last->node != NULL && last->node->type == AST_ST_RETURN);
 }
 
@@ -684,7 +682,6 @@ void code_gen_statements(Ast *statements){
     switch (statements->type){
 
     case AST_ST_ASSIGN:
-    fprintf(stderr, "DEBUG: Generating assignment to %s\n", statements->ast.st_assign.name);
     code_gen_expression(statements->ast.st_assign.ex);
     if(statements->ast.st_assign.name[0]=='_' && statements->ast.st_assign.name[1]=='_')
         printf("POPS GF@%s\n",statements->ast.st_assign.name);
