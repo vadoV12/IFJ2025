@@ -5,7 +5,6 @@
 #include "scanner.h"
 #include "code_gen.h"
 
-// Jednotné ukončenie pri I/O chybách
 static void fatal_io(const char *msg, const char *path) {
     if (path) fprintf(stderr, "Error: %s: %s\n", msg, path);
     else      fprintf(stderr, "Error: %s\n", msg);
@@ -16,7 +15,6 @@ int main(int argc, char *argv[]) {
     int lex_only = 0;
     const char *path = NULL;
 
-    // ---- Argumenty ---------------------------------------------------------
     if (argc == 3 && (!strcmp(argv[1], "--lex") || !strcmp(argv[1], "-l"))) {
         lex_only = 1;
         path = argv[2];
@@ -29,11 +27,10 @@ int main(int argc, char *argv[]) {
         return 1;
     }
 
-    // ---- Otvorenie vstupu --------------------------------------------------
+
     FILE *input = fopen(path, "r");
     if (!input) fatal_io("Cannot open file", path);
 
-    // ---- Inicializácia skenera --------------------------------------------
     scanner_init(input);
 
     // ---- Režim iba lexer (debug) ------------------------------------------
@@ -46,16 +43,13 @@ int main(int argc, char *argv[]) {
                 token_free(&tk);
                 scanner_deinit();
                 fclose(input);
-                // IFJ konvencia: lexikálna chyba -> kód 1 (alebo použite token_error ak to tak máte)
                 return 1;
             }
 
-            // ak chceš rozlišovať kľúčové slová
             if (tk.type == TOKEN_ID) {
                 handle_keywords(&tk);
             }
 
-            // debug výpis tokenu
             scanner_dbg_print(&tk, stdout);
 
             if (tk.type == TOKEN_EOF) {
@@ -70,7 +64,7 @@ int main(int argc, char *argv[]) {
         return 0;
     }
 
-    // ---- Parsovanie + generovanie kódu ------------------------------------
+    // ---- Pars + code_gen ------------------------------------
     Parser parser;
     parserInit(&parser);
 
@@ -86,7 +80,6 @@ int main(int argc, char *argv[]) {
     Ast *root = parser.root;
     generate_code(root, &parser);
 
-    // ---- Upratovanie -------------------------------------------------------
     parserFree(&parser);
     scanner_deinit();
     fclose(input);
