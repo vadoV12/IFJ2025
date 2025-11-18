@@ -419,9 +419,17 @@ static bool globalHasVar(Parser *p, const char *name) {
 
 
 static void parseProlog(Parser *p) {
+    while (currentType(p) == TOKEN_EOL) {
+        updateToken(p);
+    }
+
     expect(p, TOKEN_KW_IMPORT);
     if (p->error) return;
     
+    while (currentType(p) == TOKEN_EOL) {
+        updateToken(p);
+    }
+
     if (currentType(p) != TOKEN_STRING || 
         strcmp(p->currentToken.content.str_val, "ifj25") != 0) {
         p->error = SYNTACTIC_ERROR;
@@ -429,9 +437,16 @@ static void parseProlog(Parser *p) {
     }
     updateToken(p);
 
+    while (currentType(p) == TOKEN_EOL) {
+        updateToken(p);
+    }
+
     expect(p, TOKEN_KW_FOR);
     if (p->error) return;
 
+    while (currentType(p) == TOKEN_EOL) {
+        updateToken(p);
+    }
     
     expect(p, TOKEN_KW_IFJ);
     if (p->error) return;
@@ -1884,8 +1899,8 @@ static bool psa_reduce(Parser *p, PsaStack *stack) {
             Ast *rhs = s2.node;
             TokenType op = s1.token;
 
-            SemanticError se = check_binary_operation(p, op, lhs, rhs);
-            if (se != SEM_CHECK_OK) {
+            error_code se = check_binary_operation(p, op, lhs, rhs);
+            if (se != NO_ERROR) {
                 semantic_print_error(se, "binary expression");
                 p->error = STATIC_SEM_COMPATIBILITY_ERROR;
                 return false;
@@ -2673,9 +2688,9 @@ error_code parse(Parser *p) {
     }
 
     // Kontrola všetkých volaní funkcií
-    SemanticError semResult = check_all_function_calls(p);
-    if (semResult != SEM_CHECK_OK) {
-        return STATIC_SEM_PARAM_ERROR;
+    error_code semResult = check_all_function_calls(p);
+    if (semResult != NO_ERROR) {
+        return semResult;
     }
 
     return NO_ERROR;
