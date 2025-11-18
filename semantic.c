@@ -166,13 +166,6 @@ DataType inferTypeFromExpression(Parser *p, Ast *expr) {
     }
 }
 
-static bool types_compatible(DataType t1, DataType t2, bool allow_null) {
-    if (t1 == t2) return true;
-    if (t1 == TYPE_DYNAMIC || t2 == TYPE_DYNAMIC) return true;
-    if (t1 == TYPE_UNKNOWN || t2 == TYPE_UNKNOWN) return true;
-    if (allow_null && (t1 == TYPE_NULL || t2 == TYPE_NULL)) return true;
-    return false;
-}
 
 static bool is_numeric_type(DataType type) {
     return type == TYPE_NUM || type == TYPE_DYNAMIC || type == TYPE_UNKNOWN;

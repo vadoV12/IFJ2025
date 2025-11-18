@@ -1,5 +1,4 @@
-
-CC      = gcc				#uvedene v zadani
+CC      = gcc
 CFLAGS  = -std=c99 -Wall -Wextra -pedantic -g
 TARGET  = ifj25
 

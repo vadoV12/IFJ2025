@@ -7,7 +7,7 @@
 
 unsigned long int __counter=0;
 
-unsigned long new_label_id(){
+unsigned long new_label_id(void){
     return __counter++;
 }
 
@@ -124,7 +124,7 @@ void code_gen_globalvar(htab_pair_t *pair){
     printf("MOVE GF@%s nil@nil\n", pair->key);       
 }
 
-void code_gen_wrenfunctions(){
+void code_gen_wrenfunctions(void){
     //write
     printf("LABEL Ifj_write$\n");
     printf("CREATEFRAME\n");        

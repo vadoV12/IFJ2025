@@ -66,9 +66,6 @@ static Ast *parsePrimary(Parser *p);
 static Ast *parseTypeLiteral(Parser *p);
 static Ast *parseIfjCall(Parser *p);
 
-// Expression parsing helpers
-static inline bool isExprEnd(TokenType t);
-static inline bool isBinOp(Parser *p, TokenType t);
 
 // ============================================================================
 // IMPLEMENTATION
@@ -683,8 +680,8 @@ static Ast *parseRegularFunction(Parser *p, bool isStatic, char *funcName) {
             
             char *paramNames = p->currentToken.content.ident;
             p->currentToken.content.ident = NULL;
-            fprintf(stderr, "\n=== DEBUG ADDING PARAMETER '%s' ===\n", paramName);
-            fprintf(stderr, "Before scopeAddLocal: p->scopeTop = %p\n", (void*)p->scopeTop);
+            //fprintf(stderr, "\n=== DEBUG ADDING PARAMETER '%s' ===\n", paramName);
+            //fprintf(stderr, "Before scopeAddLocal: p->scopeTop = %p\n", (void*)p->scopeTop);
 
             if(!scopeAddLocal(p, paramNames)) {
                 p->error = SEM_REDEF_ERROR;
@@ -820,23 +817,19 @@ static Ast *parseFunction(Parser *p) {
 
 static int findVarDepth(Parser *p, const char *name) {
     int bestDepth = -1;
-    Symbol *bestSymbol = NULL;
     
     for (Symbol *s = p->symbolTable.symbols; s != NULL; s = s->next) {
         if ((s->symType == SYM_VARIABLE || s->symType == SYM_PARAMETER) && 
             s->name && strcmp(s->name, name) == 0 &&
             s->functionDepth == p->functionDepth) {
             
-            // Parameter má vždy prioritu
             if (s->symType == SYM_PARAMETER) {
                 return s->depth;
             }
             
-            // Pre premenné: hľadáme najnovšiu (najvyššiu depth) ktorá je platná
             if (s->depth <= p->varDepth) {
                 if (bestDepth < 0 || s->depth > bestDepth) {
                     bestDepth = s->depth;
-                    bestSymbol = s;
                 }
             }
         }
@@ -1674,38 +1667,6 @@ static Ast *parseSetter(Parser *p, bool isStatic, char *name) {
     return setterNode;
 }
 
-static inline bool isExprEnd(TokenType t) {
-    switch (t) {
-        case TOKEN_EOF:
-        case TOKEN_EOL:
-        case TOKEN_COMMA:
-        case TOKEN_RPAREN:
-        case TOKEN_RBRACE:
-            return true;
-        default:
-            return false;
-    }
-}
-
-static inline bool isBinOp(Parser *p, TokenType t) {
-    switch (t) {
-        case TOKEN_PLUS:
-        case TOKEN_MINUS:
-        case TOKEN_MUL:
-        case TOKEN_DIV:
-        case TOKEN_EQ:
-        case TOKEN_NEQ:
-        case TOKEN_LT:
-        case TOKEN_LE:
-        case TOKEN_GT:
-        case TOKEN_GE:
-            return true;
-        case TOKEN_KW_IS:
-            return p->allowIs;
-        default:
-            return false;
-    }
-}
 
 typedef enum {
     PSA_PLUS,
@@ -2132,26 +2093,26 @@ static Ast *parsePrimary(Parser *p) {
             }
             
             if (scopeFindAny(p, name)) {
-                fprintf(stderr, "\n=== PARSING ID '%s' ===\n", name);
-                fprintf(stderr, "Current functionDepth=%d, varDepth=%d\n", p->functionDepth, p->varDepth);
+                //fprintf(stderr, "\n=== PARSING ID '%s' ===\n", name);
+                //fprintf(stderr, "Current functionDepth=%d, varDepth=%d\n", p->functionDepth, p->varDepth);
                 
                 for (Symbol *s = p->symbolTable.symbols; s != NULL; s = s->next) {
                     if (strcmp(s->name, name) == 0) {
-                        fprintf(stderr, "Found symbol: name=%s, symType=%d, depth=%d, functionDepth=%d\n",
-                            s->name, s->symType, s->depth, s->functionDepth);
+                       // fprintf(stderr, "Found symbol: name=%s, symType=%d, depth=%d, functionDepth=%d\n",
+                            //s->name, s->symType, s->depth, s->functionDepth);
                     }
                 }
                 
                 int d = findVarDepth(p, name);
-                fprintf(stderr, "findVarDepth returned: %d\n", d);
+                //fprintf(stderr, "findVarDepth returned: %d\n", d);
                 
                 if (d < 0) {
                     Symbol *sym = findSymbol(p, name);
                     d = sym ? sym->depth : 0;
-                    fprintf(stderr, "Using symbol->depth: %d\n", d);
+                    //fprintf(stderr, "Using symbol->depth: %d\n", d);
                 }
                 
-                fprintf(stderr, "Creating astExId with depth=%d\n", d);
+                //fprintf(stderr, "Creating astExId with depth=%d\n", d);
                 return astExId(name, d);
             }
             Symbol *getter = NULL;
