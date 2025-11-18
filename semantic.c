@@ -201,7 +201,6 @@ static error_code check_builtin_function(Parser *p, const char *funcName, AstLis
     
     if (strcmp(baseName, "read_str") == 0) {
         if (argCount != 0) {
-            fprintf(stderr, "SEMANTIC ERROR: read_str expects 0 parameters, got %d\n", argCount);
             return STATIC_SEM_PARAM_ERROR;
         }
         return NO_ERROR;
@@ -209,7 +208,6 @@ static error_code check_builtin_function(Parser *p, const char *funcName, AstLis
     
     if (strcmp(baseName, "read_num") == 0) {
         if (argCount != 0) {
-            fprintf(stderr, "SEMANTIC ERROR: read_num expects 0 parameters, got %d\n", argCount);
             return STATIC_SEM_PARAM_ERROR;
         }
         return NO_ERROR;
@@ -217,7 +215,6 @@ static error_code check_builtin_function(Parser *p, const char *funcName, AstLis
     
     if (strcmp(baseName, "write") == 0) {
         if (argCount != 1) {
-            fprintf(stderr, "SEMANTIC ERROR: write expects 1 parameter, got %d\n", argCount);
             return STATIC_SEM_PARAM_ERROR;
         }
         return NO_ERROR;
@@ -225,7 +222,6 @@ static error_code check_builtin_function(Parser *p, const char *funcName, AstLis
     
     if (strcmp(baseName, "floor") == 0) {
         if (argCount != 1) {
-            fprintf(stderr, "SEMANTIC ERROR: floor expects 1 parameter, got %d\n", argCount);
             return STATIC_SEM_PARAM_ERROR;
         }
         
@@ -236,13 +232,11 @@ static error_code check_builtin_function(Parser *p, const char *funcName, AstLis
             return NO_ERROR;
         }
         
-        fprintf(stderr, "SEMANTIC ERROR: floor expects Num parameter\n");
         return STATIC_SEM_PARAM_ERROR;
     }
     
     if (strcmp(baseName, "str") == 0) {
         if (argCount != 1) {
-            fprintf(stderr, "SEMANTIC ERROR: str expects 1 parameter, got %d\n", argCount);
             return STATIC_SEM_PARAM_ERROR;
         }
         return NO_ERROR;
@@ -250,7 +244,6 @@ static error_code check_builtin_function(Parser *p, const char *funcName, AstLis
     
     if (strcmp(baseName, "length") == 0) {
         if (argCount != 1) {
-            fprintf(stderr, "SEMANTIC ERROR: length expects 1 parameter, got %d\n", argCount);
             return STATIC_SEM_PARAM_ERROR;
         }
         
@@ -261,13 +254,11 @@ static error_code check_builtin_function(Parser *p, const char *funcName, AstLis
             return NO_ERROR;
         }
         
-        fprintf(stderr, "SEMANTIC ERROR: length expects String parameter\n");
         return STATIC_SEM_PARAM_ERROR;
     }
     
     if (strcmp(baseName, "substring") == 0) {
         if (argCount != 3) {
-            fprintf(stderr, "SEMANTIC ERROR: substring expects 3 parameters, got %d\n", argCount);
             return STATIC_SEM_PARAM_ERROR;
         }
         
@@ -280,27 +271,22 @@ static error_code check_builtin_function(Parser *p, const char *funcName, AstLis
         DataType type3 = inferTypeFromExpression(p, param3);
 
         if (type1 != TYPE_STRING && type1 != TYPE_DYNAMIC && type1 != TYPE_UNKNOWN) {
-            fprintf(stderr, "SEMANTIC ERROR: substring expects String as first parameter\n");
             return STATIC_SEM_PARAM_ERROR;
         }
         
         if (type2 != TYPE_NUM && type2 != TYPE_DYNAMIC && type2 != TYPE_UNKNOWN) {
-            fprintf(stderr, "SEMANTIC ERROR: substring expects Num as second parameter\n");
             return STATIC_SEM_PARAM_ERROR;
         }
         
         if (type3 != TYPE_NUM && type3 != TYPE_DYNAMIC && type3 != TYPE_UNKNOWN) {
-            fprintf(stderr, "SEMANTIC ERROR: substring expects Num as third parameter\n");
             return STATIC_SEM_PARAM_ERROR;
         }
         
         if (is_integer_literal(param2) == false && param2->type == AST_EX_NUM) {
-            fprintf(stderr, "SEMANTIC ERROR: substring index i must be integer\n");
             return STATIC_SEM_PARAM_ERROR;
         }
         
         if (is_integer_literal(param3) == false && param3->type == AST_EX_NUM) {
-            fprintf(stderr, "SEMANTIC ERROR: substring index j must be integer\n");
             return STATIC_SEM_PARAM_ERROR;
         }
         
@@ -309,7 +295,6 @@ static error_code check_builtin_function(Parser *p, const char *funcName, AstLis
     
     if (strcmp(baseName, "strcmp") == 0) {
         if (argCount != 2) {
-            fprintf(stderr, "SEMANTIC ERROR: strcmp expects 2 parameters, got %d\n", argCount);
             return STATIC_SEM_PARAM_ERROR;
         }
         
@@ -320,12 +305,10 @@ static error_code check_builtin_function(Parser *p, const char *funcName, AstLis
         DataType type2 = inferTypeFromExpression(p, param2);
         
         if (type1 != TYPE_STRING && type1 != TYPE_DYNAMIC && type1 != TYPE_UNKNOWN) {
-            fprintf(stderr, "SEMANTIC ERROR: strcmp expects String as first parameter\n");
             return STATIC_SEM_PARAM_ERROR;
         }
         
         if (type2 != TYPE_STRING && type2 != TYPE_DYNAMIC && type2 != TYPE_UNKNOWN) {
-            fprintf(stderr, "SEMANTIC ERROR: strcmp expects String as second parameter\n");
             return STATIC_SEM_PARAM_ERROR;
         }
         
@@ -334,7 +317,6 @@ static error_code check_builtin_function(Parser *p, const char *funcName, AstLis
     
     if (strcmp(baseName, "ord") == 0) {
         if (argCount != 2) {
-            fprintf(stderr, "SEMANTIC ERROR: ord expects 2 parameters, got %d\n", argCount);
             return STATIC_SEM_PARAM_ERROR;
         }
         
@@ -345,17 +327,14 @@ static error_code check_builtin_function(Parser *p, const char *funcName, AstLis
         DataType type2 = inferTypeFromExpression(p, param2);
         
         if (type1 != TYPE_STRING && type1 != TYPE_DYNAMIC && type1 != TYPE_UNKNOWN) {
-            fprintf(stderr, "SEMANTIC ERROR: ord expects String as first parameter\n");
             return STATIC_SEM_PARAM_ERROR;
         }
         
         if (type2 != TYPE_NUM && type2 != TYPE_DYNAMIC && type2 != TYPE_UNKNOWN) {
-            fprintf(stderr, "SEMANTIC ERROR: ord expects Num as second parameter\n");
             return STATIC_SEM_PARAM_ERROR;
         }
         
         if (is_integer_literal(param2) == false && param2->type == AST_EX_NUM) {
-            fprintf(stderr, "SEMANTIC ERROR: ord index i must be integer\n");
             return STATIC_SEM_PARAM_ERROR;
         }
         
@@ -364,7 +343,6 @@ static error_code check_builtin_function(Parser *p, const char *funcName, AstLis
     
     if (strcmp(baseName, "chr") == 0) {
         if (argCount != 1) {
-            fprintf(stderr, "SEMANTIC ERROR: chr expects 1 parameter, got %d\n", argCount);
             return STATIC_SEM_PARAM_ERROR;
         }
         
@@ -372,12 +350,10 @@ static error_code check_builtin_function(Parser *p, const char *funcName, AstLis
         DataType paramType = inferTypeFromExpression(p, param);
         
         if (paramType != TYPE_NUM && paramType != TYPE_DYNAMIC && paramType != TYPE_UNKNOWN) {
-            fprintf(stderr, "SEMANTIC ERROR: chr expects Num parameter\n");
             return STATIC_SEM_PARAM_ERROR;
         }
         
         if (is_integer_literal(param) == false && param->type == AST_EX_NUM) {
-            fprintf(stderr, "SEMANTIC ERROR: chr parameter must be integer\n");
             return STATIC_SEM_PARAM_ERROR;
         }
         
