@@ -223,7 +223,6 @@ void astFreeList(AstList *list) {
 void astFree(Ast *node) {
     if (node == NULL) return;
 
-    // Bezpečnostná kontrola typu
     if (node->type < AST_PROGRAM || node->type >= AST_MAX_TYPE) {
         fprintf(stderr, "DEBUG astFree: WARNING - invalid node type %d, skipping\n", node->type);
         free(node);
@@ -236,7 +235,6 @@ void astFree(Ast *node) {
             break;
             
         case AST_FUNC:
-            // Uvoľní name, všetky parametre a body
             if (node->ast.func.name) free(node->ast.func.name);
             astFreeList(node->ast.func.params);
             astFree(node->ast.func.body);
@@ -289,7 +287,6 @@ void astFree(Ast *node) {
         case AST_EX_NUM:
         case AST_EX_NULL:
         case AST_EX_TYPE:
-            // Žiadna pamäť na uvoľnenie
             break;
             
         case AST_EX_STRING:
@@ -414,13 +411,13 @@ void astPrint(const Ast *node, int ind) {
                     node->ast.func.name ? node->ast.func.name : "(null)", 
                     (int)node->ast.func.isStatic,
                     node->ast.func.functionDepth);
-            // Parametre
+            // parametre
             for (AstList *it = node->ast.func.params; it != NULL; it = it->next) {
                 addTab(ind + 1);
                 fputs("param:\n", stderr);
                 astPrint(it->node, ind + 2);
             }
-            // Telo funkcie
+            // telo funkcie
             addTab(ind + 1);
             fputs("body:\n", stderr);
             astPrint(node->ast.func.body, ind + 2);
