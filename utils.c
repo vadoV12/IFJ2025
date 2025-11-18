@@ -20,7 +20,6 @@ int func_asprintf(char **strp, const char *format, ...) {
     
     va_list args;
     
-    // First pass: get required length
     va_start(args, format);
     int length = vsnprintf(NULL, 0, format, args);
     va_end(args);
@@ -29,13 +28,11 @@ int func_asprintf(char **strp, const char *format, ...) {
         return -1;
     }
     
-    // Allocate memory
-    *strp = malloc(length + 1);  // +1 for null terminator
+    *strp = malloc(length + 1);  
     if (*strp == NULL) {
         return -1;
     }
     
-    // Second pass: actually format the string
     va_start(args, format);
     int result = vsnprintf(*strp, length + 1, format, args);
     va_end(args);

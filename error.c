@@ -1,6 +1,5 @@
 #include "error.h"
 
-// Array declaration with code errors
 const char* const ERROR_STRINGS[] = {
     [0]  = "NO_ERROR",
     [1]  = "LEXICAL_ERROR",
