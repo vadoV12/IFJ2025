@@ -5,31 +5,35 @@
 #include "scanner.h"
 #include "code_gen.h"
 
-static void fatal_io(const char *msg, const char *path) {
-    if (path) fprintf(stderr, "Error: %s: %s\n", msg, path);
-    else      fprintf(stderr, "Error: %s\n", msg);
-    exit(1);
-}
 
 int main(int argc, char *argv[]) {
     int lex_only = 0;
     const char *path = NULL;
+    FILE *input = NULL;
 
     if (argc == 3 && (!strcmp(argv[1], "--lex") || !strcmp(argv[1], "-l"))) {
         lex_only = 1;
         path = argv[2];
     } else if (argc == 2) {
         path = argv[1];
+    } else if (argc == 1) {
+        path = NULL;
     } else {
         fprintf(stderr, "Usage:\n");
-        fprintf(stderr, "  %s <input_file.ifj>\n", argv[0]);
-        fprintf(stderr, "  %s --lex <input_file.ifj>   # iba lexovanie (debug výpis tokenov)\n", argv[0]);
+        fprintf(stderr, "  %s [input_file.ifj]        # číta zo súboru alebo stdin\n", argv[0]);
+        fprintf(stderr, "  %s --lex <input_file.ifj>  # debug režim\n", argv[0]);
         return 1;
     }
 
-
-    FILE *input = fopen(path, "r");
-    if (!input) fatal_io("Cannot open file", path);
+    if (path != NULL) {
+        input = fopen(path, "r");
+        if (!input) {
+            fprintf(stderr, "Error: Cannot open file: %s\n", path);
+            return 1;
+        }
+    } else {
+        input = stdin;
+    }
 
     scanner_init(input);
 
@@ -42,7 +46,9 @@ int main(int argc, char *argv[]) {
                 fprintf(stderr, "LEX ERROR: %s\n", scanner_last_error());
                 token_free(&tk);
                 scanner_deinit();
-                fclose(input);
+                if (input != stdin && input != NULL) {  
+                    fclose(input);
+                }
                 return 1;
             }
 
@@ -60,7 +66,9 @@ int main(int argc, char *argv[]) {
         }
 
         scanner_deinit();
-        fclose(input);
+        if (input != stdin && input != NULL) {  
+            fclose(input);
+        }
         return 0;
     }
 
@@ -73,7 +81,9 @@ int main(int argc, char *argv[]) {
         fprintf(stderr, "PARSE ERROR: %d\n", result);
         parserFree(&parser);
         scanner_deinit();
-        fclose(input);
+        if (input != stdin && input != NULL) {  
+            fclose(input);
+        }
         return (int)result;
     }
 
@@ -82,7 +92,9 @@ int main(int argc, char *argv[]) {
 
     parserFree(&parser);
     scanner_deinit();
-    fclose(input);
+    if (input != stdin && input != NULL) {  
+        fclose(input);
+    }
 
     return 0;
 }
