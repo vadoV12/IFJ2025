@@ -28,7 +28,7 @@ int main(int argc, char *argv[]) {
         fprintf(stderr, "PARSE ERROR: %d\n", result);
         parserFree(&parser);
         scanner_deinit();
-        if (input != stdin) 
+        if(input !=NULL && input != stdin) 
             fclose(input);
         return (int)result;
     }
@@ -38,7 +38,7 @@ int main(int argc, char *argv[]) {
 
     parserFree(&parser);
     scanner_deinit();
-    if (input != stdin) 
+    if(input !=NULL && input != stdin) 
         fclose(input);
     return 0;
 }
