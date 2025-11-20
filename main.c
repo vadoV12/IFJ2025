@@ -5,9 +5,18 @@
 #include "scanner.h"
 #include "code_gen.h"
 
-int main(){
-    FILE *input = stdin;
+int main(int argc, char *argv[]) {
+    FILE *input = NULL;
 
+    if (argc > 1) {
+        input = fopen(argv[1], "r");
+        if (!input) {
+            fprintf(stderr, "ERROR: Cannot open file '%s'\n", argv[1]);
+            return 1;
+        }
+    } else {
+        input = stdin;
+    }
     scanner_init(input);
 
     // ---- Pars + code_gen ------------------------------------
@@ -19,7 +28,8 @@ int main(){
         fprintf(stderr, "PARSE ERROR: %d\n", result);
         parserFree(&parser);
         scanner_deinit();
-        fclose(input);
+        if (input != stdin) 
+            fclose(input);
         return (int)result;
     }
 
@@ -28,7 +38,7 @@ int main(){
 
     parserFree(&parser);
     scanner_deinit();
-    fclose(input);
-
+    if (input != stdin) 
+        fclose(input);
     return 0;
 }
