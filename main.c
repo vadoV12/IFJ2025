@@ -5,64 +5,10 @@
 #include "scanner.h"
 #include "code_gen.h"
 
-static void fatal_io(const char *msg, const char *path) {
-    if (path) fprintf(stderr, "Error: %s: %s\n", msg, path);
-    else      fprintf(stderr, "Error: %s\n", msg);
-    exit(1);
-}
-
-int main(int argc, char *argv[]) {
-    int lex_only = 0;
-    const char *path = NULL;
-
-    if (argc == 3 && (!strcmp(argv[1], "--lex") || !strcmp(argv[1], "-l"))) {
-        lex_only = 1;
-        path = argv[2];
-    } else if (argc == 2) {
-        path = argv[1];
-    } else {
-        fprintf(stderr, "Usage:\n");
-        fprintf(stderr, "  %s <input_file.ifj>\n", argv[0]);
-        fprintf(stderr, "  %s --lex <input_file.ifj>   # iba lexovanie (debug výpis tokenov)\n", argv[0]);
-        return 1;
-    }
-
-
-    FILE *input = fopen(path, "r");
-    if (!input) fatal_io("Cannot open file", path);
+int main(){
+    FILE *input = stdin;
 
     scanner_init(input);
-
-    // ---- Režim iba lexer (debug) ------------------------------------------
-    if (lex_only) {
-        for (;;) {
-            Token tk;
-            error_code token_error = scanner_next(&tk);
-            if (token_error != NO_ERROR) {
-                fprintf(stderr, "LEX ERROR: %s\n", scanner_last_error());
-                token_free(&tk);
-                scanner_deinit();
-                fclose(input);
-                return 1;
-            }
-
-            if (tk.type == TOKEN_ID) {
-                handle_keywords(&tk);
-            }
-
-            scanner_dbg_print(&tk, stdout);
-
-            if (tk.type == TOKEN_EOF) {
-                token_free(&tk);
-                break;
-            }
-            token_free(&tk);
-        }
-
-        scanner_deinit();
-        fclose(input);
-        return 0;
-    }
 
     // ---- Pars + code_gen ------------------------------------
     Parser parser;
