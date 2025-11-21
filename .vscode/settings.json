@@ -59,6 +59,7 @@
   "files.associations": {
     "parser.h": "c",
     "code_gen.h": "c",
-    "scanner.h": "c"
+    "scanner.h": "c",
+    "error.h": "c"
   }
 }

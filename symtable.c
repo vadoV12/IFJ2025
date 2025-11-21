@@ -1,20 +1,28 @@
-// Řešení IFJ, 23.9.2025
-// Autor: Andrej Vadovsky,xvadova00,FIT
+// - - - ------------------- symtable.c -------------------- - - -
+// Riesenie IFJ, 23.9.2025
+// Autor: Andrej Vadovsky, xvadova00, FIT
+//
 
 #include "symtable.h"
 
+/// @brief Struktura reprezentujuca jeden prvok hashovacej tabulky
 struct htab_item{
-    htab_pair_t pair;        
-    bool occupied;
-    bool deleted;
+    htab_pair_t pair;        ///< Par kluc-hodnota
+    bool occupied;           ///< Priznak ci je bunka obsadena
+    bool deleted;            ///< Priznak ci bola bunka zmazana 
 };
 
+/// @brief Struktura hashovacej tabulky 
 struct htab{
-    size_t size;       
-    size_t arr_size;    
-    struct htab_item arr[]; 
+    size_t size;             ///< Pocet momentalne ulozenych prvkov
+    size_t arr_size;         ///< Velkost alokovaneho pola
+    struct htab_item arr[];  ///< pole prvkov tabulky
 };
 
+/// @brief Inicializuje hashovaciu tabulku s danou kapacitou
+/// @param n Odhadovany pocet prvkov, ktore budu ulozene
+/// @return Pointer na vytvorenu tabulku alebo NULL pri chybe alokacie
+/// @note Skutocna velkost tabulky je n + 20% rezerva (zaokruhlene nahor)
 htab_t *htab_init(size_t n){
     htab_t *tabulka=NULL;
     size_t size=((n*12)+9)/10; //zoberem rezervu 20% z predom odhadovanej velkosti n a zaokruhlujem nahor
@@ -34,6 +42,10 @@ htab_t *htab_init(size_t n){
     return tabulka;
 }
 
+/// @brief Najde alebo prida kluc do hashovacej tabulky
+/// @param t Pointer na hashovaciu tabulku
+/// @param key Kluc, ktory sa ma najst alebo pridat
+/// @return Pointer na par kluc-hodnota alebo NULL pri chybe
 htab_pair_t * htab_lookup_add(htab_t * t, htab_key_t key){
     int first=-1;
     if(t->size==t->arr_size){
@@ -91,14 +103,23 @@ htab_pair_t * htab_lookup_add(htab_t * t, htab_key_t key){
     }
 }
 
+/// @brief Vrati pocet prvkov v hashovacej tabulke
+/// @param t Pointer na hashovaciu tabulku
+/// @return Pocet ulozenych prvkov
 size_t htab_size(const htab_t * t){
     return t->size;
 }
 
+/// @brief Vrati celkovu kapacitu hashovacej tabulky
+/// @param t Pointer na hashovaciu tabulku
+/// @return Velkost alokovaneho pola
 size_t htab_bucket_count(const htab_t * t){
     return t->arr_size;
 }
 
+/// @brief Hashovacia funkcia pre stringove kluce
+/// @param str Kluc (string), ktory sa ma hashovat
+/// @return Hashova hodnota
 size_t htab_hash_function(const char *str) {
     uint32_t h=0;     
     const unsigned char *p;
@@ -107,6 +128,9 @@ size_t htab_hash_function(const char *str) {
     return h;
 }
 
+/// @brief Vymaze vsetky prvky z hashovacej tabulky
+/// @param t Pointer na hashovaciu tabulku
+/// @details Uvolni vsetku pamat pre kluce a resetuje tabulku do prazdneho stavu
 void htab_clear(htab_t * t){
     for(size_t i=0;i<t->arr_size;i++){
         if(t->arr[i].occupied==1){
@@ -120,11 +144,18 @@ void htab_clear(htab_t * t){
     t->size=0;
 }
 
+/// @brief Uvolni hashovaciu tabulku a vsetku alokovanu pamat
+/// @param t Pointer na hashovaciu tabulku
+/// @details Najprv vola htab_clear() na vymazanie prvkov, potom uvolni samotnu strukturu
 void htab_free(htab_t * t){
     htab_clear(t);
     free(t);
 }
 
+/// @brief Aplikuje funkciu na kazdy prvok v hashovacej tabulke
+/// @param t Pointer na hashovaciu tabulku
+/// @param f Funkcia, ktora sa ma zavolat pre kazdy par kluc-hodnota
+/// @details Prechádza celú tabulku a vola funkciu f pre kazdy obsadeny prvok
 void htab_for_each(htab_t * t, void (*f)(htab_pair_t *data)){
     for(size_t i=0;i<t->arr_size;i++){
         if(t->arr[i].occupied==1){
@@ -133,6 +164,10 @@ void htab_for_each(htab_t * t, void (*f)(htab_pair_t *data)){
     }
 }
 
+/// @brief Najde prvok s danym klucom v hashovacej tabulke
+/// @param t Pointer na hashovaciu tabulku
+/// @param key Kluc, ktory sa ma najst
+/// @return Pointer na par kluc-hodnota alebo NULL ak kluc neexistuje
 htab_pair_t * htab_find(htab_t * t, htab_key_t key){
     size_t limit_calculator=0;
     for(size_t i=htab_hash_function(key)%t->arr_size;limit_calculator<t->arr_size;i++){
@@ -149,6 +184,10 @@ htab_pair_t * htab_find(htab_t * t, htab_key_t key){
     return NULL;
 }
 
+/// @brief Vymaze prvok s danym klucom z hashovacej tabulky
+/// @param t Pointer na hashovaciu tabulku
+/// @param key Kluc, ktory sa ma vymazat
+/// @return true ak bol prvok vymazany, false ak nebol najdeny
 bool htab_erase(htab_t * t, htab_key_t key){
     size_t limit_calculator=0;
     for(size_t i=htab_hash_function(key)%t->arr_size;limit_calculator<t->arr_size;i++){

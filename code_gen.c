@@ -5,20 +5,29 @@
 
 #include "code_gen.h"
 
+/// @brief Globalne pocitadlo pre generovanie unikatnych labelov
 unsigned long int __counter=0;
 
+/// @brief Zvysuje pocitadlo pre generovanie unikatnych labelov
+/// @return Inkrementovane pocitadlo
 unsigned long new_label_id(void){
     return __counter++;
 }
 
+/// @brief Linked list pouzity na to, aby sme predisli duplikacnemu DEFVAR
 typedef struct DefinedVar{
-    char *name;
-    int depth;
-    struct DefinedVar *next;
+    char *name;     ///< Nazov premennej
+    int depth;      ///< Hlbka scope premennej
+    struct DefinedVar *next;  ///< Pointer na dalsi prvok v liste
 } DefinedVar;
 
+/// @brief Hlavicka linked listu definovanych premennych
 static DefinedVar *defined_vars = NULL;
 
+/// @brief Pozera ci je premenna definovana na danej hlbke
+/// @param name Nazov premennej
+/// @param depth Hlbka premennej
+/// @return true ak je definovana, inak false
 static bool is_var_defined(const char *name,int depth){
     for(DefinedVar *v=defined_vars;v!=NULL;v=v->next){
         if(strcmp(v->name,name)==0 &&v->depth==depth){
@@ -28,22 +37,28 @@ static bool is_var_defined(const char *name,int depth){
     return false;
 }
 
+/// @brief Prida premennu do linked listu definovanych premennych
+/// @param name Nazov premennej
+/// @param depth Hlbka premennej
+/// @note Pri chybe alokacie pamati ukonci program s kodom INTERNAL_ERROR
 static void add_defined_var(const char *name, int depth) {
     DefinedVar *v=malloc(sizeof(DefinedVar));
     if(v==NULL) 
     {
-        exit(99);
+        exit(INTERNAL_ERROR);
     }
     v->name=func_strdup(name);
     if(v->name==NULL){
         free(v);
-        exit(99);
+        exit(INTERNAL_ERROR);
     }
     v->depth=depth;
     v->next=defined_vars;
     defined_vars=v;
 }
 
+/// @brief Odstrani vsetky premenne z linked listu a uvolni pamat
+/// @note Vola sa na zaciatku generovania kazdej funkcie
 static void clear_defined_vars(void){
     while(defined_vars!=NULL){
         DefinedVar *next=defined_vars->next;
@@ -53,7 +68,9 @@ static void clear_defined_vars(void){
     }
 }
 
-
+/// @brief Konvertuje hexadecimalny znak na integer hodnotu
+/// @param s Hexadecimalny znak ('0'-'9', 'a'-'f', 'A'-'F')
+/// @return Integer hodnota (0-15) alebo -1 ak je znak neplatny
 int hex(char s){
     if(s>='0' && s<='9'){
         s=s-'0';
@@ -70,6 +87,16 @@ int hex(char s){
     return -1;
 }
 
+/// @brief Premeni escape sekvencie v stringu na IFJcode25 format
+/// @param expression AST uzol obsahujuci string hodnotu
+/// @details Spracovava nasledujuce escape sekvencie:
+/// - \\n -> \\010 (novy riadok)
+/// - \\" -> \\034 (uvodzovka)
+/// - \\t -> \\009 (tabulator)
+/// - \\\\ -> \\092 (spätné lomítko)
+/// - \\r -> \\013 (carriage return)
+/// - \\xHH -> \\DDD (hexadecimalna hodnota na desiatkovú)
+/// @note Znaky <=32, #, a \\ su escapovane do formatu \\DDD
 void escape_sequence(Ast *expression){
     const char *name=expression->ast.ex_string.value;
     for(int i=0;name[i]!='\0';i++){
@@ -106,7 +133,7 @@ void escape_sequence(Ast *expression){
                     printf("\\092");
                     break;
                 default:
-                    printf("EXIT int@1"); // pozriet este
+                    printf("EXIT int@1");
                     break;
             }
         }
@@ -119,11 +146,28 @@ void escape_sequence(Ast *expression){
     }
 }
 
+/// @brief Deklaruje globalnu premennu v IFJcode25
+/// @param pair Par z hashovacej tabulky obsahujuci info o premennej
+/// @details Generuje:
+/// - DEFVAR GF@nazov_premennej
+/// - MOVE GF@nazov_premennej nil@nil (inicializacia na nil)
 void code_gen_globalvar(htab_pair_t *pair){
     printf("DEFVAR GF@%s\n", pair->key);
     printf("MOVE GF@%s nil@nil\n", pair->key);       
 }
 
+/// @brief Generuje implementacie vstavaných Wren/IFJ funkcii
+/// @details Generuje nasledujuce funkcie:
+/// - Ifj_write$ - vypise hodnotu na stdout
+/// - Ifj_read_str$ - nacita string zo stdin
+/// - Ifj_read_num$ - nacita cislo zo stdin
+/// - Ifj_floor$ - zaokruhli float nadol na celociselnu hodnotu
+/// - Ifj_str$ - konvertuje hodnotu na string reprezentaciu
+/// - Ifj_length$ - vrati dlzku stringu ako float
+/// - Ifj_strcmp$ - porovnava dva stringy lexikograficky (vracia -1, 0, 1)
+/// - Ifj_substring$ - extrahuje podretazec zo stringu
+/// - Ifj_ord$ - vrati ASCII hodnotu znaku na danom indexe
+/// - Ifj_chr$ - konvertuje ASCII hodnotu na znak
 void code_gen_wrenfunctions(void){
     //write
     printf("LABEL Ifj_write$\n");
@@ -477,16 +521,30 @@ void code_gen_wrenfunctions(void){
     printf("EXIT int@26\n\n");
 }
 
+/// @brief Hlavny vstupny bod pre generovanie IFJcode25 kodu
+/// @param root Koren AST stromu (AST_PROGRAM)
+/// @param parser Parser obsahujuci informacie o globalnych premennych
+/// @details Generuje v tomto poradi:
+/// 1. .IFJcode25 hlavicku
+/// 2. Globalne pomocne premenne ($tmp, $discard, $tmp_type)
+/// 3. Pomocne premenne pre binarne operacie (binop_*)
+/// 4. Deklaracie globalnych premennych
+/// 5. Skok na $main
+/// 6. Implementacie vstavaných funkcii
+/// 7. Uzivatelom definovane funkcie
+/// 8. $main label a volanie main$0
 void generate_code(Ast *root,Parser *parser){
     if(root==NULL){
         return;
     }
     printf(".IFJcode25\n");
 
+    //Globalne pomocne premenne
     printf("DEFVAR GF@$tmp\n");
     printf("DEFVAR GF@$discard\n");
     printf("DEFVAR GF@$tmp_type\n");
 
+    //Premenne pre binarne operacie
     printf("DEFVAR GF@binop_op1\n");
     printf("DEFVAR GF@binop_op2\n");
     printf("DEFVAR GF@binop_type1\n");
@@ -520,6 +578,11 @@ void generate_code(Ast *root,Parser *parser){
     printf("EXIT int@0\n");             
 }
 
+/// @brief Predeklaruje vsetky lokalne premenne v danom bloku rekurzivne
+/// @param node AST uzol (moze byt blok, if, while, var, assign)
+/// @details Prechádza celý AST a pre každú premennú vygeneruje DEFVAR a MOVE nil@nil.
+/// Toto zabezpečuje, že všetky premenné sú deklarované pred ich použitím,
+/// čo je potrebné pre správnu funkčnosť v cykloch a vetveniach.
 void define_all_local_vars(Ast *node) {
     if(node==NULL){
         return;
@@ -575,6 +638,10 @@ void define_all_local_vars(Ast *node) {
     }
 }
 
+/// @brief Zistuje ci sa blok konci returnom
+/// @param block AST uzol reprezentujuci blok kodu
+/// @return true ak sa posledny statement v bloku je return, inak false
+/// @details Prechádza linked listom statements az na koniec a kontroluje typ posledneho uzla
 static bool block_ends_with_return(Ast *block){
     if(block==NULL || block->type!=AST_BLOCK){
         return false;
@@ -589,6 +656,16 @@ static bool block_ends_with_return(Ast *block){
     return (last->node != NULL && last->node->type == AST_ST_RETURN);
 }
 
+/// @brief Generuje IFJcode25 pre funkciu (standardnu, getter alebo setter)
+/// @param func AST uzol reprezentujuci funkciu (AST_FUNC, AST_GETTER alebo AST_SETTER)
+/// @details Vykonava nasledujuce kroky:
+/// 1. Vycisti linked list definovanych premennych
+/// 2. Vygeneruje label funkcie (nazov$pocet_parametrov alebo nazov$getter/setter)
+/// 3. Vytvori novy frame a pushne ho
+/// 4. Pre setter definuje parameter a popne ho zo stacku
+/// 5. Predeklaruje vsetky lokalne premenne v tele funkcie
+/// 6. Vygeneruje kod pre telo funkcie
+/// 7. Ak funkcia nekonci returnom, prida implicitny return nil
 void code_gen_function(Ast *func){
     if(func==NULL){
         return;
@@ -649,6 +726,13 @@ void code_gen_function(Ast *func){
     }
 }
 
+/// @brief Generuje kod pre parametre funkcie
+/// @param params Linked list parametrov funkcie (AST_EX_ID uzly)
+/// @details Pre kazdy parameter:
+/// - Vygeneruje DEFVAR pre lokalnu premennu s menom a hlbkou
+/// - Popne hodnotu zo stacku do tejto premennej
+/// - Prida premennu do linked listu definovanych premennych
+/// @note Parametre su na stacku v obratenom poradi ako boli pushnute
 void code_gen_params(AstList *params){
     if(params==NULL){
         return;
@@ -662,6 +746,9 @@ void code_gen_params(AstList *params){
     }
 }
 
+/// @brief Generuje kod pre blok prikazov
+/// @param block AST uzol typu AST_BLOCK
+/// @details Postupne prechádza linked listom statements a pre kazdy vola code_gen_statements
 void code_gen_block(Ast *block){
     if(block==NULL){
         return;
@@ -674,6 +761,17 @@ void code_gen_block(Ast *block){
 
 }
 
+/// @brief Generuje IFJcode25 pre jednotlive prikazy
+/// @param statements AST uzol reprezentujuci prikaz
+/// @details Spracovava nasledujuce typy prikazov:
+/// - AST_ST_ASSIGN: priradenie hodnoty do premennej (globalnej alebo lokalnej)
+/// - AST_ST_IF: podmieneny prikaz s kontrolou nil a false hodnot
+/// - AST_ST_RETURN: navrat z funkcie (s hodnotou alebo nil)
+/// - AST_ST_VAR: deklaracia premennej (uz je definovana v define_all_local_vars)
+/// - AST_ST_WHILE: cyklus s kontrolou podmienky na nil a false
+/// - AST_ST_EX: vyhodnotenie vyrazu (s vyhodenim navratovej hodnoty pre func call)
+/// - AST_BLOCK: vnoreny blok prikazov
+/// @note Pri IF a WHILE sa kontroluje nie len false, ale aj nil ako false hodnota
 void code_gen_statements(Ast *statements){
     if(statements==NULL)
     {
@@ -694,10 +792,12 @@ void code_gen_statements(Ast *statements){
         code_gen_expression(statements->ast.st_if.condition);
         printf("POPS GF@$tmp\n");
         
+        // Kontrola na nil
         printf("PUSHS GF@$tmp\n");
         printf("PUSHS nil@nil\n");              
         printf("JUMPIFEQS $if_else%lu\n",count_if);
         
+        // Kontrola na false (ak je typ bool)
         printf("TYPE GF@$tmp_type GF@$tmp\n");
         printf("JUMPIFEQ $check_false_%lu GF@$tmp_type string@bool\n", count_if);
         printf("JUMP $if_body_%lu\n", count_if);
@@ -730,7 +830,7 @@ void code_gen_statements(Ast *statements){
         printf("PUSHS GF@$tmp\n");      
         printf("RETURN\n");
         break;
-    case AST_ST_VAR:
+    case AST_ST_VAR:                
         break;
     case AST_ST_WHILE:{
         unsigned long int count_while=new_label_id();
@@ -738,10 +838,12 @@ void code_gen_statements(Ast *statements){
         code_gen_expression(statements->ast.st_while.condition);
         printf("POPS GF@$tmp\n");
         
+        // Kontrola na nil
         printf("PUSHS GF@$tmp\n"); 
         printf("PUSHS nil@nil\n");   
         printf("JUMPIFEQS $while_end%lu\n",count_while);
         
+        // Kontrola na false (ak je typ bool)
         printf("TYPE GF@$tmp_type GF@$tmp\n");
         printf("JUMPIFEQ $check_false_while_%lu GF@$tmp_type string@bool\n", count_while);
         printf("JUMP $while_body_%lu\n", count_while);
@@ -759,6 +861,7 @@ void code_gen_statements(Ast *statements){
     }
     case AST_ST_EX:
         code_gen_expression(statements->ast.st_ex.ex);
+        // Vyhodime navratovu hodnotu pre volania funkcii
         if (statements->ast.st_ex.ex->type == AST_EX_FUNC_CALL ||
             statements->ast.st_ex.ex->type == AST_GETTER ||
             statements->ast.st_ex.ex->type == AST_SETTER) {
@@ -775,16 +878,82 @@ void code_gen_statements(Ast *statements){
     }
 }
 
+/// @brief Generuje IFJcode25 pre vyrazy
+/// @param expression AST uzol reprezentujuci vyraz
+/// @details Spracovava nasledujuce typy vyrazov:
+/// - AST_EX_BINOP: binarne operacie (+, -, *, /, <, >, <=, >=, ==, !=, is)
+///   * TOKEN_MUL: nasobenie cisel alebo opakovanie stringov
+///   * TOKEN_PLUS: scitanie cisel alebo zretazenie stringov
+///   * TOKEN_MINUS, TOKEN_DIV: aritmeticke operacie len pre cisla
+///   * TOKEN_LT, TOKEN_GT, TOKEN_LE, TOKEN_GE: porovnania (nie pre nil)
+///   * TOKEN_EQ, TOKEN_NEQ: porovnania (vratane nil)
+///   * TOKEN_KW_IS: typova kontrola pomocou TYPE instrukcie
+/// - AST_EX_BOOL: boolean konstanty (true/false)
+/// - AST_GETTER/AST_SETTER: volanie getter/setter funkcii
+/// - AST_EX_FUNC_CALL: volanie funkcii (standardnych, Ifj.*, getter, setter)
+/// - AST_EX_GID: globalna premenna
+/// - AST_EX_ID: lokalna premenna
+/// - AST_EX_NULL: nil hodnota
+/// - AST_EX_NUM: numericka konstanta (float v hexadecimalnom formate)
+/// - AST_EX_STRING: stringova konstanta (s escape sekvenciami)
+/// @note Vsetky binarne operacie vykonavaju typovu kontrolu a pri nespravnych typoch
+/// konci s EXIT int@25 (chyba typovej kompatibility)
 void code_gen_expression(Ast *expression){
     if(expression==NULL){
         return;
     }
     switch(expression->type){
+    case AST_EX_NEG: {
+        code_gen_expression(expression->ast.ex_neg.ex);
+    
+        printf("POPS GF@$tmp\n");
 
+        printf("TYPE GF@$tmp_type GF@$tmp\n");
+        printf("JUMPIFNEQ neg_error$ GF@$tmp_type string@float\n");
+    
+        printf("PUSHS float@0x0p+0\n");
+        printf("PUSHS GF@$tmp\n");
+        printf("SUBS\n");
+        printf("JUMP neg_end$\n");
+    
+        printf("LABEL neg_error$\n");
+        printf("EXIT int@25\n");
+    
+        printf("LABEL neg_end$\n");
+        break;
+    }
+    case AST_EX_TERNARY:{
+        unsigned long int counter = new_label_id();
+        
+        code_gen_expression(expression->ast.ex_ternary.condition);
+        printf("POPS GF@$tmp\n");
+        
+        printf("PUSHS GF@$tmp\n");
+        printf("PUSHS nil@nil\n");
+        printf("JUMPIFEQS ternary_false_%lu$\n",counter);
+        
+        printf("TYPE GF@$tmp_type GF@$tmp\n");
+        printf("JUMPIFEQ ternary_check_false_%lu$ GF@$tmp_type string@bool\n",counter);
+        printf("JUMP ternary_true_%lu$\n", counter);
+        
+        printf("LABEL ternary_check_false_%lu$\n",counter);
+        printf("PUSHS GF@$tmp\n");
+        printf("PUSHS bool@false\n");
+        printf("JUMPIFEQS ternary_false_%lu$\n",counter);
+        
+        printf("LABEL ternary_true_%lu$\n", counter);
+        code_gen_expression(expression->ast.ex_ternary.trueExpr);
+        printf("JUMP ternary_end_%lu$\n", counter);
+        
+        printf("LABEL ternary_false_%lu$\n", counter);
+        code_gen_expression(expression->ast.ex_ternary.falseExpr);
+        
+        printf("LABEL ternary_end_%lu$\n", counter);
+        break;
+    }
     case AST_EX_BINOP:
         code_gen_expression(expression->ast.ex_binop.left);
-        if(expression->ast.ex_binop.op==TOKEN_KW_IS)
-        {
+        if(expression->ast.ex_binop.op==TOKEN_KW_IS){
             printf("POPS GF@$tmp\n");
             printf("TYPE GF@$tmp GF@$tmp\n");
             const char *type=NULL;
@@ -824,9 +993,11 @@ void code_gen_expression(Ast *expression){
                 printf("TYPE GF@binop_type1 GF@binop_op1\n");
                 printf("TYPE GF@binop_type2 GF@binop_op2\n");
 
+                // Kontrola pre string * int alebo int * string
                 printf("JUMPIFEQ str_int_mul_%ld$ GF@binop_type1 string@string\n", counter);
                 printf("JUMPIFEQ int_str_mul_%ld$ GF@binop_type2 string@string\n", counter);
 
+                // Standardne nasobenie cisel
                 printf("JUMPIFNEQ type_err_%ld$ GF@binop_type1 string@float\n", counter);
                 printf("JUMPIFNEQ type_err_%ld$ GF@binop_type2 string@float\n", counter);
 
@@ -835,6 +1006,7 @@ void code_gen_expression(Ast *expression){
                 printf("MULS\n");
                 printf("JUMP mul_end_%ld$\n", counter);
 
+                // string * int: opakuje string int-krat
                 printf("LABEL str_int_mul_%ld$\n", counter);
                 printf("ISINT GF@binop_is_int_2 GF@binop_op2\n");
                 printf("JUMPIFNEQ type_err_%ld$ GF@binop_is_int_2 bool@true\n", counter);
@@ -850,6 +1022,7 @@ void code_gen_expression(Ast *expression){
                 printf("PUSHS GF@binop_res\n");
                 printf("JUMP mul_end_%ld$\n", counter);
 
+                // int * string: opakuje string int-krat
                 printf("LABEL int_str_mul_%ld$\n", counter);
                 printf("ISINT GF@binop_is_int_1 GF@binop_op1\n");
                 printf("JUMPIFNEQ type_err_%ld$ GF@binop_is_int_1 bool@true\n", counter);
@@ -871,8 +1044,7 @@ void code_gen_expression(Ast *expression){
                 printf("LABEL mul_end_%ld$\n", counter);
                 break;
             }
-            case TOKEN_PLUS:
-            {
+            case TOKEN_PLUS:{
                 unsigned long int counter=new_label_id();
                 printf("POPS GF@binop_op2\n");  
                 printf("POPS GF@binop_op1\n");  
@@ -880,10 +1052,15 @@ void code_gen_expression(Ast *expression){
                 printf("TYPE GF@binop_type1 GF@binop_op1\n");
                 printf("TYPE GF@binop_type2 GF@binop_op2\n");
 
+                // Typy musia byt rovnake
                 printf("JUMPIFNEQ str_add_error%ld$ GF@binop_type1 GF@binop_type2\n",counter);
 
+                // Ak je string, pouzije CONCAT
                 printf("JUMPIFEQ str_add%ld$ GF@binop_type1 string@string\n",counter);
+                // Kontrola či sú to čísla
+                printf("JUMPIFNEQ str_add_error%ld$ GF@binop_type1 string@float\n",counter);
 
+                // Inak scitanie cisel
                 printf("PUSHS GF@binop_op1\n");
                 printf("PUSHS GF@binop_op2\n");
                 printf("ADDS\n");
@@ -906,6 +1083,8 @@ void code_gen_expression(Ast *expression){
                 printf("POPS GF@binop_op1\n");
                 printf("TYPE GF@binop_type1 GF@binop_op1\n");
                 printf("TYPE GF@binop_type2 GF@binop_op2\n");
+                
+                // Kontrola na nepovolene typy (string, bool, nil)
                 printf("JUMPIFEQ minus%ld$ GF@binop_type1 string@string\n",counter);
                 printf("JUMPIFEQ minus%ld$ GF@binop_type1 string@bool\n",counter);
                 printf("JUMPIFEQ minus%ld$ GF@binop_type1 string@nil\n",counter);
@@ -927,11 +1106,12 @@ void code_gen_expression(Ast *expression){
             case TOKEN_DIV:{
                 unsigned long int counter=new_label_id();
                 
-
                 printf("POPS GF@binop_op2\n");  
                 printf("POPS GF@binop_op1\n");
                 printf("TYPE GF@binop_type1 GF@binop_op1\n");
                 printf("TYPE GF@binop_type2 GF@binop_op2\n");
+                
+                // Obe hodnoty musia byt float
                 printf("JUMPIFNEQ div%ld$ GF@binop_type1 string@float\n",counter);
                 printf("JUMPIFNEQ div%ld$ GF@binop_type2 string@float\n",counter);
 
@@ -948,13 +1128,15 @@ void code_gen_expression(Ast *expression){
             case TOKEN_LT:{
                 unsigned long int counter=new_label_id();
                 
-
                 printf("POPS GF@binop_op2\n");  
                 printf("POPS GF@binop_op1\n");
                 printf("TYPE GF@binop_type1 GF@binop_op1\n");
                 printf("TYPE GF@binop_type2 GF@binop_op2\n");
+                
+                // nil nemoze byt porovnavany s <
                 printf("JUMPIFEQ lt%ld$ GF@binop_type1 string@nil\n",counter);
                 printf("JUMPIFEQ lt%ld$  GF@binop_type2 string@nil\n",counter);
+                // Typy musia byt rovnake
                 printf("JUMPIFNEQ lt%ld$ GF@binop_type1 GF@binop_type2\n",counter);
                 printf("LABEL lt_continue%ld$\n",counter);
 
@@ -974,8 +1156,11 @@ void code_gen_expression(Ast *expression){
                 printf("POPS GF@binop_op1\n");
                 printf("TYPE GF@binop_type1 GF@binop_op1\n");
                 printf("TYPE GF@binop_type2 GF@binop_op2\n");
+                
+                // nil nemoze byt porovnavany s >
                 printf("JUMPIFEQ gt%ld$ GF@binop_type1 string@nil\n",counter);
                 printf("JUMPIFEQ gt%ld$  GF@binop_type2 string@nil\n",counter);
+                // Typy musia byt rovnake
                 printf("JUMPIFNEQ gt%ld$ GF@binop_type1 GF@binop_type2\n",counter);
                 printf("LABEL gt_continue%ld$\n",counter);
 
