@@ -194,10 +194,10 @@ bool htab_erase(htab_t * t, htab_key_t key){
         if(t->arr[i].occupied==1){
             if(strcmp(t->arr[i].pair.key,key)==0){
                 free((char*)t->arr[i].pair.key);
-                t->arr[i].occupied = false;
-                t->arr[i].deleted = true;
-                t->arr[i].pair.key = NULL;
-                t->arr[i].pair.value = 0;
+                t->arr[i].occupied=false;
+                t->arr[i].deleted=true;
+                t->arr[i].pair.key=NULL;
+                t->arr[i].pair.value=0;
                 t->size--;
             return true;
             }   

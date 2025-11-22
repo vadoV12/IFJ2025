@@ -175,7 +175,29 @@ void code_gen_wrenfunctions(void){
     printf("PUSHFRAME\n");
     printf("DEFVAR LF@var\n");
     printf("POPS LF@var\n");
+
+    printf("DEFVAR LF@type\n");
+    printf("TYPE LF@type LF@var\n");
+
+    printf("JUMPIFNEQ write$ LF@type string@float\n");
+
+    printf("DEFVAR LF@is_int\n");
+    printf("ISINT LF@is_int LF@var\n");
+    printf("JUMPIFEQ write_as_int$ LF@is_int bool@true\n");
+
     printf("WRITE LF@var\n");
+    printf("JUMP write_done$\n");
+
+    printf("LABEL write_as_int$\n");
+    printf("DEFVAR LF@int_val\n");
+    printf("FLOAT2INT LF@int_val LF@var\n");
+    printf("WRITE LF@int_val\n");
+    printf("JUMP write_done$\n");
+
+    printf("LABEL write$\n");
+    printf("WRITE LF@var\n");
+
+    printf("LABEL write_done$\n");
     printf("PUSHS nil@nil\n");
     printf("POPS GF@$tmp\n");      
     printf("POPFRAME\n");
@@ -511,9 +533,9 @@ void code_gen_wrenfunctions(void){
     printf("FLOAT2INT LF@result LF@value\n");
     printf("INT2CHAR LF@result LF@result\n");
     printf("PUSHS LF@result\n");
-    printf("POPS GF@$tmp\n");      
+    printf("POPS GF@$tmp\n");
     printf("POPFRAME\n");
-    printf("PUSHS GF@$tmp\n");     
+    printf("PUSHS GF@$tmp\n");
     printf("RETURN\n\n");
     printf("LABEL chr_error$\n");
     printf("EXIT int@25\n\n");
@@ -569,13 +591,13 @@ void generate_code(Ast *root,Parser *parser){
         code_gen_function(func_list->node);
     }
 
-    printf("\nLABEL $main\n");  
+    printf("\nLABEL $main\n");
     printf("CREATEFRAME\n");
     printf("PUSHFRAME\n");
-    printf("CALL main$0\n");  
+    printf("CALL main$0\n");
     printf("POPFRAME\n");
     printf("CLEARS\n");
-    printf("EXIT int@0\n");             
+    printf("EXIT int@0\n");
 }
 
 /// @brief Predeklaruje vsetky lokalne premenne v danom bloku rekurzivne
@@ -595,7 +617,7 @@ void define_all_local_vars(Ast *node) {
             }
             break;
             
-        case AST_ST_VAR: {
+        case AST_ST_VAR:{
             const char *name=node->ast.st_var.name;
             int depth=node->ast.st_var.varDepth;
             
@@ -680,9 +702,9 @@ void code_gen_function(Ast *func){
         
         if (!block_ends_with_return(func->ast.getter.body)) {
             printf("PUSHS nil@nil\n");
-            printf("POPS GF@$tmp\n");      
+            printf("POPS GF@$tmp\n");
             printf("POPFRAME\n");
-            printf("PUSHS GF@$tmp\n");     
+            printf("PUSHS GF@$tmp\n");
             printf("RETURN\n");
         }
     }
@@ -698,9 +720,9 @@ void code_gen_function(Ast *func){
         
         if (!block_ends_with_return(func->ast.setter.body)) {
             printf("PUSHS nil@nil\n");
-            printf("POPS GF@$tmp\n");      
+            printf("POPS GF@$tmp\n");
             printf("POPFRAME\n");
-            printf("PUSHS GF@$tmp\n");     
+            printf("PUSHS GF@$tmp\n");
             printf("RETURN\n");
         }
     }
@@ -718,9 +740,9 @@ void code_gen_function(Ast *func){
         
         if (!block_ends_with_return(func->ast.func.body)) {
             printf("PUSHS nil@nil\n");
-            printf("POPS GF@$tmp\n");      
+            printf("POPS GF@$tmp\n");
             printf("POPFRAME\n");
-            printf("PUSHS GF@$tmp\n");     
+            printf("PUSHS GF@$tmp\n");
             printf("RETURN\n");
         }
     }
@@ -732,17 +754,17 @@ void code_gen_function(Ast *func){
 /// - Vygeneruje DEFVAR pre lokalnu premennu s menom a hlbkou
 /// - Popne hodnotu zo stacku do tejto premennej
 /// - Prida premennu do linked listu definovanych premennych
-/// @note Parametre su na stacku v obratenom poradi ako boli pushnute
+/// @note Parametre su na stacku v obratenom poradi ako boli pushnute,
+/// preto ich popujeme rekurzivne od konca
 void code_gen_params(AstList *params){
     if(params==NULL){
         return;
     }
-    for(AstList *parameters=params;parameters!=NULL;parameters=parameters->next){
-        if(parameters->node->type==AST_EX_ID){
-            printf("DEFVAR LF@%s%d\n",parameters->node->ast.ex_id.name,parameters->node->ast.ex_id.varDepth);
-            printf("POPS LF@%s%d\n",parameters->node->ast.ex_id.name,parameters->node->ast.ex_id.varDepth);
-            add_defined_var(parameters->node->ast.ex_id.name, parameters->node->ast.ex_id.varDepth);
-        }
+    code_gen_params(params->next);
+    if(params->node->type==AST_EX_ID){
+        printf("DEFVAR LF@%s%d\n",params->node->ast.ex_id.name,params->node->ast.ex_id.varDepth);
+        printf("POPS LF@%s%d\n",params->node->ast.ex_id.name,params->node->ast.ex_id.varDepth);
+        add_defined_var(params->node->ast.ex_id.name,params->node->ast.ex_id.varDepth);
     }
 }
 
@@ -794,7 +816,7 @@ void code_gen_statements(Ast *statements){
         
         // Kontrola na nil
         printf("PUSHS GF@$tmp\n");
-        printf("PUSHS nil@nil\n");              
+        printf("PUSHS nil@nil\n");
         printf("JUMPIFEQS $if_else%lu\n",count_if);
         
         // Kontrola na false (ak je typ bool)
@@ -823,14 +845,14 @@ void code_gen_statements(Ast *statements){
             code_gen_expression(statements->ast.st_return.ex);
         }
         else{
-            printf("PUSHS nil@nil\n");  
+            printf("PUSHS nil@nil\n");
         }
-        printf("POPS GF@$tmp\n");      
-        printf("POPFRAME\n");           
-        printf("PUSHS GF@$tmp\n");      
+        printf("POPS GF@$tmp\n");
+        printf("POPFRAME\n");
+        printf("PUSHS GF@$tmp\n");
         printf("RETURN\n");
         break;
-    case AST_ST_VAR:                
+    case AST_ST_VAR:
         break;
     case AST_ST_WHILE:{
         unsigned long int count_while=new_label_id();
@@ -850,7 +872,7 @@ void code_gen_statements(Ast *statements){
         
         printf("LABEL $check_false_while_%lu\n", count_while);
         printf("PUSHS GF@$tmp\n");
-        printf("PUSHS bool@false\n");              
+        printf("PUSHS bool@false\n");
         printf("JUMPIFEQS $while_end%lu\n",count_while);
         
         printf("LABEL $while_body_%lu\n", count_while);
@@ -865,7 +887,7 @@ void code_gen_statements(Ast *statements){
         if (statements->ast.st_ex.ex->type == AST_EX_FUNC_CALL ||
             statements->ast.st_ex.ex->type == AST_GETTER ||
             statements->ast.st_ex.ex->type == AST_SETTER) {
-            printf("POPS GF@$discard\n");  
+            printf("POPS GF@$discard\n");
         }
         break;
     case AST_BLOCK:
@@ -975,7 +997,7 @@ void code_gen_expression(Ast *expression){
 
             }
             else{
-                printf("EXIT int@25\n");   
+                printf("EXIT int@25\n");
             }
             printf("PUSHS GF@$tmp\n");
             printf("PUSHS string@%s\n",type);
@@ -1072,7 +1094,7 @@ void code_gen_expression(Ast *expression){
                 printf("JUMP plus_end%ld$\n",counter);
 
                 printf("LABEL str_add_error%ld$\n",counter);
-                printf("EXIT int@25\n");
+                printf("EXIT int@26\n");
                 printf("LABEL plus_end%ld$\n",counter);
                 break;
             }
