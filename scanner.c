@@ -275,7 +275,7 @@ static int hex_digit_to_value(unsigned char curr_ch) {
     } else if (curr_ch >= 'a' && curr_ch <='f') {
         return 10 + (int)(curr_ch - 'a');
     }
-    return -1;
+    exit(LEXICAL_ERROR);
 }
 //----------------------------------------------------
 
@@ -294,11 +294,11 @@ error_code set_int_from_buf(Token *out, const lexeme_buffer *buf) {
         return INTERNAL_ERROR;
     }
     if (buf->length == 0) {
-        return LEXICAL_ERROR;
+        exit(LEXICAL_ERROR);
     }
 
     if (buf->data[0] == '0' && buf->length > 1) {
-        return LEXICAL_ERROR;
+        exit(LEXICAL_ERROR);
     }
 
     char *lexeme_copy = lexbuf_to_str(buf);
@@ -309,7 +309,7 @@ error_code set_int_from_buf(Token *out, const lexeme_buffer *buf) {
     for (size_t index = 0; index < buf->length; ++index) {
         if(!isdigit((unsigned char)buf->data[index])) {
             free(lexeme_copy);
-            return LEXICAL_ERROR;
+            exit(LEXICAL_ERROR);
         }
     }
 
@@ -321,7 +321,7 @@ error_code set_int_from_buf(Token *out, const lexeme_buffer *buf) {
 
     if (errno == ERANGE || end == lexeme_copy || *end != '\0' || val < 0) {
         free(lexeme_copy);
-        return LEXICAL_ERROR;
+        exit(LEXICAL_ERROR);
     }
 
     out->type = TOKEN_INT;
@@ -335,7 +335,7 @@ error_code set_float_from_buf(Token *out, const lexeme_buffer *buf) {
         return INTERNAL_ERROR;
     }
     if (buf->length == 0) {
-        return LEXICAL_ERROR;
+        exit(LEXICAL_ERROR);
     }
 
     char *lexeme_copy = lexbuf_to_str(buf);
@@ -360,7 +360,7 @@ error_code set_float_from_buf(Token *out, const lexeme_buffer *buf) {
 
     if (!has_digit || !has_point_or_exp) {
         free(lexeme_copy);
-        return LEXICAL_ERROR;
+        exit(LEXICAL_ERROR);
     }
 
     //Rozparsuj 
@@ -392,7 +392,7 @@ error_code set_float_from_buf(Token *out, const lexeme_buffer *buf) {
 
     if (int_len == 0 && frac_len == 0) {
         free(lexeme_copy);
-        return LEXICAL_ERROR;
+        exit(LEXICAL_ERROR);
     }
 
     // exponent
@@ -410,13 +410,13 @@ error_code set_float_from_buf(Token *out, const lexeme_buffer *buf) {
         }
         if (exp_digits == 0) {
             free(lexeme_copy);
-            return LEXICAL_ERROR;
+            exit(LEXICAL_ERROR);
         }
     }
 
     if(*p != '\0') {
         free(lexeme_copy);
-        return LEXICAL_ERROR;
+        exit(LEXICAL_ERROR);
     }
 
     errno = 0;
@@ -424,7 +424,7 @@ error_code set_float_from_buf(Token *out, const lexeme_buffer *buf) {
     double val = strtod(lexeme_copy, &end);
     if (errno == ERANGE || end == lexeme_copy || *end != '\0') {
         free(lexeme_copy);
-        return LEXICAL_ERROR;
+        exit(LEXICAL_ERROR);
     }
 
     out->type = TOKEN_FLOAT;
@@ -453,7 +453,7 @@ error_code set_string_from_buf(Token *out, const lexeme_buffer *buf) {
         if (c != '\\') {
             if (c <= 31) {
                 free(decoded);
-                return LEXICAL_ERROR;
+                exit(LEXICAL_ERROR);
             }
             decoded[decoded_len++] = c;
             continue;
@@ -461,7 +461,7 @@ error_code set_string_from_buf(Token *out, const lexeme_buffer *buf) {
 
         if (i + 1 >= n ) {
             free(decoded);
-            return LEXICAL_ERROR;
+            exit(LEXICAL_ERROR);
         }
 
         char e = src[++i];
@@ -476,7 +476,7 @@ error_code set_string_from_buf(Token *out, const lexeme_buffer *buf) {
             case 'x': {                                                                         
                 if (i + 2 >= n) {
                     free(decoded);
-                    return LEXICAL_ERROR;
+                    exit(LEXICAL_ERROR);
                 }
 
                 int upper4bits = hex_digit_to_value((unsigned char)src[i+1]);
@@ -484,10 +484,14 @@ error_code set_string_from_buf(Token *out, const lexeme_buffer *buf) {
 
                 if (upper4bits < 0 || lower4bits < 0) {
                     free(decoded);
-                    return LEXICAL_ERROR;
+                    exit(1);
                 }
 
                 unsigned char byte = (unsigned char)((upper4bits << 4) | lower4bits);
+                if (byte > 127) {
+                    free(decoded);
+                    exit(1);
+                }
                 decoded[decoded_len++] = (char)byte;
                 i+=2;
                 break;
@@ -495,7 +499,7 @@ error_code set_string_from_buf(Token *out, const lexeme_buffer *buf) {
                 
                 default:
                     free(decoded);
-                    return LEXICAL_ERROR;
+                    exit(LEXICAL_ERROR);
             }
         }
 
@@ -526,14 +530,14 @@ error_code set_identifier_from_buf(Token *out, const lexeme_buffer *buf) {
         return INTERNAL_ERROR;
     }
     if (buf->length == 0) {
-        return LEXICAL_ERROR;
+        exit(LEXICAL_ERROR);
     }
 
     const char *lexeme_ptr = buf->data;
     size_t n = buf->length;
 
     if (n == 2 && lexeme_ptr[0] == '_' && lexeme_ptr[1] == '_') {
-        return LEXICAL_ERROR;
+        exit(LEXICAL_ERROR);
     }
 
     //GID: "__" + to iste co pri ID ale (aspoň jeden znak po "__")
@@ -541,7 +545,7 @@ error_code set_identifier_from_buf(Token *out, const lexeme_buffer *buf) {
         for (size_t i = 2; i < n; ++i) {
             unsigned char curr_ch = (unsigned char)lexeme_ptr[i];
             if (!(isalnum(curr_ch) || curr_ch == '_')) {
-                return LEXICAL_ERROR;
+                exit(LEXICAL_ERROR);
             }
         }
 
@@ -557,13 +561,13 @@ error_code set_identifier_from_buf(Token *out, const lexeme_buffer *buf) {
 
     // ID: [A-Za-z_][A-Za-z0-9_]*
     if (!isalpha((unsigned char)lexeme_ptr[0])) {
-        return LEXICAL_ERROR;
+        exit(LEXICAL_ERROR);
     }
     for (size_t i = 1; i < n; ++i) {
         unsigned char curr_ch = (unsigned char)lexeme_ptr[i];
 
         if (!(isalnum(curr_ch) || curr_ch == '_')) {
-            return LEXICAL_ERROR;
+            exit(LEXICAL_ERROR);
         }
     }
 
@@ -675,6 +679,7 @@ error_code scanner_next(Token *out) {
             //EOL logika
             if (curr_ch == '\n') {
                 if (g_first_token) {
+                    g_first_token = 0;
                     // Prehltni všetky '\n' na začiatku
                     int look = fgetc(g_in);
                     while (look == '\n') {
@@ -747,6 +752,9 @@ error_code scanner_next(Token *out) {
                         hex_digits = 0;
                         state = STATE_HEX;
                         continue;
+                    } else if (next_ch >= '0' && next_ch <= '9') {
+                        lexbuf_free(&buf);
+                        exit(LEXICAL_ERROR);
                     } else {
                         if (next_ch != EOF) {
                             ungetc(next_ch, g_in);
@@ -889,7 +897,7 @@ error_code scanner_next(Token *out) {
                 }
                 out->type = TOKEN_INVALID; 
                 lexbuf_free(&buf); 
-                return LEXICAL_ERROR;
+                exit(LEXICAL_ERROR);
             }
 
             if (curr_ch == '<') {
@@ -933,7 +941,7 @@ error_code scanner_next(Token *out) {
             if (curr_ch == '&' || curr_ch == '|') {
                 out->type = TOKEN_INVALID;
                 lexbuf_free(&buf);
-                return LEXICAL_ERROR;
+                exit(LEXICAL_ERROR);
             }
 
             // jednoprvkove tokens
@@ -951,7 +959,7 @@ error_code scanner_next(Token *out) {
                 default:
                     out->type = TOKEN_INVALID; 
                     lexbuf_free(&buf);
-                    return LEXICAL_ERROR;
+                    exit(LEXICAL_ERROR);
             }
             break;
 
@@ -1023,7 +1031,7 @@ error_code scanner_next(Token *out) {
                 if (curr_ch != EOF) ungetc(curr_ch, g_in);
                 out->type = TOKEN_INVALID; 
                 lexbuf_free(&buf); 
-                return LEXICAL_ERROR; // "0x" bez hex.
+                exit(LEXICAL_ERROR);
             }
 
             if (isalpha((unsigned char)curr_ch) || curr_ch == '_') {
@@ -1032,7 +1040,7 @@ error_code scanner_next(Token *out) {
                 }
                 out->type = TOKEN_INVALID; 
                 lexbuf_free(&buf); 
-                return LEXICAL_ERROR;
+                exit(LEXICAL_ERROR);
             }
 
             if (curr_ch != EOF) {
@@ -1053,7 +1061,7 @@ error_code scanner_next(Token *out) {
                 free(lexeme_copy); 
                 lexbuf_free(&buf);
                 out->type = TOKEN_INVALID;
-                return LEXICAL_ERROR;
+                exit(LEXICAL_ERROR);
             }
 
             out->type = TOKEN_INT;
@@ -1110,7 +1118,7 @@ error_code scanner_next(Token *out) {
             if (curr_ch == EOF || curr_ch == '\n') {
                 out->type = TOKEN_INVALID; 
                 lexbuf_free(&buf); 
-                return LEXICAL_ERROR;
+                exit(LEXICAL_ERROR);
             }
             if (escaped == 0 && curr_ch == '"') {
                 error_code status = set_string_from_buf(out, &buf);
@@ -1136,7 +1144,7 @@ error_code scanner_next(Token *out) {
             if (curr_ch == EOF) {
                 out->type = TOKEN_INVALID;
                 lexbuf_free(&buf);
-                return LEXICAL_ERROR;
+                exit(LEXICAL_ERROR);
             }
 
             if (curr_ch != '"') {
@@ -1205,6 +1213,7 @@ error_code scanner_next(Token *out) {
             
             if (curr_ch == '\n') {
                 if (g_first_token) {
+                    g_first_token = 0; 
                     // Prehltni EOL a pokračuj
                     int look = fgetc(g_in);
                     while (look == '\n') {
@@ -1253,7 +1262,7 @@ error_code scanner_next(Token *out) {
                                                                 // Neukonceny comment blok
                 out->type = TOKEN_INVALID;
                 lexbuf_free(&buf);
-                return LEXICAL_ERROR;
+                exit(LEXICAL_ERROR);
             } 
             
             if (curr_ch == '/') {
@@ -1290,7 +1299,7 @@ error_code scanner_next(Token *out) {
         default:
             out->type = TOKEN_INVALID; 
             lexbuf_free(&buf); 
-            return LEXICAL_ERROR;
+            exit(LEXICAL_ERROR);
         }
     }
 }

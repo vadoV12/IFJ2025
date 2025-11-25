@@ -717,10 +717,12 @@ static Ast *parseFunction(Parser *p) {
         return NULL;
     }
 
-    bool isStatic = false;
-    if (accept(p, TOKEN_KW_STATIC)) {
-        isStatic = true;
+    if (currentType(p) != TOKEN_KW_STATIC) {
+        p->error = SYNTACTIC_ERROR;  
+        return NULL;
     }
+    updateToken(p);
+    bool isStatic = true;    
 
     if (currentType(p) != TOKEN_ID || p->currentToken.content.ident == NULL) {
         p->error = SYNTACTIC_ERROR;
