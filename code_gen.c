@@ -598,6 +598,7 @@ void generate_code(Ast *root,Parser *parser){
     printf("POPFRAME\n");
     printf("CLEARS\n");
     printf("EXIT int@0\n");
+    clear_defined_vars();
 }
 
 /// @brief Predeklaruje vsetky lokalne premenne v danom bloku rekurzivne
