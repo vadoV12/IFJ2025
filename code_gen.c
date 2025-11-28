@@ -998,7 +998,7 @@ void code_gen_expression(Ast *expression){
 
             }
             else{
-                printf("EXIT int@25\n");
+                printf("EXIT int@26\n");
             }
             printf("PUSHS GF@$tmp\n");
             printf("PUSHS string@%s\n",type);
@@ -1166,7 +1166,7 @@ void code_gen_expression(Ast *expression){
                 printf("JUMP div_end%ld$\n",counter);  
                 
                 printf("LABEL div%ld$\n",counter);
-                printf("EXIT int@25\n");
+                printf("EXIT int@26\n");
                 printf("LABEL div_end%ld$\n",counter);
                 break;
             }
