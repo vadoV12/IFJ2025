@@ -920,7 +920,7 @@ void code_gen_statements(Ast *statements){
 /// - AST_EX_NUM: numericka konstanta (float v hexadecimalnom formate)
 /// - AST_EX_STRING: stringova konstanta (s escape sekvenciami)
 /// @note Vsetky binarne operacie vykonavaju typovu kontrolu a pri nespravnych typoch
-/// konci s EXIT int@25 (chyba typovej kompatibility)
+/// konci s EXIT int@26 (chyba typovej kompatibility)
 void code_gen_expression(Ast *expression){
     if(expression==NULL){
         return;
