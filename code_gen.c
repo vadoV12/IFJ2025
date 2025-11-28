@@ -940,7 +940,7 @@ void code_gen_expression(Ast *expression){
         printf("JUMP neg_end$\n");
     
         printf("LABEL neg_error$\n");
-        printf("EXIT int@25\n");
+        printf("EXIT int@26\n");
     
         printf("LABEL neg_end$\n");
         break;
@@ -957,21 +957,21 @@ void code_gen_expression(Ast *expression){
         
         printf("TYPE GF@$tmp_type GF@$tmp\n");
         printf("JUMPIFEQ ternary_check_false_%lu$ GF@$tmp_type string@bool\n",counter);
-        printf("JUMP ternary_true_%lu$\n", counter);
+        printf("JUMP ternary_true_%lu$\n",counter);
         
         printf("LABEL ternary_check_false_%lu$\n",counter);
         printf("PUSHS GF@$tmp\n");
         printf("PUSHS bool@false\n");
         printf("JUMPIFEQS ternary_false_%lu$\n",counter);
         
-        printf("LABEL ternary_true_%lu$\n", counter);
+        printf("LABEL ternary_true_%lu$\n",counter);
         code_gen_expression(expression->ast.ex_ternary.trueExpr);
-        printf("JUMP ternary_end_%lu$\n", counter);
+        printf("JUMP ternary_end_%lu$\n",counter);
         
-        printf("LABEL ternary_false_%lu$\n", counter);
+        printf("LABEL ternary_false_%lu$\n",counter);
         code_gen_expression(expression->ast.ex_ternary.falseExpr);
         
-        printf("LABEL ternary_end_%lu$\n", counter);
+        printf("LABEL ternary_end_%lu$\n",counter);
         break;
     }
     case AST_EX_BINOP:
@@ -1008,7 +1008,7 @@ void code_gen_expression(Ast *expression){
         code_gen_expression(expression->ast.ex_binop.right);
         switch(expression->ast.ex_binop.op){
             case TOKEN_MUL: {
-                unsigned long int counter = new_label_id();
+                unsigned long int counter=new_label_id();
 
                 printf("POPS GF@binop_op2\n");
                 printf("POPS GF@binop_op1\n");
@@ -1016,55 +1016,69 @@ void code_gen_expression(Ast *expression){
                 printf("TYPE GF@binop_type1 GF@binop_op1\n");
                 printf("TYPE GF@binop_type2 GF@binop_op2\n");
 
+                // Kontrola na nil
+                printf("JUMPIFEQ type_err_%ld$ GF@binop_type1 string@nil\n",counter);
+                printf("JUMPIFEQ type_err_%ld$ GF@binop_type2 string@nil\n",counter);
+                printf("JUMPIFEQ type_err_%ld$ GF@binop_type1 string@bool\n",counter);
+                printf("JUMPIFEQ type_err_%ld$ GF@binop_type2 string@bool\n",counter);
+
                 // Kontrola pre string * int alebo int * string
-                printf("JUMPIFEQ str_int_mul_%ld$ GF@binop_type1 string@string\n", counter);
-                printf("JUMPIFEQ int_str_mul_%ld$ GF@binop_type2 string@string\n", counter);
+                printf("JUMPIFEQ str_int_mul_%ld$ GF@binop_type1 string@string\n",counter);
+                printf("JUMPIFEQ int_str_mul_%ld$ GF@binop_type2 string@string\n",counter);
 
                 // Standardne nasobenie cisel
-                printf("JUMPIFNEQ type_err_%ld$ GF@binop_type1 string@float\n", counter);
-                printf("JUMPIFNEQ type_err_%ld$ GF@binop_type2 string@float\n", counter);
+                printf("JUMPIFNEQ type_err_%ld$ GF@binop_type1 string@float\n",counter);
+                printf("JUMPIFNEQ type_err_%ld$ GF@binop_type2 string@float\n",counter);
 
                 printf("PUSHS GF@binop_op1\n");
                 printf("PUSHS GF@binop_op2\n");
                 printf("MULS\n");
-                printf("JUMP mul_end_%ld$\n", counter);
+                printf("JUMP mul_end_%ld$\n",counter);
 
                 // string * int: opakuje string int-krat
-                printf("LABEL str_int_mul_%ld$\n", counter);
+                printf("LABEL str_int_mul_%ld$\n",counter);
                 printf("ISINT GF@binop_is_int_2 GF@binop_op2\n");
-                printf("JUMPIFNEQ type_err_%ld$ GF@binop_is_int_2 bool@true\n", counter);
+                printf("JUMPIFNEQ type_err_%ld$ GF@binop_is_int_2 bool@true\n",counter);
                 printf("FLOAT2INT GF@binop_int_op2 GF@binop_op2\n");
+
+                printf("LT GF@binop_tmp GF@binop_int_op2 int@0\n");
+                printf("JUMPIFEQ type_err_%ld$ GF@binop_tmp bool@true\n",counter);
+
                 printf("MOVE GF@binop_res string@\n");
                 printf("MOVE GF@binop_i int@0\n");
-                printf("LABEL str_int_loop_%ld$\n", counter);
-                printf("JUMPIFEQ str_int_done_%ld$ GF@binop_i GF@binop_int_op2\n", counter);
+                printf("LABEL str_int_loop_%ld$\n",counter);
+                printf("JUMPIFEQ str_int_done_%ld$ GF@binop_i GF@binop_int_op2\n",counter);
                 printf("CONCAT GF@binop_res GF@binop_res GF@binop_op1\n");
                 printf("ADD GF@binop_i GF@binop_i int@1\n");
-                printf("JUMP str_int_loop_%ld$\n", counter);
-                printf("LABEL str_int_done_%ld$\n", counter);
+                printf("JUMP str_int_loop_%ld$\n",counter);
+                printf("LABEL str_int_done_%ld$\n",counter);
                 printf("PUSHS GF@binop_res\n");
-                printf("JUMP mul_end_%ld$\n", counter);
+                printf("JUMP mul_end_%ld$\n",counter);
 
                 // int * string: opakuje string int-krat
-                printf("LABEL int_str_mul_%ld$\n", counter);
+                printf("LABEL int_str_mul_%ld$\n",counter);
                 printf("ISINT GF@binop_is_int_1 GF@binop_op1\n");
-                printf("JUMPIFNEQ type_err_%ld$ GF@binop_is_int_1 bool@true\n", counter);
+                printf("JUMPIFNEQ type_err_%ld$ GF@binop_is_int_1 bool@true\n",counter);
                 printf("FLOAT2INT GF@binop_int_op1 GF@binop_op1\n"); 
+
+                printf("LT GF@binop_tmp GF@binop_int_op1 int@0\n");
+                printf("JUMPIFEQ type_err_%ld$ GF@binop_tmp bool@true\n",counter);
+
                 printf("MOVE GF@binop_res string@\n");
                 printf("MOVE GF@binop_i int@0\n");
-                printf("LABEL int_str_loop_%ld$\n", counter);
-                printf("JUMPIFEQ int_str_done_%ld$ GF@binop_i GF@binop_int_op1\n", counter);
+                printf("LABEL int_str_loop_%ld$\n",counter);
+                printf("JUMPIFEQ int_str_done_%ld$ GF@binop_i GF@binop_int_op1\n",counter);
                 printf("CONCAT GF@binop_res GF@binop_res GF@binop_op2\n");
                 printf("ADD GF@binop_i GF@binop_i int@1\n");
-                printf("JUMP int_str_loop_%ld$\n", counter);
-                printf("LABEL int_str_done_%ld$\n", counter);
+                printf("JUMP int_str_loop_%ld$\n",counter);
+                printf("LABEL int_str_done_%ld$\n",counter);
                 printf("PUSHS GF@binop_res\n");
-                printf("JUMP mul_end_%ld$\n", counter);
+                printf("JUMP mul_end_%ld$\n",counter);
 
-                printf("LABEL type_err_%ld$\n", counter);
-                printf("EXIT int@25\n");
+                printf("LABEL type_err_%ld$\n",counter);
+                printf("EXIT int@26\n");
 
-                printf("LABEL mul_end_%ld$\n", counter);
+                printf("LABEL mul_end_%ld$\n",counter);
                 break;
             }
             case TOKEN_PLUS:{
@@ -1074,6 +1088,14 @@ void code_gen_expression(Ast *expression){
 
                 printf("TYPE GF@binop_type1 GF@binop_op1\n");
                 printf("TYPE GF@binop_type2 GF@binop_op2\n");
+
+                // Kontrola na nil
+                printf("JUMPIFEQ str_add_error%ld$ GF@binop_type1 string@nil\n",counter);
+                printf("JUMPIFEQ str_add_error%ld$ GF@binop_type2 string@nil\n",counter);
+                
+                // Kontrola na bool
+                printf("JUMPIFEQ str_add_error%ld$ GF@binop_type1 string@bool\n",counter);
+                printf("JUMPIFEQ str_add_error%ld$ GF@binop_type2 string@bool\n",counter);
 
                 // Typy musia byt rovnake
                 printf("JUMPIFNEQ str_add_error%ld$ GF@binop_type1 GF@binop_type2\n",counter);
@@ -1122,7 +1144,7 @@ void code_gen_expression(Ast *expression){
                 printf("JUMP minus_end%ld$\n",counter);  
                 
                 printf("LABEL minus%ld$\n",counter);
-                printf("EXIT int@25\n");
+                printf("EXIT int@26\n");
                 printf("LABEL minus_end%ld$\n",counter);
                 break;
             }
@@ -1169,7 +1191,7 @@ void code_gen_expression(Ast *expression){
                 printf("JUMP lt_end%ld$\n",counter);  
                 
                 printf("LABEL lt%ld$\n",counter);
-                printf("EXIT int@25\n");
+                printf("EXIT int@26\n");
                 printf("LABEL lt_end%ld$\n",counter);
                 break;
             }
@@ -1193,7 +1215,7 @@ void code_gen_expression(Ast *expression){
                 printf("JUMP gt_end%ld$\n",counter);  
                 
                 printf("LABEL gt%ld$\n",counter);
-                printf("EXIT int@25\n");
+                printf("EXIT int@26\n");
                 printf("LABEL gt_end%ld$\n",counter);
                 break;
             }
@@ -1217,7 +1239,7 @@ void code_gen_expression(Ast *expression){
                 printf("JUMP eq_end%ld$\n",counter);  
                 
                 printf("LABEL eq%ld$\n",counter);
-                printf("EXIT int@25\n");
+                printf("EXIT int@26\n");
                 printf("LABEL eq_end%ld$\n",counter);
                 break;
             }
@@ -1242,7 +1264,7 @@ void code_gen_expression(Ast *expression){
                 printf("JUMP neq_end%ld$\n",counter);  
                 
                 printf("LABEL neq%ld$\n",counter);
-                printf("EXIT int@25\n");
+                printf("EXIT int@26\n");
                 printf("LABEL neq_end%ld$\n",counter);
                 break;
             }
@@ -1265,7 +1287,7 @@ void code_gen_expression(Ast *expression){
                 printf("JUMP ge_end%ld$\n",counter);  
                 
                 printf("LABEL ge%ld$\n",counter);
-                printf("EXIT int@25\n");
+                printf("EXIT int@26\n");
                 printf("LABEL ge_end%ld$\n",counter);
                 break;
             }
@@ -1288,7 +1310,7 @@ void code_gen_expression(Ast *expression){
                 printf("JUMP le_end%ld$\n",counter);  
                 
                 printf("LABEL le%ld$\n",counter);
-                printf("EXIT int@25\n");
+                printf("EXIT int@26\n");
                 printf("LABEL le_end%ld$\n",counter);
                 break;
             }
