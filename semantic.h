@@ -1,11 +1,11 @@
 #ifndef SEMANTIC_H
 #define SEMANTIC_H
 
-#include <stdio.h>
-#include <string.h>
+#include "ast.h"
 #include "error.h"
 #include "parser.h"
-#include "ast.h"
+#include <stdio.h>
+#include <string.h>
 
 DataType inferTypeFromExpression(Parser *p, Ast *expr);
 

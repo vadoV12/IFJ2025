@@ -4,10 +4,10 @@
 
 #ifndef PARSER_H
 #define PARSER_H
-#include <stdbool.h>
+#include "ast.h"
 #include "scanner.h"
 #include "symtable.h"
-#include "ast.h"
+#include <stdbool.h>
 
 typedef enum {
     SYM_VARIABLE,

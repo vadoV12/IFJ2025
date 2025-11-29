@@ -130,7 +130,7 @@ struct Ast {
         } ex_num;
 
         struct {
-            float value;
+            double value;
         } ex_float;
 
         struct {
@@ -192,6 +192,7 @@ Ast *astStEx (Ast *ex);
 
 Ast *astExBool (bool value);
 Ast *astExNum (double value);
+Ast *astExFloat (double value);
 Ast *astExString (char *value);
 Ast *astExId (char *name, int varDepth);
 Ast *astExGid (char *name);

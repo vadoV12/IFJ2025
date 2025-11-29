@@ -1371,6 +1371,9 @@ void code_gen_expression(Ast *expression){
     case AST_EX_NUM:
         printf("PUSHS float@%a\n",expression->ast.ex_num.value);
         break;
+    case AST_EX_FLOAT:
+        printf("PUSHS float@%a\n", expression->ast.ex_float.value);
+        break;
     case AST_EX_STRING:
         printf("PUSHS string@");
         escape_sequence(expression);

@@ -100,6 +100,12 @@ Ast *astExNum(double value) {
     return node;
 }
 
+Ast *astExFloat(double value) {
+  Ast *node = astNew(AST_EX_FLOAT);
+  node->ast.ex_float.value = value;
+  return node;
+}
+
 Ast *astExString(char *value) {
     Ast *node = astNew(AST_EX_STRING);
     node->ast.ex_string.value = value;
@@ -285,6 +291,7 @@ void astFree(Ast *node) {
             
         case AST_EX_BOOL:
         case AST_EX_NUM:
+        case AST_EX_FLOAT:
         case AST_EX_NULL:
         case AST_EX_TYPE:
             break;
@@ -506,6 +513,10 @@ void astPrint(const Ast *node, int ind) {
             
         case AST_EX_NUM:
             fprintf(stderr, " %g\n", node->ast.ex_num.value);
+            break;
+            
+        case AST_EX_FLOAT:
+            fprintf(stderr, " %g (float)\n", node->ast.ex_float.value);
             break;
             
         case AST_EX_STRING:
