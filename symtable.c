@@ -1,6 +1,7 @@
 // - - - ------------------- symtable.c -------------------- - - -
-// Riesenie IFJ, 23.9.2025
-// Autor: Andrej Vadovsky, xvadova00, FIT
+// Projekt: Implementácia kompilátoru
+// Autor: Andrej Vadovsky
+// Prevzaté a prerobené z IJC
 //
 
 #include "symtable.h"

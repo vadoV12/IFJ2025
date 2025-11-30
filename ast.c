@@ -1,5 +1,6 @@
 // - - - ---------------- ast.c -------------------- - - -
-// Author: Ondrej Rohár (xroharo00)
+// Projekt: Implementácia kompilátoru
+// Autor: Ondrej Rohár (xroharo00)
 
 #include "ast.h"
 #include "scanner.h"

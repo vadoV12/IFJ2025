@@ -1,3 +1,7 @@
+// - - - ---------------- utils.c -------------------- - - -
+// Projekt: Implementácia kompilátoru
+// Autor: Filip Krajcovic (xkrajcf00)
+
 #include "utils.h"
 #include <string.h>
 #include <stdio.h>

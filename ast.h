@@ -1,5 +1,6 @@
 // - - - --------------- ast.h -------------- - - -
-// Author: Ondrej Roh·r (xroharo00)
+// Projekt: Implementácia kompilátoru
+// Autor: Ondrej Roh·r (xroharo00)
 
 
 #pragma once

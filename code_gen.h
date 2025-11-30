@@ -1,6 +1,6 @@
 // - - - ------------------- codegen.h -------------------- - - -
-// Project: Implementation of a compiler for the IFJ25 language.
-// Author: Andrej Vadovsky (xvadova00)
+// Projekt: Implementácia kompilátoru
+// Autor: Andrej Vadovsky (xvadova00)
 //
 
 #ifndef CODEGEN_H

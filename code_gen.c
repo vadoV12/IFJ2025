@@ -1,6 +1,6 @@
 // - - - ------------------- codegen.c -------------------- - - -
-// Project: Implementation of a compiler for the IFJ25 language.
-// Author: Andrej Vadovsky (xvadova00)
+// Projekt: Implementácia kompilátoru
+// Autor: Andrej Vadovsky (xvadova00)
 //
 
 #include "code_gen.h"
@@ -1228,8 +1228,10 @@ void code_gen_expression(Ast *expression){
                 printf("TYPE GF@binop_type1 GF@binop_op1\n");
                 printf("TYPE GF@binop_type2 GF@binop_op2\n");
 
+                // Ak je aspoň jeden operand nil, povolíme porovnanie
                 printf("JUMPIFEQ eq_continue%ld$ GF@binop_type1 string@nil\n",counter);
                 printf("JUMPIFEQ eq_continue%ld$  GF@binop_type2 string@nil\n",counter);
+                // Inak musia byť typy rovnaké
                 printf("JUMPIFNEQ eq%ld$ GF@binop_type1 GF@binop_type2\n",counter);
                 printf("LABEL eq_continue%ld$\n",counter);
 
@@ -1252,8 +1254,10 @@ void code_gen_expression(Ast *expression){
                 printf("TYPE GF@binop_type1 GF@binop_op1\n");
                 printf("TYPE GF@binop_type2 GF@binop_op2\n");
 
+                // Ak je aspoň jeden operand nil, povolíme porovnanie
                 printf("JUMPIFEQ neq_continue%ld$ GF@binop_type1 string@nil\n",counter);
                 printf("JUMPIFEQ neq_continue%ld$  GF@binop_type2 string@nil\n",counter);
+                // Inak musia byť typy rovnaké
                 printf("JUMPIFNEQ neq%ld$ GF@binop_type1 GF@binop_type2\n",counter);
                 printf("LABEL neq_continue%ld$\n",counter);
 
@@ -1275,11 +1279,14 @@ void code_gen_expression(Ast *expression){
                 printf("POPS GF@binop_op1\n");
                 printf("TYPE GF@binop_type1 GF@binop_op1\n");
                 printf("TYPE GF@binop_type2 GF@binop_op2\n");
+                // nil nemôže byť porovnávaný s >=
                 printf("JUMPIFEQ ge%ld$ GF@binop_type1 string@nil\n",counter);
                 printf("JUMPIFEQ ge%ld$  GF@binop_type2 string@nil\n",counter);
+                // Typy musia byť rovnaké
                 printf("JUMPIFNEQ ge%ld$ GF@binop_type1 GF@binop_type2\n",counter);
                 printf("LABEL ge_continue%ld$\n",counter);
 
+                // >= implementované ako NOT(a < b)
                 printf("PUSHS GF@binop_op1\n");
                 printf("PUSHS GF@binop_op2\n");
                 printf("LTS\n");
@@ -1298,11 +1305,14 @@ void code_gen_expression(Ast *expression){
                 printf("POPS GF@binop_op1\n");
                 printf("TYPE GF@binop_type1 GF@binop_op1\n");
                 printf("TYPE GF@binop_type2 GF@binop_op2\n");
+                // nil nemôže byť porovnávaný s <=
                 printf("JUMPIFEQ le%ld$ GF@binop_type1 string@nil\n",counter);
                 printf("JUMPIFEQ le%ld$  GF@binop_type2 string@nil\n",counter);
+                // Typy musia byť rovnaké
                 printf("JUMPIFNEQ le%ld$ GF@binop_type1 GF@binop_type2\n",counter);
                 printf("LABEL le_continue%ld$\n",counter);
 
+                // <= implementované ako NOT(a > b)
                 printf("PUSHS GF@binop_op1\n");
                 printf("PUSHS GF@binop_op2\n");
                 printf("GTS\n");
@@ -1317,6 +1327,7 @@ void code_gen_expression(Ast *expression){
         }
         break;
     case AST_EX_BOOL:
+        // Pushnutie boolean hodnoty na stack
         if(expression->ast.ex_bool.value==true){
             printf("PUSHS bool@true\n");
         }
@@ -1325,53 +1336,68 @@ void code_gen_expression(Ast *expression){
         }
         break;
     case AST_GETTER:{
+        // Volanie getter funkcie
         printf("CALL %s$getter\n",expression->ast.getter.name);
         break;
     }
     case AST_SETTER:{
+        // Vyhodnotenie a pushnutie argumentov pre setter
         for(AstList *arguments=expression->ast.ex_func_call.args;
             arguments!=NULL; arguments=arguments->next){
             code_gen_expression(arguments->node);
         }
+        // Volanie setter funkcie
         printf("CALL %s$setter\n",expression->ast.setter.name);
         break;
     }
     case AST_EX_FUNC_CALL:{
+        // Spočítanie počtu parametrov pre správny label funkcie
         int param_count=0;
         for(AstList *p=expression->ast.ex_func_call.args;p!=NULL;p=p->next) {
             param_count++;
         }
+        // Vyhodnotenie a pushnutie argumentov na stack
         AstList *arguments=expression->ast.ex_func_call.args;
         for(;arguments!=NULL;arguments=arguments->next){
             code_gen_expression(arguments->node);
         }
+        // Rozlíšenie typu volania funkcie
         if(strncmp(expression->ast.ex_func_call.name,"Ifj.",4)==0){
+            // Volanie vstavanej Ifj funkcie
             printf("CALL Ifj_%s$\n",expression->ast.ex_func_call.name+4);
         }
         else if(expression->ast.ex_func_call.isGetter){
+            // Volanie getter funkcie
             printf("CALL %s$getter\n",expression->ast.ex_func_call.name);
         }
         else if(expression->ast.ex_func_call.isSetter){
+            // Volanie setter funkcie
             printf("CALL %s$setter\n",expression->ast.ex_func_call.name);
         }
         else{
-        printf("CALL %s$%d\n",expression->ast.ex_func_call.name,param_count);
+            // Volanie štandardnej funkcie s počtom parametrov
+            printf("CALL %s$%d\n",expression->ast.ex_func_call.name,param_count);
         }
         break;
     }
     case AST_EX_GID:
+        // Pushnutie globálnej premennej na stack
         printf("PUSHS GF@%s\n",expression->ast.ex_gid.name);
         break;
     case AST_EX_ID:
+        // Pushnutie lokálnej premennej na stack (s hĺbkou scope)
         printf("PUSHS LF@%s%d\n",expression->ast.ex_id.name,expression->ast.ex_id.varDepth);
         break;
     case AST_EX_NULL:
+        // Pushnutie nil hodnoty na stack
         printf("PUSHS nil@nil\n");
         break;
     case AST_EX_NUM:
+        // Pushnutie numerickej hodnoty na stack (hexadecimálny float formát)
         printf("PUSHS float@%a\n",expression->ast.ex_num.value);
         break;
     case AST_EX_STRING:
+        // Pushnutie stringovej hodnoty na stack s escape sekvenciami
         printf("PUSHS string@");
         escape_sequence(expression);
         printf("\n");

@@ -1,6 +1,6 @@
 // - - - ------------------- parser.h -------------------- - - -
-// Project: Implementation of a compiler for the IFJ25 language.
-// Author: Ondrej Rohar (xroharo00)
+// Projekt: Implementácia kompilátoru
+// Autor: Ondrej Rohar (xroharo00)
 
 #ifndef PARSER_H
 #define PARSER_H

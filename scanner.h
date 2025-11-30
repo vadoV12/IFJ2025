@@ -1,6 +1,7 @@
 // - - - ----------- scanner.h -------------- - - -
-// Author: Boris Nicolas Dráb (xdrabbo00)
-//
+// Projekt: Implementácia kompilátoru
+// Autor: Boris Nicolas Dráb (xdrabbo00)
+
 
 #pragma once
 

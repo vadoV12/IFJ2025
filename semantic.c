@@ -1,6 +1,6 @@
 // - - - ---------------- semantic.c -------------------- - - -
-// Project: Implementation of a compiler for the IFJ25 language
-// Author: Filip Krajcovic (xkrajcf00)
+// Projekt: Implementácia kompilátoru
+// Autor: Filip Krajcovic (xkrajcf00)
 
 #include "semantic.h"
 

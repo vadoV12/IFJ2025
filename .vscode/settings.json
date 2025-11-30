@@ -60,6 +60,7 @@
     "parser.h": "c",
     "code_gen.h": "c",
     "scanner.h": "c",
-    "error.h": "c"
+    "error.h": "c",
+    "semantic.h": "c"
   }
 }
