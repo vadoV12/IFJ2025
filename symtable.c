@@ -156,7 +156,7 @@ void htab_free(htab_t * t){
 /// @brief Aplikuje funkciu na kazdy prvok v hashovacej tabulke
 /// @param t Pointer na hashovaciu tabulku
 /// @param f Funkcia, ktora sa ma zavolat pre kazdy par kluc-hodnota
-/// @details Prechádza celú tabulku a vola funkciu f pre kazdy obsadeny prvok
+/// @details Prechadza celu tabulku a vola funkciu f pre kazdy obsadeny prvok
 void htab_for_each(htab_t * t, void (*f)(htab_pair_t *data)){
     for(size_t i=0;i<t->arr_size;i++){
         if(t->arr[i].occupied==1){

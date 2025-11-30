@@ -93,9 +93,9 @@ int hex(char s){
 /// - \\n -> \\010 (novy riadok)
 /// - \\" -> \\034 (uvodzovka)
 /// - \\t -> \\009 (tabulator)
-/// - \\\\ -> \\092 (spätné lomítko)
+/// - \\\\ -> \\092 (lomitko)
 /// - \\r -> \\013 (carriage return)
-/// - \\xHH -> \\DDD (hexadecimalna hodnota na desiatkovú)
+/// - \\xHH -> \\DDD (hexadecimalna hodnota na desiatkovu)
 /// @note Znaky <=32, #, a \\ su escapovane do formatu \\DDD
 void escape_sequence(Ast *expression){
     const char *name=expression->ast.ex_string.value;
@@ -156,7 +156,7 @@ void code_gen_globalvar(htab_pair_t *pair){
     printf("MOVE GF@%s nil@nil\n", pair->key);       
 }
 
-/// @brief Generuje implementacie vstavaných Wren/IFJ funkcii
+/// @brief Generuje implementacie vstavanych Wren/IFJ funkcii
 /// @details Generuje nasledujuce funkcie:
 /// - Ifj_write$ - vypise hodnotu na stdout
 /// - Ifj_read_str$ - nacita string zo stdin
@@ -552,7 +552,7 @@ void code_gen_wrenfunctions(void){
 /// 3. Pomocne premenne pre binarne operacie (binop_*)
 /// 4. Deklaracie globalnych premennych
 /// 5. Skok na $main
-/// 6. Implementacie vstavaných funkcii
+/// 6. Implementacie vstavanych funkcii
 /// 7. Uzivatelom definovane funkcie
 /// 8. $main label a volanie main$0
 void generate_code(Ast *root,Parser *parser){
@@ -603,9 +603,7 @@ void generate_code(Ast *root,Parser *parser){
 
 /// @brief Predeklaruje vsetky lokalne premenne v danom bloku rekurzivne
 /// @param node AST uzol (moze byt blok, if, while, var, assign)
-/// @details Prechádza celý AST a pre každú premennú vygeneruje DEFVAR a MOVE nil@nil.
-/// Toto zabezpečuje, že všetky premenné sú deklarované pred ich použitím,
-/// čo je potrebné pre správnu funkčnosť v cykloch a vetveniach.
+/// @details Prechadza cely AST a pre kazdu premennu vygeneruje DEFVAR a MOVE nil@nil.
 void define_all_local_vars(Ast *node) {
     if(node==NULL){
         return;
@@ -664,7 +662,7 @@ void define_all_local_vars(Ast *node) {
 /// @brief Zistuje ci sa blok konci returnom
 /// @param block AST uzol reprezentujuci blok kodu
 /// @return true ak sa posledny statement v bloku je return, inak false
-/// @details Prechádza linked listom statements az na koniec a kontroluje typ posledneho uzla
+/// @details Prechadza linked listom statements az na koniec a kontroluje typ posledneho uzla
 static bool block_ends_with_return(Ast *block){
     if(block==NULL || block->type!=AST_BLOCK){
         return false;
@@ -771,7 +769,7 @@ void code_gen_params(AstList *params){
 
 /// @brief Generuje kod pre blok prikazov
 /// @param block AST uzol typu AST_BLOCK
-/// @details Postupne prechádza linked listom statements a pre kazdy vola code_gen_statements
+/// @details Postupne prechadza linked listom statements a pre kazdy vola code_gen_statements
 void code_gen_block(Ast *block){
     if(block==NULL){
         return;
@@ -1102,7 +1100,7 @@ void code_gen_expression(Ast *expression){
 
                 // Ak je string, pouzije CONCAT
                 printf("JUMPIFEQ str_add%ld$ GF@binop_type1 string@string\n",counter);
-                // Kontrola či sú to čísla
+                // Kontrola ci su to cisla
                 printf("JUMPIFNEQ str_add_error%ld$ GF@binop_type1 string@float\n",counter);
 
                 // Inak scitanie cisel
@@ -1228,10 +1226,10 @@ void code_gen_expression(Ast *expression){
                 printf("TYPE GF@binop_type1 GF@binop_op1\n");
                 printf("TYPE GF@binop_type2 GF@binop_op2\n");
 
-                // Ak je aspoň jeden operand nil, povolíme porovnanie
+                // Ak je aspon jeden operand nil, povolime porovnanie
                 printf("JUMPIFEQ eq_continue%ld$ GF@binop_type1 string@nil\n",counter);
                 printf("JUMPIFEQ eq_continue%ld$  GF@binop_type2 string@nil\n",counter);
-                // Inak musia byť typy rovnaké
+                // Inak musia byt typy rovnake
                 printf("JUMPIFNEQ eq%ld$ GF@binop_type1 GF@binop_type2\n",counter);
                 printf("LABEL eq_continue%ld$\n",counter);
 
@@ -1254,10 +1252,10 @@ void code_gen_expression(Ast *expression){
                 printf("TYPE GF@binop_type1 GF@binop_op1\n");
                 printf("TYPE GF@binop_type2 GF@binop_op2\n");
 
-                // Ak je aspoň jeden operand nil, povolíme porovnanie
+                // Ak je aspon jeden operand nil, povolime porovnanie
                 printf("JUMPIFEQ neq_continue%ld$ GF@binop_type1 string@nil\n",counter);
                 printf("JUMPIFEQ neq_continue%ld$  GF@binop_type2 string@nil\n",counter);
-                // Inak musia byť typy rovnaké
+                // Inak musia byt typy rovnake
                 printf("JUMPIFNEQ neq%ld$ GF@binop_type1 GF@binop_type2\n",counter);
                 printf("LABEL neq_continue%ld$\n",counter);
 
@@ -1279,14 +1277,14 @@ void code_gen_expression(Ast *expression){
                 printf("POPS GF@binop_op1\n");
                 printf("TYPE GF@binop_type1 GF@binop_op1\n");
                 printf("TYPE GF@binop_type2 GF@binop_op2\n");
-                // nil nemôže byť porovnávaný s >=
+                // nil nemoze byt porovnavanz s >=
                 printf("JUMPIFEQ ge%ld$ GF@binop_type1 string@nil\n",counter);
                 printf("JUMPIFEQ ge%ld$  GF@binop_type2 string@nil\n",counter);
-                // Typy musia byť rovnaké
+                // Typy musia byt rovnake
                 printf("JUMPIFNEQ ge%ld$ GF@binop_type1 GF@binop_type2\n",counter);
                 printf("LABEL ge_continue%ld$\n",counter);
 
-                // >= implementované ako NOT(a < b)
+                // >= implementovane ako NOT(a < b)
                 printf("PUSHS GF@binop_op1\n");
                 printf("PUSHS GF@binop_op2\n");
                 printf("LTS\n");
@@ -1305,14 +1303,14 @@ void code_gen_expression(Ast *expression){
                 printf("POPS GF@binop_op1\n");
                 printf("TYPE GF@binop_type1 GF@binop_op1\n");
                 printf("TYPE GF@binop_type2 GF@binop_op2\n");
-                // nil nemôže byť porovnávaný s <=
+                // nil nemoze byt porovnavany s <=
                 printf("JUMPIFEQ le%ld$ GF@binop_type1 string@nil\n",counter);
                 printf("JUMPIFEQ le%ld$  GF@binop_type2 string@nil\n",counter);
-                // Typy musia byť rovnaké
+                // Typy musia byt rovnake
                 printf("JUMPIFNEQ le%ld$ GF@binop_type1 GF@binop_type2\n",counter);
                 printf("LABEL le_continue%ld$\n",counter);
 
-                // <= implementované ako NOT(a > b)
+                // <= implementovane ako NOT(a > b)
                 printf("PUSHS GF@binop_op1\n");
                 printf("PUSHS GF@binop_op2\n");
                 printf("GTS\n");
@@ -1351,7 +1349,7 @@ void code_gen_expression(Ast *expression){
         break;
     }
     case AST_EX_FUNC_CALL:{
-        // Spočítanie počtu parametrov pre správny label funkcie
+        // Spocitanie poctu parametrov pre spravny label funkcie
         int param_count=0;
         for(AstList *p=expression->ast.ex_func_call.args;p!=NULL;p=p->next) {
             param_count++;
@@ -1361,7 +1359,7 @@ void code_gen_expression(Ast *expression){
         for(;arguments!=NULL;arguments=arguments->next){
             code_gen_expression(arguments->node);
         }
-        // Rozlíšenie typu volania funkcie
+        // Rozlisenie typu volania funkcie
         if(strncmp(expression->ast.ex_func_call.name,"Ifj.",4)==0){
             // Volanie vstavanej Ifj funkcie
             printf("CALL Ifj_%s$\n",expression->ast.ex_func_call.name+4);
@@ -1375,17 +1373,17 @@ void code_gen_expression(Ast *expression){
             printf("CALL %s$setter\n",expression->ast.ex_func_call.name);
         }
         else{
-            // Volanie štandardnej funkcie s počtom parametrov
+            // Volanie standardnej funkcie s poctom parametrov
             printf("CALL %s$%d\n",expression->ast.ex_func_call.name,param_count);
         }
         break;
     }
     case AST_EX_GID:
-        // Pushnutie globálnej premennej na stack
+        // Pushnutie globalnej premennej na stack
         printf("PUSHS GF@%s\n",expression->ast.ex_gid.name);
         break;
     case AST_EX_ID:
-        // Pushnutie lokálnej premennej na stack (s hĺbkou scope)
+        // Pushnutie lokalnej premennej na stack (s hlbkou scope)
         printf("PUSHS LF@%s%d\n",expression->ast.ex_id.name,expression->ast.ex_id.varDepth);
         break;
     case AST_EX_NULL:
@@ -1393,7 +1391,7 @@ void code_gen_expression(Ast *expression){
         printf("PUSHS nil@nil\n");
         break;
     case AST_EX_NUM:
-        // Pushnutie numerickej hodnoty na stack (hexadecimálny float formát)
+        // Pushnutie numerickej hodnoty na stack (hexadecimalny float format)
         printf("PUSHS float@%a\n",expression->ast.ex_num.value);
         break;
     case AST_EX_STRING:
