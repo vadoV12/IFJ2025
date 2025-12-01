@@ -1,11 +1,17 @@
-// - - - --------------- ast.h -------------- - - -
-// Projekt: Implementácia kompilátoru
-// Autor: Ondrej Roh·r (xroharo00)
+/**
+* @file ast.h
+* @brief Definicie struktur a konstruktorov pre abstraktny syntakticky strom (AST)
+*
+* @author Ondrej Rohar
+*/
 
 #pragma once
 #include <stdbool.h>
 #include <stddef.h>
 
+/**
+* @brief Typy uzlov v syntaktickom abstraktnom strome
+*/
 typedef enum {
     AST_PROGRAM,
     AST_FUNC,
@@ -35,6 +41,9 @@ typedef enum {
     AST_EX_TERNARY
 } AstType;
 
+/**
+* @brief Datovy typ vyrazu alebo premennej
+*/
 typedef enum {
     TYPE_UNKNOWN,
     TYPE_NUM,
@@ -44,6 +53,9 @@ typedef enum {
     TYPE_DYNAMIC,
 } AstTypeIs;
 
+/**
+* @brief Uzol reprezentujuci typovy literal (napr. num, string, null)
+*/
 typedef struct {
     AstTypeIs type;
 } AstExType;
@@ -51,18 +63,26 @@ typedef struct {
 typedef struct Ast Ast;
 typedef struct AstList AstList;
 
+/**
+* @brief Jednosmerne zretazeny zoznam uzlov
+*/
 struct AstList {
     Ast *node;
     AstList *next;
 };
 
+/**
+* @brief Hlavna struktura uzla abstraktneho syntaktickeho stromu.
+*/
 struct Ast {
     AstType type;
     union {
+        /// @brief Uzol reprezentujuci program
         struct {
             AstList *functions;
         } program;
 
+        /// @brief Uzol reprezentujuci funkciu
         struct {
             char *name;
             bool isStatic;
@@ -71,6 +91,7 @@ struct Ast {
             Ast *body;
         } func;
 
+        /// @brief Uzol reprezentujuci getter
         struct {
             char *name;
             bool isStatic;
@@ -78,6 +99,7 @@ struct Ast {
             Ast *body;
         } getter;
 
+        /// @brief Uzol reprezentujuci setter
         struct {
             char *name;
             bool isStatic;
@@ -87,71 +109,86 @@ struct Ast {
             Ast *body;
         } setter;
 
+        /// @brief Uzol reprezentujuci blok prikazov
         struct {
             AstList *statements;
         } block;
 
+        /// @brief Uzol reprezentujuci deklaraciu premennej
         struct {
             char *name;
             int varDepth;
         } st_var;
 
+        /// @brief Uzol reprezentujuci priradenie hodnoty do premennej
         struct {
             char *name;
             Ast *ex;
             int varDepth;
         } st_assign;
 
+        /// @brief Uzol reprezentujuci navrat z funkcie
         struct {
             Ast *ex;
         } st_return;
 
+        /// @brief Uzol reprezentujuci podmieneny prikaz if/else
         struct {
             Ast *condition;
             Ast *ifBlock;
             Ast *elseBlock;
         } st_if;
 
+        /// @brief Uzol reprezentujuci cyklus while
         struct {
             Ast *condition;
             Ast *body;
         } st_while;
 
+        /// @brief Uzol reprezentujuci vyraz
         struct {
             Ast *ex;
         } st_ex;
 
+        /// @brief Uzol reprezentujuci boolean hodnotu
         struct {
             bool value;
         } ex_bool;
 
+        /// @brief Uzol reprezentujuci numericku hodnotu
         struct {
             double value;
         } ex_num;
 
+        /// @brief Uzol reprezentujuci hodnotu typu float
         struct {
             float value;
         } ex_float;
 
+        /// @brief Uzol reprezentujuci retazec
         struct {
             char *value;
         } ex_string;
 
+        /// @brief Uzol reprezentujuci identifikator lokalnej premennej
         struct {
             char *name;
             int varDepth;
         } ex_id;
 
+        /// @brief Uzol reprezentujuci identifikator globalnej premennej
         struct {
             char *name;
         } ex_gid;
 
+        /// @brief Uzol reprezentujuci binarnu operaciu
         struct {
             int op;
             Ast *left;
             Ast *right;
         } ex_binop;
 
+        /// @brief Uzol reprezentujuci volanie funkcie
         struct {
             char *name;
             bool isGid;
@@ -160,15 +197,18 @@ struct Ast {
             bool isSetter;
         } ex_func_call;
 
+        /// @brief Uzol reprezentujuci unarne minus
         struct {
             Ast *ex;
         } ex_neg;
 
+        /// @brief Uzol reprezentujuci ternarny operator
         struct {
             Ast *condition;
             Ast *trueExpr;
             Ast *falseExpr;
         } ex_ternary;
+
 
         AstExType ex_type;
 

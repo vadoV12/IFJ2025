@@ -1,6 +1,9 @@
-// - - - ---------------- parser.c -------------------- - - -
-// Projekt: Implementácia kompilátoru
-// Autor: Ondrej Rohár (xroharo00)
+/**
+* @file parser.c
+* @brief Syntakticky analyzator jazyka IFJ25.
+*
+* @author Ondrej Rohar (xroharo00)
+*/
 
 #include <string.h>
 #include <stdlib.h>
@@ -11,6 +14,12 @@
 #include "semantic.h"
 #include "utils.h"
 
+/**
+* @brief Reprezentuje scope pre lokalne premenne
+* 
+* Scope tvori jednosmerne viazany zoznam lexikalnych ramcov.
+* Kazdy scope obsahuje hash tabulku lokalnych premennych a ukazovatel na rodicovsky scope.
+*/
 struct Scope {
     htab_t *locals;
     struct Scope *parent;
@@ -56,7 +65,14 @@ static Ast *parseIfjCall(Parser *p);
 
 // - - - - - - definicia funkcii - - - - - -
 
-// vkladanie vstavanych funkcii do symtable
+/**
+* @brief Inicializuje zabudovane funkcie v tabulke symbolov
+* 
+* Do globalnej tabulky symbolov symbolTable prida zabudovane funkcie jazyka IFJ25.
+* Eviduje ich nazvy, typy navratovych hodnot a pocet parametrov.
+*
+* @param p Ukazovatel na strukturu Parser
+*/
 static void initBuiltinFunctions(Parser *p) {
     addSymbol(p, "Ifj.read_str", SYM_BUILTIN, TYPE_STRING, true, true, 0, NULL);
     addSymbol(p, "Ifj.read_num", SYM_BUILTIN, TYPE_NUM, true, true, 0, NULL);
@@ -103,11 +119,21 @@ static void initBuiltinFunctions(Parser *p) {
     funcAdd(p, "chr", 1);
 }
 
+/** 
+* @brief Inicializuje prazdnu tabulku symbolov
+*
+* @param p Ukazovatel na strukturu Parser
+*/
 static void initSymbolTable(Parser *p) {
     p->symbolTable.symbols = NULL;
     p->symbolTable.count = 0;
 }
 
+/**
+* @brief Uvolni pamat obsadenu tabulkou symbolov
+*
+* @param p Ukazovatel na strukturu Parser
+*/
 static void freeSymbolTable(Parser *p) {
     Symbol *current = p->symbolTable.symbols;
     while (current != NULL) {
@@ -120,6 +146,14 @@ static void freeSymbolTable(Parser *p) {
     p->symbolTable.count = 0;
 }
 
+/**
+* @brief Vytvori kluc pre funkciu na zaklade nazvu, poctu parametrov a typu symbolu
+* 
+* @param name Nazov funkcie bez prefixu
+* @param paramCount Pocet parametrov funkcie
+* @param symType Typ symbolu (funkcia, getter, setter, builtin)
+* @return Dynamicky alokovany retazec reprezentujuci kluc funkcie, alebo NULL pri chybe alokacie
+*/
 static char *make_function_key_typed(const char *name, int paramCount, SymbolType symType) {
     char *key;
     const char *prefix = "";
@@ -145,6 +179,18 @@ static char *make_function_key_typed(const char *name, int paramCount, SymbolTyp
     return key;
 }
 
+/**
+* @brief Prida funkciu, getter, setter alebo builtin do tabulky funkcii
+*
+* Skontroluje, ci funkcia s danym nazvom a poctom parametrov uz neexistuje.
+* Ak neexistuje, vytvori kluc a prida ho do hash tabulky funkcii.
+*
+* @param p Ukazovatel na strukturu Parser
+* @param name Nazov funkcie
+* @param paramCount Pocet parametrov funkcie
+* @param symType Typ symbolu (funkcia, getter, setter, builtin)
+* @return true, ak bola funkcia uspesne pridana, false ak uz existuje alebo pri chybe
+*/
 static bool funcAddTyped(Parser *p, const char *name, int paramCount, SymbolType symType) {
     char *key = make_function_key_typed(name, paramCount, symType);
     if (!key) {
@@ -162,10 +208,33 @@ static bool funcAddTyped(Parser *p, const char *name, int paramCount, SymbolType
     return true;
 }
 
+/**
+* @brief Prida beznu funkciu do tabulky funkcii parsera
+*
+* @param p Ukazovatel na strukturu Parser
+* @param name Nazov funkcie
+* @param paramCount Pocet parametrov funkcie
+* @return true, ak bola funkcia uspesne pridana, false ak uz existuje alebo pri chybe
+*/
 static bool funcAdd(Parser *p, const char *name, int paramCount) {
     return funcAddTyped(p, name, paramCount, SYM_FUNCTION);
 }
 
+/**
+* @brief Prida novy symbol do tabulky symbolov parsera
+*
+* Obsluhuje pridavanie roznych typov symbolov (funkcie, premenne, parametre, gettery, settery, builtin) a kontroluje konflikty.
+*
+* @param p Ukazovatel na strukturu Parser
+* @param name Nazov symbolu
+* @param symType Typ symbolu (funkcia, premenna, parameter, getter, setter, builtin)
+* @param dataType Datovy typ symbolu
+* @param isGlobal True, ak je symbol globalny, inak false
+* @param isStatic True, ak je funkcia staticka, inak false
+* @param paramCount Pocet parametrov funkcie (pre funkcie, gettery, settery)
+* @param definition Ukazovatel na AST uzol reprezentujuci definiciu symbolu
+* @return true, ak bol symbol uspesne pridany, inak false
+*/
 static bool addSymbol(Parser *p, const char *name, SymbolType symType, DataType dataType, bool isGlobal, bool isStatic, int paramCount,
                       Ast *definition) {
     if (symType == SYM_FUNCTION || symType == SYM_BUILTIN || symType == SYM_GETTER || symType == SYM_SETTER) {
@@ -228,6 +297,15 @@ static bool addSymbol(Parser *p, const char *name, SymbolType symType, DataType 
     return true;
 }
 
+/**
+* @brief Nacita nasledujuci token zo scannera a aktualizuje currentToken v parseri
+*
+* Uvolni predosly token a ziska novy token zo scannera
+* Pri chybe nastavi p->error
+*
+* @param p Ukazovatel na strukturu Parserr
+* @return Chybovy kod z enumeracie ::error_code
+*/
 static error_code updateToken(Parser *p) {
     token_free(&p->currentToken);
     error_code status = scanner_next(&p->currentToken);
@@ -247,10 +325,26 @@ static error_code updateToken(Parser *p) {
     return status;
 }
 
+/**
+* @brief Ziska typ aktualneho tokenu v parseri
+*
+* @param p Ukazovatel na strukturu Parser
+* @return Hodnota z enumeracie ::TokenType reprezentujuca typ aktualneho tokenu
+*/
 static TokenType currentType(Parser *p) {
     return p->currentToken.type;
 }
 
+/**
+* @brief Pokusi sa akceptovat token daneho typu
+*
+* Ak je aktualny token daneho typu, posunie sa na dalsi token a vrati true.
+* Ak nie je, vrati false a nezmeni stav parsera. Pri chybe zo scanneru nastavi p->error.
+*
+* @param p Ukazovatel na strukturu Parser
+* @param type Ocakavany typ tokenu
+* @return true, ak bol token akceptovany, inak false
+*/
 static bool accept(Parser *p, TokenType type) {
     if (p->error != NO_ERROR) {
         return false;
@@ -269,6 +363,14 @@ static bool accept(Parser *p, TokenType type) {
     return true;
 }
 
+/**
+* @brief Ocakava token daneho typu, inak nastavi syntakticku chybu
+*
+* Vola accept() a ak token nie je akceptovaný, nastaví p->error na SYNTACTIC_ERROR.
+*
+* @param p Ukazovatel na strukturu Parser
+* @param type Ocakavany typ tokenu
+*/
 static void expect(Parser *p, TokenType type) {
     if (!accept(p, type)) {
         if (p->error == NO_ERROR) {
@@ -279,6 +381,14 @@ static void expect(Parser *p, TokenType type) {
     }
 }
 
+/**
+* @brief Vytvori novy ramec a nastavi ho ako aktualny v parseri
+*
+* Alokuje novu strukturu ::Scope, inicializuje hash tabulku a vlozi ju na vrchol zasobnika ramcov v parseri.
+* Zaroven zvysi hodnoty scopeDepth a varDepth.
+*
+* @param p Ukazovatel na strukturu Parser
+*/
 static void scopePush(Parser *p) {
     Scope *newScope = (Scope *)calloc(1, sizeof(Scope));
     if (newScope == NULL) {
@@ -298,6 +408,14 @@ static void scopePush(Parser *p) {
     p->varDepth++;
 }
 
+/**
+* @brief Odstrani vrchny ramec zo zasobnika ramcov
+*
+* Uvolni hash tabulku a strukturu ::Scope na vrchole zasobnika ramcov, posunie ukazovatel
+* na rodicovsky ramec a zmensi hodnoty scopeDepth a varDepth.
+*
+* @param p Ukazovatel na strukturu Parser
+*/
 static void scopePop(Parser *p) {
     if (p->scopeTop == NULL) {
         return;
@@ -316,6 +434,15 @@ static void scopePop(Parser *p) {
     }
 }
 
+/**
+* @brief Prida lokalnu premennu do aktualneho ramca
+*
+* Skontroluje, ci aktualny ramec existuje a ci lokalna premmenna s danym menom v ramci uz neexistuje
+*
+* @param p Ukazovatel na strukturu Parser
+* @param name Nazov lokalnej premennej
+* @return true, ak bola lokalna premmenna uspesne pridana, inak false
+*/
 static bool scopeAddLocal(Parser *p, const char *name) {
     if (p->scopeTop == NULL) {
         return false;
@@ -327,6 +454,13 @@ static bool scopeAddLocal(Parser *p, const char *name) {
     return true;
 }
 
+/**
+* @brief Hlada lokalnu premennu v aktualnom a rodicovskych ramcoch
+*
+* @param p Ukazovatel na strukturu Parser
+* @param name Nazov lokalnej premennej
+* @return true, ak bola lokalna premmenna najdena, inak false
+*/
 static bool scopeFindAny(Parser *p, const char *name) {
     for (Scope *s = p->scopeTop; s != NULL; s = s->parent) {
         if (htab_find(s->locals, name) != NULL) {
@@ -336,6 +470,13 @@ static bool scopeFindAny(Parser *p, const char *name) {
     return false;
 }
 
+/**
+* @brief Prida globalnu premennu do tabulky globalnych premennych
+* 
+* @param p Ukazovatel na strukturu Parser
+* @param name Nazov globalnej premennej
+* @return true, ak bola globalna premmenna uspesne pridana, inak false
+*/
 static bool globalAddVar(Parser *p, const char *name) {
     if (htab_find(p->globalVars, name) != NULL) {
         return false;
@@ -349,10 +490,29 @@ static bool globalAddVar(Parser *p, const char *name) {
     return true;
 }
 
+/**
+* @brief Zisti ci globalna premmenna existuje v tabulke globalnych premennych
+*
+* @param p Ukazovatel na strukturu Parser
+* @param name Nazov globalnej premennej
+* @return true, ak globalna premmenna existuje, inak false
+*/
 static bool globalHasVar(Parser *p, const char *name) {
     return htab_find(p->globalVars, name) != NULL;
 }
 
+/**
+* @brief Syntakticky analyzuje uvodny prolog zdrojoveho kodu
+*
+* Ocakava nasledujucu strukturu:
+* @code
+* import "ifj25" for Ifj
+* @endcode
+*
+* Pri chybe nastavi p->error na SYNTACTIC_ERROR
+* 
+* @param p Ukazovatel na strukturu Parser
+*/
 static void parseProlog(Parser *p) {
     while (currentType(p) == TOKEN_EOL) {
         updateToken(p);
@@ -388,6 +548,21 @@ static void parseProlog(Parser *p) {
     expect(p, TOKEN_EOL);
 }
 
+/**
+* @brief Syntakticky analyzuje definiciu hlavnej triedy Program a jej telo
+*
+* Ocakava nasledujucu strukturu:
+* @code
+* class Program {
+*     static ...
+* }
+* @endcode
+*
+* V tele triedy vyhladava funkcie, settery a gettery a pridava ich do AST.
+* Pri chybe nastavi p->error na SYNTACTIC_ERROR
+*
+* @param p Ukazovatel na strukturu Parser
+*/
 static void parseClass(Parser *p) {
     fflush(stdout);
 
@@ -446,6 +621,14 @@ static void parseClass(Parser *p) {
     fflush(stdout);
 }
 
+/**
+* @brief Syntakticky analyzuje blok kodu ohraniceny zlozenymi zatvorkami
+*
+* Vytvori novy ramec, analyzuje vnutorne vyrazy po '}' alebo EOF a vytvara AST uzol bloku
+*
+* @param p Ukazovatel na strukturu Parser
+* @return Ukazovatel na AST uzol reprezentujuci blok, alebo NULL pri chybe
+*/
 static Ast *parseBlock(Parser *p) {
     expect(p, TOKEN_LBRACE);
     if (p->error) return NULL;
@@ -510,6 +693,13 @@ static Ast *parseBlock(Parser *p) {
     return block;
 }
 
+/**
+* @brief Vyhlada symbol v tabulke symbolov podla mena
+* 
+* @param p Ukazovatel na strukturu Parser
+* @param name Nazov symbolu
+* @return Ukazovatel na strukturu Symbol, ak bol symbol najdeny, inak NULL
+*/
 static Symbol *findSymbol(Parser *p, const char *name) {
     for (Symbol *s = p->symbolTable.symbols; s != NULL; s = s->next) {
         if (s->name && strcmp(s->name, name) == 0) {
@@ -519,6 +709,17 @@ static Symbol *findSymbol(Parser *p, const char *name) {
     return 0;
 }
 
+/** 
+* @brief Syntakticky analyzuje definiciu beznej statickej funkcie
+*
+* Spracuje hlavicku funkcie, zoznam parametrov, telo funkcie a vytvori AST uzol reprezentujuci funkciu.
+* Registruje funkciu v tabulke symbolov a tabulke funkcii.
+*
+* @param p Ukazovatel na strukturu Parser
+* @param isStatic True, ak je funkcia staticka, inak false
+* @param funcName Nazov funkcie
+* @return Ukazovatel na AST uzol reprezentujuci funkciu, alebo NULL pri chybe
+*/
 static Ast *parseRegularFunction(Parser *p, bool isStatic, char *funcName) {
     expect(p, TOKEN_LPAREN);
     if (p->error) {
@@ -684,6 +885,15 @@ static Ast *parseRegularFunction(Parser *p, bool isStatic, char *funcName) {
     return func;
 }
 
+/**
+* @brief Syntakticky analyzuje definiciu statickej funkcie, settera alebo gettera
+*
+* Vytvori AST uzol reprezentujuci funkciu, setter alebo getter.
+* Volanim prislusnej funkcie vytvori AST uzol.
+*
+* @param p Ukazovatel na strukturu Parser
+* @return Ukazovatel na AST uzol reprezentujuci funkciu, setter alebo getter, alebo NULL pri chybe
+*/
 static Ast *parseFunction(Parser *p) {
     if (p->functionDepth > 0) {
         p->error = SYNTACTIC_ERROR;
@@ -714,6 +924,13 @@ static Ast *parseFunction(Parser *p) {
     }
 }
 
+/**
+* @brief Najde vhodnu hlbku premennej alebo parametra v tabulke symbolov
+*
+* @param p Ukazovatel na strukturu Parser
+* @param name Nazov premennej
+* @return Hlbka premennej alebo parametra, alebo 0 ak nebola najdena
+*/
 static int findVarDepth(Parser *p, const char *name) {
     int bestDepth = -1;
 
@@ -735,6 +952,14 @@ static int findVarDepth(Parser *p, const char *name) {
     return bestDepth >= 0 ? bestDepth : 0;
 }
 
+/**
+* @brief Syntakticky analyzuje jeden prikaz v bloku kodu
+*
+* Spracuje bloky, deklaracie premennych, priradenia, if, while, return a volania funkcii a volania Ifj.* funkcii.
+* Vytvori prislusny AST uzol reprezentujuci prikaz.
+* @param p Ukazovatel na strukturu Parser
+* @return Ukazovatel na AST uzol reprezentujuci prikaz, alebo NULL pri chybe
+*/
 static Ast *parseStatement(Parser *p) {
     if (currentType(p) == TOKEN_KW_STATIC) {
         if (p->functionDepth > 0) {
@@ -1326,6 +1551,17 @@ static Ast *parseStatement(Parser *p) {
     }
 }
 
+/**
+* @brief Syntakticky analyzuje definiciu gettera
+*
+* Spracuje telo gettera a vytvori AST uzol reprezentujuci getter.
+* Registruje getter v tabulke symbolov a tabulke funkcii.
+
+* @param p Ukazovatel na strukturu Parser
+* @param isStatic True, ak je getter staticky, inak false
+* @param name Nazov gettera
+* @return Ukazovatel na AST uzol reprezentujuci getter, alebo NULL pri chybe
+*/
 static Ast *parseGetter(Parser *p, bool isStatic, char *name) {
     if (!funcAddTyped(p, name, 0, SYM_GETTER)) {
         p->error = SEM_REDEF_ERROR;
@@ -1374,6 +1610,17 @@ static Ast *parseGetter(Parser *p, bool isStatic, char *name) {
     return getterNode;
 }
 
+/**
+* @brief Syntakticky analyzuje definiciu settera
+*
+* Spracuje parameter a telo settera a vytvori AST uzol reprezentujuci setter.
+* Registruje setter v tabulke symbolov.
+*
+* @param p Ukazovatel na strukturu Parser
+* @param isStatic True, ak je setter staticky, inak false
+* @param name Nazov settera
+* @return Ukazovatel na AST uzol reprezentujuci setter, alebo NULL pri chybe
+*/
 static Ast *parseSetter(Parser *p, bool isStatic, char *name) {
     expect(p, TOKEN_ASSIGN);
     if (p->error) {
@@ -1513,8 +1760,17 @@ static Ast *parseSetter(Parser *p, bool isStatic, char *name) {
     return setterNode;
 }
 
+/**
+* @brief Terminalne symboly pre precedencnu syntakticku analyzu vyrazu
+*/
 typedef enum { PSA_PLUS, PSA_MINUS, PSA_MUL, PSA_DIV, PSA_REL, PSA_LPAREN, PSA_RPAREN, PSA_ID, PSA_DOLLAR, PSA_COUNT } PsaTerminal;
 
+/**
+* @brief Precedencna tabulka pre precedencnu syntakticku analyzu vyrazu
+*
+* Urcuje vztah medzi vrchnym terminalom na zasobniku a dalsim terminalom na vstupe
+* '<' - posun, '>' - redukcia, '=' - zhoda, ' ' - chyba / nedefinovana kombinacia
+*/
 static const char PSA_TABLE[PSA_COUNT][PSA_COUNT] = {
     // +     -     *     /     rel   (     )     id    $
     {'>', '>', '<', '<', '>', '<', '>', '<', '>'},  // +
@@ -1528,8 +1784,18 @@ static const char PSA_TABLE[PSA_COUNT][PSA_COUNT] = {
     {'<', '<', '<', '<', '<', '<', ' ', '<', '='}   // $
 };
 
+/**
+* @brief Typ symbolu na zasobniku precedencnej syntaktickej analyzy
+*
+* Rozlisuje terminalne (operator, identifikator, dolar) a neterminalne (podvyraz E) symboly
+*/
 typedef enum { PSA_TERM, PSA_NONTERM } PsaKind;
 
+/**
+* @brief Symbol na zasobniku precedencnej syntaktickej analyzy
+*
+* Obsahuje informacie o type symbolu (terminalny/neterminalny), konkretnom terminale, ukazovatel na AST uzol pre neterminal a typ tokenu pre operator
+*/
 typedef struct {
     PsaKind kind;
     PsaTerminal term;
@@ -1537,18 +1803,36 @@ typedef struct {
     TokenType token;
 } PsaSymbol;
 
+/**
+* @brief Zasobnik pre precedencnu syntakticku analyzu vyrazu
+*
+* Obsahuje dynamicke pole symbolov, aktualnu velkost a kapacitu zasobnika
+*/
 typedef struct {
     PsaSymbol *data;
     size_t size;
     size_t capacity;
 } PsaStack;
 
+/**
+* @brief Inicializuje zasobnik pre precedencnu syntakticku analyzu vyrazu
+*
+* @param stack Ukazovatel na strukturu zasobnika
+*/
 static void psa_init(PsaStack *stack) {
     stack->data = NULL;
     stack->size = 0;
     stack->capacity = 0;
 }
 
+/**
+* @brief Prida symbol na vrchol zasobnika pre precedencnu syntakticku analyzu vyrazu
+*
+* Pri nedostatocnej kapacite zasobnika alokuje vacsiu pamat
+*
+* @param stack Ukazovatel na strukturu zasobnika
+* @param symbol Symbol, ktory sa ma vlozit na zasobnik
+*/
 static void psa_push(PsaStack *stack, PsaSymbol symbol) {
     if (stack->size == stack->capacity) {
         size_t new_capacity = stack->capacity ? stack->capacity * 2 : 16;
@@ -1562,6 +1846,13 @@ static void psa_push(PsaStack *stack, PsaSymbol symbol) {
     stack->data[stack->size++] = symbol;
 }
 
+/**
+* @brief Prida terminalny symbol na vrchol zasobnika
+*
+* @param stack Ukazovatel na strukturu zasobnika
+* @param t Terminalny symbol
+* @param tok Typ tokenu
+*/
 static void psa_push_term(PsaStack *stack, PsaTerminal t, TokenType tok) {
     PsaSymbol s;
     s.kind = PSA_TERM;
@@ -1571,6 +1862,12 @@ static void psa_push_term(PsaStack *stack, PsaTerminal t, TokenType tok) {
     psa_push(stack, s);
 }
 
+/**
+* @brief Prida neterminalny symbol na vrchol zasobnika
+*
+* @param stack Ukazovatel na strukturu zasobnika
+* @param node Ukazovatel na AST uzol reprezentujuci podvyraz
+*/
 static void psa_push_nonterm(PsaStack *stack, Ast *node) {
     PsaSymbol s;
     s.kind = PSA_NONTERM;
@@ -1580,6 +1877,11 @@ static void psa_push_nonterm(PsaStack *stack, Ast *node) {
     psa_push(stack, s);
 }
 
+/**
+* @brief Uvolni pamat zasobnika pre precedencnu syntakticku analyzu vyrazu
+*
+* @param stack Ukazovatel na strukturu zasobnika
+*/
 static void psa_free(PsaStack *stack) {
     free(stack->data);
     stack->data = NULL;
@@ -1587,6 +1889,12 @@ static void psa_free(PsaStack *stack) {
     stack->capacity = 0;
 }
 
+/**
+* @brief Prevedie typ tokenu na prislusny terminal
+*
+* @param t Ukazovatel na token
+* @return Prislusny terminal pre dany token
+*/
 static PsaTerminal psa_term_of_token(const Token *t) {
     switch (t->type) {
         case TOKEN_PLUS:
@@ -1631,6 +1939,12 @@ static PsaTerminal psa_term_of_token(const Token *t) {
     }
 }
 
+/**
+* @brief Skontroluje, ci dany token oznacuje koniec vyrazu
+*
+* @param t Typ tokenu
+* @return True, ak token oznacuje koniec vyrazu, inak false
+*/
 static bool psa_is_expr_end(TokenType t) {
     switch (t) {
         case TOKEN_EOF:
@@ -1646,6 +1960,12 @@ static bool psa_is_expr_end(TokenType t) {
     }
 }
 
+/**
+* @brief Nacita vrchny terminalny symbol zo zasobnika
+*
+* @param stack Ukazovatel na strukturu zasobnika
+* @return Vrchny terminalny symbol na zasobniku, alebo PSA_DOLLAR, ak zasobnik neobsahuje ziadny terminal
+*/
 static PsaTerminal psa_top_terminal(PsaStack *stack) {
     for (int i = (int)stack->size - 1; i >= 0; --i) {
         if (stack->data[i].kind == PSA_TERM) {
@@ -1655,6 +1975,17 @@ static PsaTerminal psa_top_terminal(PsaStack *stack) {
     return PSA_DOLLAR;
 }
 
+/**
+* @brief Pokusi sa vykonat jednu redukciu na PSA zasobniku
+*
+* Implementuje redukcne pravidla:
+* ( E ) -> E
+* E op E -> E
+* 
+* @param p Ukazovatel na strukturu Parser, ktora obsahuje error
+* @param stack Ukazovatel na strukturu zasobnika
+* @return True, ak bola redukcia uspesna, inak false
+*/
 static bool psa_reduce(Parser *p, PsaStack *stack) {
     if (stack->size < 1) {
         p->error = SYNTACTIC_ERROR;
@@ -1704,6 +2035,19 @@ static bool psa_reduce(Parser *p, PsaStack *stack) {
     return false;
 }
 
+/**
+* @brief Syntakticky analyzuje primarny vyraz
+*
+* Spracovava:
+* - unarne minus
+* - literaly (int, float, string)
+* - typove literaly (num, string, null)
+* - null, true, false
+* - zlozene vyrazy v zatvorkach
+*
+* @param p Ukazovatel na strukturu Parser, ktora obsahuje currentToken, error
+* @return Ukazovatel na AST uzol reprezentujuci primarny vyraz, alebo NULL pri chybe
+*/
 static Ast *parsePrimary(Parser *p) {
     if (currentType(p) == TOKEN_MINUS) {
         updateToken(p);
@@ -2074,6 +2418,16 @@ static Ast *parsePrimary(Parser *p) {
     }
 }
 
+/**
+* @brief Precedencna syntakticka analyza vyrazu (PSA)
+*
+* Implementuje precedencnu syntakticku analyzu vyrazu pomocou PSA tabulky a zasobnika.
+* Porovnava vrchny terminal na zasobniku s dalsim terminalom na vstupe a podla vztahu
+* v PSA tabulke rozhoduje o posune alebo redukcii.
+*
+* @param p Ukazovatel na strukturu Parser
+* @return Ukazovatel na AST uzol reprezentujuci vyraz, alebo NULL pri chybe
+*/
 static Ast *psa_parse_expression(Parser *p) {
     PsaStack stack;
     psa_init(&stack);
@@ -2135,6 +2489,14 @@ static Ast *psa_parse_expression(Parser *p) {
     return result;
 }
 
+/**
+* @brief Najvyssia uroven syntaktickej analyzy vyrazu
+*
+* Spracovava ternarny operator, unarne minus a vola precedencnu syntakticku analyzu vyrazu.
+*
+* @param p Ukazovatel na strukturu Parser
+* @return Ukazovatel na AST uzol reprezentujuci vyraz, alebo NULL pri chybe
+*/
 static Ast *parseExpression(Parser *p) {
     Ast *a = psa_parse_expression(p);
     if (!a) {
@@ -2169,6 +2531,14 @@ static Ast *parseExpression(Parser *p) {
     return a;
 }
 
+/**
+* @brief Syntakticky analyzuje volanie zabudovanej funkcie Ifj.*
+*
+* Ocakava tvar 'Ifj.xxx(params)', overi existenciu funkcie, spracuje parametre a vytvori AST uzol volania Ifj funkcie.
+*
+* @param p Ukazovatel na strukturu Parser
+* @return Ukazovatel na AST uzol reprezentujuci volanie funkcie, alebo NULL pri chybe
+*/
 static Ast *parseIfjCall(Parser *p) {
     expect(p, TOKEN_DOT);
     if (p->error) return NULL;
@@ -2286,6 +2656,14 @@ static Ast *parseIfjCall(Parser *p) {
     return result;
 }
 
+/**
+* @brief Syntakticky analyzuje typy
+*
+* Spracovava typy: num, string, null
+*
+* @param p Ukazovatel na strukturu Parser
+* @return Ukazovatel na AST uzol reprezentujuci typ, alebo NULL pri chybe
+*/
 static Ast *parseTypeLiteral(Parser *p) {
     switch (currentType(p)) {
         case TOKEN_KW_NUM: {
@@ -2308,6 +2686,11 @@ static Ast *parseTypeLiteral(Parser *p) {
 
 // - - - hlavne parser funkcie - - -
 
+/**
+* @brief Inicializuje strukturu Parser
+*
+* @param p Ukazovatel na strukturu Parser
+*/
 void parserInit(Parser *p) {
     if (p == NULL) return;
 
@@ -2328,6 +2711,11 @@ void parserInit(Parser *p) {
     initBuiltinFunctions(p);
 }
 
+/**
+* @brief Uvolni pamat struktury Parser
+*
+* @param p Ukazovatel na strukturu Parser
+*/
 void parserFree(Parser *p) {
     if (p == NULL) return;
     token_free(&p->currentToken);
@@ -2360,6 +2748,15 @@ void parserFree(Parser *p) {
     scanner_deinit();
 }
 
+/**
+* @brief Hlavna riadiaca funkcia syntaktickej analyzy
+*
+* Spusta syntakticku analyzu celeho programu v jazyku IFJ25.
+* Pri chybe nastavuje p->error a vracia prislusny error_code.
+*
+* @param p Ukazovatel na strukturu Parser
+* @return NO_ERROR pri uspesnej analyze, inak prislusny error_code
+*/
 error_code parse(Parser *p) {
     if (p == NULL) return INTERNAL_ERROR;
 

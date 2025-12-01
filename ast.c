@@ -1,6 +1,9 @@
-// - - - ---------------- ast.c -------------------- - - -
-// Projekt: Implementácia kompilátoru
-// Autor: Ondrej Rohár (xroharo00)
+/**
+* @file ast.c
+* @brief Implementacia funkcii pre pracu s abstraktnym syntaktickym stromom (AST)
+*
+* @author Ondrej Rohar (xroharo00)
+*/
 
 #include "ast.h"
 #include "scanner.h"
@@ -8,6 +11,13 @@
 #include <stdlib.h>
 #include <stdio.h>
 
+/**
+* @brief Alokacia pamate s kontrolou neuspesnej alokacie
+* @param num Pocet prvkov
+* @param size Velkost jedneho prvku
+* @return Ukazovatel na alokovanu pamat
+* @note Pri chybe alokacie pamati ukonci program s kodom INTERNAL_ERROR
+*/
 static void *xcalloc(size_t num, size_t size) {
     void *ptr = calloc(num, size);
     if (ptr == NULL) {
@@ -17,18 +27,34 @@ static void *xcalloc(size_t num, size_t size) {
     return ptr;
 }
 
+/**
+* @brief Alokuje a inicializuje novy uzol AST daneho typu
+* @param type Typ uzla
+* @return Ukazovatel na novy uzol
+*/
 Ast *astNew(AstType type) {
     Ast *node = (Ast *)xcalloc(1, sizeof(Ast));
     node->type = type;
     return node;
 }
 
+/**
+* @brief Vytvori korenovy uzol programu (AST_PROGRAM)
+* @return Ukazovatel na uzol programu
+*/
 Ast *astProgram(void) {
     Ast *node = astNew(AST_PROGRAM);
     node->ast.program.functions = NULL;
     return node;
 }
 
+/**
+* @brief Vytvori uzol funkcie (AST_FUNC)
+* @param name Nazov funkcie
+* @param isStatic Priznak statickej funkcie
+* @param functionDepth Hlbka ramca funkcie
+* @return Ukazovatel na uzol funkcie
+*/
 Ast *astFunc(char *name, bool isStatic, int functionDepth) {
     Ast *node = astNew(AST_FUNC);
     node->ast.func.name = name;
@@ -39,12 +65,21 @@ Ast *astFunc(char *name, bool isStatic, int functionDepth) {
     return node;
 }
 
+/**
+* @brief Vytvori uzol bloku prikazov (AST_BLOCK)
+* @return Ukazovatel na uzol bloku
+*/
 Ast *astBlock(void) {
     Ast *node = astNew(AST_BLOCK);
     node->ast.block.statements = NULL;
     return node;
 }
 
+/**
+* @brief Vytvori uzol deklaracie premennej (AST_ST_VAR)
+* @param name Nazov premennej
+* @return Ukazovatel na uzol deklaracie premennej
+*/
 Ast *astStVar(char *name) {
     Ast *node = astNew(AST_ST_VAR);
     node->ast.st_var.name = name;
@@ -52,12 +87,24 @@ Ast *astStVar(char *name) {
     return node;
 }
 
+/**
+* @brief Vytvori uzol prikazu return (AST_ST_RETURN)
+* @param ex Navratovy vyraz
+* @return Ukazovatel na uzol prikazu return
+*/
 Ast *astStReturn(Ast *ex) {
     Ast *node = astNew(AST_ST_RETURN);
     node->ast.st_return.ex = ex;
     return node;
 }
 
+/**
+* @brief Vytvori uzol podmieneneho prikazu if/else (AST_ST_IF)
+* @param condition Podmienka
+* @param ifBlock Blok prikazov vykonany pri splneni podmienky
+* @param elseBlock Blok prikazov vykonany pri nesplneni podmienky
+* @return Ukazovatel na uzol podmieneneho prikazu
+*/
 Ast *astStIf(Ast *condition, Ast *ifBlock, Ast *elseBlock) {
     Ast *node = astNew(AST_ST_IF);
     node->ast.st_if.condition = condition;
@@ -66,6 +113,12 @@ Ast *astStIf(Ast *condition, Ast *ifBlock, Ast *elseBlock) {
     return node;
 }
 
+/**
+* @brief Vytvori uzol cyklu while (AST_ST_WHILE)
+* @param condition Podmienka cyklu
+* @param body Telo cyklu
+* @return Ukazovatel na uzol cyklu while
+*/
 Ast *astStWhile(Ast *condition, Ast *body) {
     Ast *node = astNew(AST_ST_WHILE);
     node->ast.st_while.condition = condition;
@@ -73,6 +126,12 @@ Ast *astStWhile(Ast *condition, Ast *body) {
     return node;
 }
 
+/**
+* @brief Vytvori uzol priradenia (AST_ST_ASSIGN)
+* @param name Nazov premennej
+* @param ex Vyraz priradeny premennej
+* @return Ukazovatel na uzol priradenia
+*/
 Ast *astStAssign(char *name, Ast *ex) {
     Ast *node = astNew(AST_ST_ASSIGN);
     node->ast.st_assign.name = name;
@@ -81,6 +140,11 @@ Ast *astStAssign(char *name, Ast *ex) {
     return node;
 }
 
+/**
+* @brief Vytvori uzol obsahujuci vyraz (AST_ST_EX)
+* @param ex Vyraz
+* @return Ukazovatel na uzol obsahujuci vyraz
+*/
 Ast *astStEx(Ast *ex) {
     Ast *node = astNew(AST_ST_EX);
     node->ast.st_ex.ex = ex;
@@ -89,24 +153,45 @@ Ast *astStEx(Ast *ex) {
 
 // ---------------- Expressions ----------------
 
+/**
+* @brief Vytvori uzol boolean hodnoty (AST_EX_BOOL)
+* @param value Hodnota (true/false)
+* @return Ukazovatel na uzol boolean hodnoty
+*/
 Ast *astExBool(bool value) {
     Ast *node = astNew(AST_EX_BOOL);
     node->ast.ex_bool.value = value;
     return node;
 }
 
+/**
+* @brief Vytvori uzol cisla (AST_EX_NUM)
+* @param value Hodnota cisla
+* @return Ukazovatel na uzol cisla
+*/
 Ast *astExNum(double value) {
     Ast *node = astNew(AST_EX_NUM);
     node->ast.ex_num.value = value;
     return node;
 }
 
+/**
+* @brief Vytvori uzol retazca (AST_EX_STRING)
+* @param value Retazec
+* @return Ukazovatel na uzol retazca
+*/
 Ast *astExString(char *value) {
     Ast *node = astNew(AST_EX_STRING);
     node->ast.ex_string.value = value;
     return node;
 }
 
+/**
+* @brief Vytvori uzol identifikatora lokalnej premennej (AST_EX_ID)
+* @param name Nazov premennej
+* @param varDepth Hlbka ramca premennej
+* @return Ukazovatel na uzol identifikatora lokalnej premennej
+*/
 Ast *astExId(char *name, int varDepth) {
     Ast *node = astNew(AST_EX_ID);
     node->ast.ex_id.name = name;
@@ -114,12 +199,24 @@ Ast *astExId(char *name, int varDepth) {
     return node;
 }
 
+/**
+* @brief Vytvori uzol identifikatora globalnej premennej (AST_EX_GID)
+* @param name Nazov globalnej premennej
+* @return Ukazovatel na uzol identifikatora globalnej premennej
+*/
 Ast *astExGid(char *name) {
     Ast *node = astNew(AST_EX_GID);
     node->ast.ex_gid.name = name;
     return node;
 }
 
+/**
+* @brief Vytvori uzol binarnej operacie (AST_EX_BINOP)
+* @param op Operator
+* @param left Lava strana operacie
+* @param right Prava strana operacie
+* @return Ukazovatel na uzol binarnej operacie
+*/
 Ast *astExBinop(int op, Ast *left, Ast *right) {
     Ast *node = astNew(AST_EX_BINOP);
     node->ast.ex_binop.op = op;
@@ -128,10 +225,21 @@ Ast *astExBinop(int op, Ast *left, Ast *right) {
     return node;
 }
 
+/**
+* @brief Vytvori uzol hodnoty null (AST_EX_NULL)
+* @return Ukazovatel na uzol hodnoty null
+*/
 Ast *astExNull(void) {
     return astNew(AST_EX_NULL);
 }
 
+/**
+* @brief Vytvori uzol volania funkcie (AST_EX_FUNC_CALL)
+* @param name Nazov funkcie
+* @param isGid Priznak globalnej funkcie
+* @param args Argumenty funkcie
+* @return Ukazovatel na uzol volania funkcie
+*/
 Ast *astExFuncCall(char *name, bool isGid, AstList *args) {
     Ast *node = astNew(AST_EX_FUNC_CALL);
     node->ast.ex_func_call.name = name;
@@ -142,18 +250,35 @@ Ast *astExFuncCall(char *name, bool isGid, AstList *args) {
     return node;
 }
 
+/**
+* @brief Vytvori uzol typoveho literalu (AST_EX_TYPE)
+* @param type Typovy literal
+* @return Ukazovatel na uzol typoveho literalu
+*/
 Ast *ast_ex_type(AstTypeIs type) {
     Ast *node = astNew(AST_EX_TYPE);
     node->ast.ex_type.type = type;
     return node;
 }
 
+/**
+* @brief Vytvori uzol unarneho minusu (AST_EX_NEG)
+* @param ex Vyraz
+* @return Ukazovatel na uzol unarneho minusu
+*/
 Ast *astExNeg(Ast *ex) {
     Ast *node = astNew(AST_EX_NEG);
     node->ast.ex_neg.ex = ex;
     return node;
 }
 
+/**
+* @brief Vytvori uzol ternarneho operatora (AST_EX_TERNARY)
+* @param condition Podmienka
+* @param trueExpr Vyraz vykonany pri splneni podmienky
+* @param falseExpr Vyraz vykonany pri nesplneni podmienky
+* @return Ukazovatel na uzol ternarneho operatora
+*/
 Ast *astExTernary(Ast *condition, Ast *trueExpr, Ast *falseExpr) {
     Ast *node = astNew(AST_EX_TERNARY);
     node->ast.ex_ternary.condition = condition;
@@ -162,6 +287,14 @@ Ast *astExTernary(Ast *condition, Ast *trueExpr, Ast *falseExpr) {
     return node;
 }
 
+/**
+* @brief Vytvori uzol getter funkcie (AST_GETTER)
+* @param name Nazov getter funkcie
+* @param isStatic Priznak statickej funkcie
+* @param functionDepth Hlbka ramca funkcie
+* @param body Telo funkcie
+* @return Ukazovatel na uzol getter funkcie
+*/
 Ast *astGetter(char *name, bool isStatic, int functionDepth, Ast *body) {
     Ast *node = astNew(AST_GETTER);
 
@@ -173,6 +306,15 @@ Ast *astGetter(char *name, bool isStatic, int functionDepth, Ast *body) {
     return node;
 }
 
+/**
+* @brief Vytvori uzol setter funkcie (AST_SETTER)
+* @param name Nazov setter funkcie
+* @param isStatic Priznak statickej funkcie
+* @param functionDepth Hlbka ramca funkcie
+* @param param Nazov parametra funkcie
+* @param body Telo funkcie
+* @return Ukazovatel na uzol setter funkcie
+*/
 Ast *astSetter(char *name, bool isStatic, int functionDepth, char *param, Ast *body) {
     Ast *node = astNew(AST_SETTER);
 
@@ -188,6 +330,15 @@ Ast *astSetter(char *name, bool isStatic, int functionDepth, char *param, Ast *b
 
 // ---------------- List Management ----------------
 
+/**
+* @brief Prida uzol na koniec zoznamu AstList
+*
+* Ak je zoznam prazdny, inicializuje ho novym uzlom, inak novy uzol priradi na koniec zoznamu
+*
+* @param head Ukazovatel na hlavicku zoznamu
+* @param node Uzol pridavany do zoznamu
+* @return Ukazovatel na novy uzol v zozname, alebo NULL pri chybe
+*/
 AstList *astListAppend(AstList **head, Ast *node) {
     if (head == NULL || node == NULL) {
         return NULL;
@@ -210,6 +361,10 @@ AstList *astListAppend(AstList **head, Ast *node) {
     return newItem;
 }
 
+/**
+* @brief Uvolni pamat zoznamu AstList a pamat jeho uzlov
+* @param list Ukazovatel na hlavicku zoznamu
+*/
 void astFreeList(AstList *list) {
     while (list != NULL) {
         AstList *next = list->next;
@@ -221,6 +376,10 @@ void astFreeList(AstList *list) {
 
 // ---------------- Memory Management ----------------
 
+/**
+* @brief Uvolni pamat podstromu
+* @param node Ukazovatel na koren podstromu
+*/
 void astFree(Ast *node) {
     if (node == NULL) return;
 
@@ -331,10 +490,22 @@ void astFree(Ast *node) {
 
 // ---------------- Debug Print ----------------
 
+/**
+* @brief Pomocna funkcia na pridanie odsadenia
+* @param n Pocet odsadeni
+*/
 static void addTab(int n) {
     while (n--) fputs("  ", stderr);
 }
 
+/**
+* @brief Vrati textovu reprezentaciu typu uzla
+*
+* Vyuziva sa pre ladiaci vypis v astPrint
+*
+* @param type Typ uzla
+* @return Retazec reprezentujuci typ uzla
+*/
 static const char *typeName(AstType type) {
     switch (type) {
         case AST_PROGRAM:
@@ -382,6 +553,14 @@ static const char *typeName(AstType type) {
     }
 }
 
+/**
+* @brief Vrati textovu reprezentaciu operatora
+*
+* Vyuziva sa pre ladiaci vypis v astPrint
+*
+* @param op Operator
+* @return Retazec reprezentujuci operator
+*/
 static const char *opName(int op) {
     switch (op) {
         case TOKEN_PLUS:
@@ -411,6 +590,14 @@ static const char *opName(int op) {
     }
 }
 
+/**
+* @brief Vrati textovu reprezentaciu datoveho typu
+*
+* Vyuziva sa pre ladiaci vypis v astPrint
+*
+* @param type Datovy typ
+* @return Retazec reprezentujuci datovy typ
+*/
 static const char *typeIsName(AstTypeIs type) {
     switch (type) {
         case TYPE_NUM:
@@ -428,6 +615,11 @@ static const char *typeIsName(AstTypeIs type) {
     }
 }
 
+/**
+* @brief Ladiaci vypis abstraktneho syntaktickeho stromu do stderr
+* @param node Ukazovatel na koren AST
+* @param ind Pocet odsadeni
+*/
 void astPrint(const Ast *node, int ind) {
     if (node == NULL) {
         addTab(ind);
