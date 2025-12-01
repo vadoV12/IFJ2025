@@ -9,14 +9,7 @@
 #include "symtable.h"
 #include "ast.h"
 
-typedef enum {
-    SYM_VARIABLE,
-    SYM_FUNCTION,
-    SYM_PARAMETER,
-    SYM_BUILTIN,
-    SYM_GETTER,
-    SYM_SETTER
-} SymbolType;
+typedef enum { SYM_VARIABLE, SYM_FUNCTION, SYM_PARAMETER, SYM_BUILTIN, SYM_GETTER, SYM_SETTER } SymbolType;
 
 typedef AstTypeIs DataType;
 
@@ -29,7 +22,7 @@ typedef struct Symbol {
     int paramCount;
     int scopeLevel;
     struct Ast *definition;
-    int depth; // 0 = global
+    int depth;  // 0 = global
     int functionDepth;
     struct Symbol *next;
 } Symbol;
@@ -51,16 +44,16 @@ typedef struct Parser {
     bool allowIs;
     bool sawMain;
     SymbolTable symbolTable;
-	int functionDepth;
+    int functionDepth;
     int scopeDepth;
     int varDepth;
 } Parser;
 
-void parserInit (Parser *p);
+void parserInit(Parser *p);
 
-void parserFree (Parser *p);
+void parserFree(Parser *p);
 
-error_code parse (Parser *p);
+error_code parse(Parser *p);
 
 void printSymbolTable(Parser *p);
 

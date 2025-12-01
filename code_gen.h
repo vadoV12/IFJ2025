@@ -15,8 +15,7 @@
 #include "ast.h"
 #include "utils.h"
 
-
-void generate_code(Ast *root,Parser *parser);
+void generate_code(Ast *root, Parser *parser);
 void code_gen_function(Ast *func);
 void code_gen_statements(Ast *statement);
 void code_gen_block(Ast *block);
@@ -27,4 +26,4 @@ void code_gen_params(AstList *params);
 void escape_sequence(Ast *expression);
 int hex(char s);
 unsigned long new_label_id(void);
-#endif 
+#endif

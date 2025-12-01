@@ -2,7 +2,6 @@
 // Projekt: Implementácia kompilátoru
 // Autor: Ondrej Roh·r (xroharo00)
 
-
 #pragma once
 #include <stdbool.h>
 #include <stddef.h>
@@ -10,7 +9,7 @@
 typedef enum {
     AST_PROGRAM,
     AST_FUNC,
-    AST_GETTER,      
+    AST_GETTER,
     AST_SETTER,
     AST_BLOCK,
 
@@ -40,7 +39,7 @@ typedef enum {
     TYPE_UNKNOWN,
     TYPE_NUM,
     TYPE_STRING,
-    TYPE_NULL, 
+    TYPE_NULL,
     TYPE_BOOL,
     TYPE_DYNAMIC,
 } AstTypeIs;
@@ -72,13 +71,13 @@ struct Ast {
             Ast *body;
         } func;
 
-        struct {           
+        struct {
             char *name;
             bool isStatic;
             int functionDepth;
             Ast *body;
         } getter;
-        
+
         struct {
             char *name;
             bool isStatic;
@@ -106,7 +105,7 @@ struct Ast {
         struct {
             Ast *ex;
         } st_return;
-        
+
         struct {
             Ast *condition;
             Ast *ifBlock;
@@ -125,7 +124,7 @@ struct Ast {
         struct {
             bool value;
         } ex_bool;
-        
+
         struct {
             double value;
         } ex_num;
@@ -155,10 +154,10 @@ struct Ast {
 
         struct {
             char *name;
-			bool isGid;
+            bool isGid;
             AstList *args;
-            bool isGetter;    
-            bool isSetter; 
+            bool isGetter;
+            bool isSetter;
         } ex_func_call;
 
         struct {
@@ -176,37 +175,37 @@ struct Ast {
     } ast;
 };
 
-Ast *astNew (AstType type);
+Ast *astNew(AstType type);
 
-Ast *astProgram (void);
+Ast *astProgram(void);
 
-Ast *astFunc (char *name, bool isStatic, int funtionDepth);
+Ast *astFunc(char *name, bool isStatic, int funtionDepth);
 
-Ast *astBlock (void);
+Ast *astBlock(void);
 
-Ast *astStVar (char *name);
-Ast *astStReturn (Ast *ex);
-Ast *astStIf (Ast *condition, Ast *ifBlock, Ast *elseBlock);
-Ast *astStWhile (Ast *condition, Ast *body);
-Ast *astStAssign (char *name, Ast *ex);
-Ast *astStEx (Ast *ex);
+Ast *astStVar(char *name);
+Ast *astStReturn(Ast *ex);
+Ast *astStIf(Ast *condition, Ast *ifBlock, Ast *elseBlock);
+Ast *astStWhile(Ast *condition, Ast *body);
+Ast *astStAssign(char *name, Ast *ex);
+Ast *astStEx(Ast *ex);
 
-Ast *astExBool (bool value);
-Ast *astExNum (double value);
-Ast *astExString (char *value);
-Ast *astExId (char *name, int varDepth);
-Ast *astExGid (char *name);
-Ast *astExBinop (int op, Ast *left, Ast *right);
-Ast *astExNull (void);
-Ast *astExFuncCall (char *name, bool isGid, AstList *args);
-Ast *ast_ex_type (AstTypeIs type);
+Ast *astExBool(bool value);
+Ast *astExNum(double value);
+Ast *astExString(char *value);
+Ast *astExId(char *name, int varDepth);
+Ast *astExGid(char *name);
+Ast *astExBinop(int op, Ast *left, Ast *right);
+Ast *astExNull(void);
+Ast *astExFuncCall(char *name, bool isGid, AstList *args);
+Ast *ast_ex_type(AstTypeIs type);
 Ast *astExNeg(Ast *ex);
 Ast *astExTernary(Ast *condition, Ast *trueExpr, Ast *falseExpr);
 
 Ast *astGetter(char *name, bool isStatic, int functionDepth, Ast *body);
 Ast *astSetter(char *name, bool isStatic, int functionDepth, char *param, Ast *body);
 
-AstList *astListAppend (AstList **head, Ast *node);
-void astFreeList (AstList *list);
-void astFree (Ast *node);
-void astPrint (const Ast *node, int indent);
+AstList *astListAppend(AstList **head, Ast *node);
+void astFreeList(AstList *list);
+void astFree(Ast *node);
+void astPrint(const Ast *node, int indent);

@@ -2,8 +2,6 @@
 // Projekt: Implementácia kompilátoru
 // Autor: Boris Nicolas Dráb (xdrabbo00)
 
-
-
 #include "scanner.h"
 
 #include <stdlib.h>
@@ -21,7 +19,7 @@ static char g_last_err[128] = {0};
 void scanner_init(FILE *in) {
     g_in = in ? in : stdin;
     g_last_err[0] = '\0';
-    last_significant_token = TOKEN_INVALID; // reset na začiatku skenovania
+    last_significant_token = TOKEN_INVALID;  // reset na začiatku skenovania
     g_first_token = 1;
 }
 
@@ -34,7 +32,7 @@ const char *scanner_last_error(void) {
 }
 
 void token_free(Token *t) {
-    if (t == NULL) { 
+    if (t == NULL) {
         return;
     }
     switch (t->type) {
@@ -60,73 +58,120 @@ typedef enum {
     STATE_START,
     STATE_ID,
     STATE_GID,
-    STATE_INT,             
-    STATE_HEX,             
-    STATE_FLOAT,           
-    STATE_EXPONENT,        // exponent (e+10)
-    STATE_STRING,          
-    STATE_MLSTRING,       
-    STATE_STRING_ESCAPE,   
-    STATE_COMMENT_LINE,    
-    STATE_COMMENT_BLOCK,   // blok. komentár
-    STATE_COMMENT_BLOCK_NESTED,        
+    STATE_INT,
+    STATE_HEX,
+    STATE_FLOAT,
+    STATE_EXPONENT,  // exponent (e+10)
+    STATE_STRING,
+    STATE_MLSTRING,
+    STATE_STRING_ESCAPE,
+    STATE_COMMENT_LINE,
+    STATE_COMMENT_BLOCK,  // blok. komentár
+    STATE_COMMENT_BLOCK_NESTED,
 
 } ScannerState;
 
-//- - - --------------------------------------------------------- DEBUG PRINT --------------------------------------------------------------------- - - -
+//- - - --------------------------------------------------------- DEBUG PRINT
+//--------------------------------------------------------------------- - - -
 
 const char *scanner_token_name(TokenType t) {
     switch (t) {
-        case TOKEN_INVALID:   return "INVALID";
-        case TOKEN_EOF:       return "EOF";
-        case TOKEN_EOL:       return "EOL";
-        case TOKEN_ID:        return "ID";
-        case TOKEN_GID:       return "GID";
-        case TOKEN_INT:       return "INT";
-        case TOKEN_FLOAT:     return "FLOAT";
-        case TOKEN_STRING:    return "STRING";
-        case TOKEN_MLSTRING:  return "MLSTRING";
+        case TOKEN_INVALID:
+            return "INVALID";
+        case TOKEN_EOF:
+            return "EOF";
+        case TOKEN_EOL:
+            return "EOL";
+        case TOKEN_ID:
+            return "ID";
+        case TOKEN_GID:
+            return "GID";
+        case TOKEN_INT:
+            return "INT";
+        case TOKEN_FLOAT:
+            return "FLOAT";
+        case TOKEN_STRING:
+            return "STRING";
+        case TOKEN_MLSTRING:
+            return "MLSTRING";
 
         // keywords
-        case TOKEN_KW_CLASS:    return "KW_CLASS";
-        case TOKEN_KW_IF:       return "KW_IF";
-        case TOKEN_KW_ELSE:     return "KW_ELSE";
-        case TOKEN_KW_WHILE:    return "KW_WHILE";
-        case TOKEN_KW_RETURN:   return "KW_RETURN";
-        case TOKEN_KW_VAR:      return "KW_VAR";
-        case TOKEN_KW_IS:       return "KW_IS";
-        case TOKEN_KW_NULL:     return "KW_NULL";
-        case TOKEN_KW_TRUE:     return "KW_TRUE";
-        case TOKEN_KW_FALSE:    return "KW_FALSE";
-        case TOKEN_KW_IFJ:      return "KW_IFJ";                        ///////
-        case TOKEN_KW_STATIC:   return "KW_STATIC";
-        case TOKEN_KW_NUM:      return "KW_NUM";
-        case TOKEN_KW_STRING_T: return "KW_STRING";
-        case TOKEN_KW_NULL_T:   return "KW_NULL_T";
-        case TOKEN_KW_IMPORT:   return "KW_IMPORT";
-        case TOKEN_KW_FOR:      return "KW_FOR";
+        case TOKEN_KW_CLASS:
+            return "KW_CLASS";
+        case TOKEN_KW_IF:
+            return "KW_IF";
+        case TOKEN_KW_ELSE:
+            return "KW_ELSE";
+        case TOKEN_KW_WHILE:
+            return "KW_WHILE";
+        case TOKEN_KW_RETURN:
+            return "KW_RETURN";
+        case TOKEN_KW_VAR:
+            return "KW_VAR";
+        case TOKEN_KW_IS:
+            return "KW_IS";
+        case TOKEN_KW_NULL:
+            return "KW_NULL";
+        case TOKEN_KW_TRUE:
+            return "KW_TRUE";
+        case TOKEN_KW_FALSE:
+            return "KW_FALSE";
+        case TOKEN_KW_IFJ:
+            return "KW_IFJ";  ///////
+        case TOKEN_KW_STATIC:
+            return "KW_STATIC";
+        case TOKEN_KW_NUM:
+            return "KW_NUM";
+        case TOKEN_KW_STRING_T:
+            return "KW_STRING";
+        case TOKEN_KW_NULL_T:
+            return "KW_NULL_T";
+        case TOKEN_KW_IMPORT:
+            return "KW_IMPORT";
+        case TOKEN_KW_FOR:
+            return "KW_FOR";
 
-        // operatory 
-        case TOKEN_PLUS:    return "PLUS";
-        case TOKEN_MINUS:   return "MINUS";
-        case TOKEN_MUL:     return "MUL";
-        case TOKEN_DIV:     return "DIV";
-        case TOKEN_ASSIGN:  return "ASSIGN";
-        case TOKEN_EQ:      return "EQ";
-        case TOKEN_NEQ:     return "NEQ";
-        case TOKEN_LT:      return "LT";
-        case TOKEN_LE:      return "LE";
-        case TOKEN_GT:      return "GT";
-        case TOKEN_GE:      return "GE";
-        case TOKEN_LPAREN:  return "LPAREN";
-        case TOKEN_RPAREN:  return "RPAREN";
-        case TOKEN_LBRACE:  return "LBRACE";
-        case TOKEN_RBRACE:  return "RBRACE";
-        case TOKEN_COMMA:   return "COMMA";
-        case TOKEN_DOT:     return "DOT";
-        case TOKEN_QUESTION:return "QUESTION";
-        case TOKEN_COLON:   return "COLON";
-        default:            return "?";
+        // operatory
+        case TOKEN_PLUS:
+            return "PLUS";
+        case TOKEN_MINUS:
+            return "MINUS";
+        case TOKEN_MUL:
+            return "MUL";
+        case TOKEN_DIV:
+            return "DIV";
+        case TOKEN_ASSIGN:
+            return "ASSIGN";
+        case TOKEN_EQ:
+            return "EQ";
+        case TOKEN_NEQ:
+            return "NEQ";
+        case TOKEN_LT:
+            return "LT";
+        case TOKEN_LE:
+            return "LE";
+        case TOKEN_GT:
+            return "GT";
+        case TOKEN_GE:
+            return "GE";
+        case TOKEN_LPAREN:
+            return "LPAREN";
+        case TOKEN_RPAREN:
+            return "RPAREN";
+        case TOKEN_LBRACE:
+            return "LBRACE";
+        case TOKEN_RBRACE:
+            return "RBRACE";
+        case TOKEN_COMMA:
+            return "COMMA";
+        case TOKEN_DOT:
+            return "DOT";
+        case TOKEN_QUESTION:
+            return "QUESTION";
+        case TOKEN_COLON:
+            return "COLON";
+        default:
+            return "?";
     }
 }
 
@@ -137,21 +182,33 @@ static void fprint_quoted(FILE *out, const char *s) {
         for (; *p; ++p) {
             unsigned char c = *p;
             switch (c) {
-                case '\\': fputs("\\\\", out); break;
-                case '\"': fputs("\\\"", out); break;
-                case '\n': fputs("\\n",  out); break;
-                case '\r': fputs("\\r",  out); break;
-                case '\t': fputs("\\t",  out); break;
+                case '\\':
+                    fputs("\\\\", out);
+                    break;
+                case '\"':
+                    fputs("\\\"", out);
+                    break;
+                case '\n':
+                    fputs("\\n", out);
+                    break;
+                case '\r':
+                    fputs("\\r", out);
+                    break;
+                case '\t':
+                    fputs("\\t", out);
+                    break;
                 default:
-                    if (c < 32) fprintf(out, "\\x%02X", c);
-                    else fputc(c, out);
+                    if (c < 32)
+                        fprintf(out, "\\x%02X", c);
+                    else
+                        fputc(c, out);
             }
         }
     }
     fputc('"', out);
 }
 
-//DEBUG VYPIS
+// DEBUG VYPIS
 void scanner_dbg_print(const Token *t, FILE *out) {
     if (!t) return;
     if (!out) out = stdout;
@@ -185,11 +242,12 @@ void scanner_dbg_print(const Token *t, FILE *out) {
     }
 }
 
-//- - ------------------------------------------------------------------------------------------------------------------------------------- - - -
+//- - -------------------------------------------------------------------------------------------------------------------------------------
+//- - -
 
 // - - - ---- Dynamicky Buffer ----- - - -
 typedef struct {
-    char* data;
+    char *data;
     size_t length;
     size_t capacity;
 
@@ -204,7 +262,7 @@ int lexbuf_init(lexeme_buffer *buf, size_t cap) {
         cap = 16;
     }
 
-    buf->data = (char*)malloc(cap);
+    buf->data = (char *)malloc(cap);
     if (buf->data == NULL) {
         buf->length = buf->capacity = 0;
         return 0;
@@ -240,14 +298,14 @@ int lexbuf_push(lexeme_buffer *buf, char c) {
 
     if (buf->length >= buf->capacity) {
         size_t newcap = buf->capacity ? buf->capacity * 2 : 16;
-        char *lexeme_copy = (char*)realloc(buf->data, newcap);
+        char *lexeme_copy = (char *)realloc(buf->data, newcap);
 
         if (lexeme_copy == NULL) {
-        return 0;
+            return 0;
         }
 
         buf->data = lexeme_copy;
-        buf->capacity = newcap;   
+        buf->capacity = newcap;
     }
     buf->data[buf->length++] = c;
     return 1;
@@ -257,7 +315,7 @@ char *lexbuf_to_str(const lexeme_buffer *buf) {
     if (buf == NULL) {
         return NULL;
     }
-    char *s = (char*)malloc(buf->length + 1);
+    char *s = (char *)malloc(buf->length + 1);
     if (s == NULL) {
         return NULL;
     }
@@ -273,7 +331,7 @@ static int hex_digit_to_value(unsigned char curr_ch) {
         return (int)(curr_ch - '0');
     } else if (curr_ch >= 'A' && curr_ch <= 'F') {
         return 10 + (int)(curr_ch - 'A');
-    } else if (curr_ch >= 'a' && curr_ch <='f') {
+    } else if (curr_ch >= 'a' && curr_ch <= 'f') {
         return 10 + (int)(curr_ch - 'a');
     }
     exit(LEXICAL_ERROR);
@@ -282,7 +340,7 @@ static int hex_digit_to_value(unsigned char curr_ch) {
 
 // - - - ----- ERROR Handling ----- - - -
 
-error_code setting_type_of_token(Token* const current_token, TokenType new_type) {
+error_code setting_type_of_token(Token *const current_token, TokenType new_type) {
     if (current_token == NULL) {
         return INTERNAL_ERROR;
     }
@@ -303,12 +361,12 @@ error_code set_int_from_buf(Token *out, const lexeme_buffer *buf) {
     }
 
     char *lexeme_copy = lexbuf_to_str(buf);
-    if (lexeme_copy == NULL){
+    if (lexeme_copy == NULL) {
         return INTERNAL_ERROR;
     }
 
     for (size_t index = 0; index < buf->length; ++index) {
-        if(!isdigit((unsigned char)buf->data[index])) {
+        if (!isdigit((unsigned char)buf->data[index])) {
             free(lexeme_copy);
             exit(LEXICAL_ERROR);
         }
@@ -318,15 +376,13 @@ error_code set_int_from_buf(Token *out, const lexeme_buffer *buf) {
     char *end = NULL;
     long long val = strtoll(lexeme_copy, &end, 10);
 
-
-
     if (errno == ERANGE || end == lexeme_copy || *end != '\0' || val < 0) {
         free(lexeme_copy);
         exit(LEXICAL_ERROR);
     }
 
     out->type = TOKEN_INT;
-    out->content.int_val = val;                                                       
+    out->content.int_val = val;
     free(lexeme_copy);
     return NO_ERROR;
 }
@@ -364,14 +420,13 @@ error_code set_float_from_buf(Token *out, const lexeme_buffer *buf) {
         exit(LEXICAL_ERROR);
     }
 
-    //Rozparsuj 
+    // Rozparsuj
     const char *p = lexeme_copy;
     const char *start = p;
 
     // integer-part
     while (isdigit((unsigned char)*p)) {
         p++;
-        
     }
 
     size_t int_len = (size_t)(p - start);
@@ -388,7 +443,6 @@ error_code set_float_from_buf(Token *out, const lexeme_buffer *buf) {
         }
 
         frac_len = (size_t)(p - frac_start);
-
     }
 
     if (int_len == 0 && frac_len == 0) {
@@ -405,9 +459,9 @@ error_code set_float_from_buf(Token *out, const lexeme_buffer *buf) {
 
         size_t exp_digits = 0;
 
-        while (isdigit((unsigned char)*p)) { 
-            p++; 
-            exp_digits++; 
+        while (isdigit((unsigned char)*p)) {
+            p++;
+            exp_digits++;
         }
         if (exp_digits == 0) {
             free(lexeme_copy);
@@ -415,7 +469,7 @@ error_code set_float_from_buf(Token *out, const lexeme_buffer *buf) {
         }
     }
 
-    if(*p != '\0') {
+    if (*p != '\0') {
         free(lexeme_copy);
         exit(LEXICAL_ERROR);
     }
@@ -438,11 +492,11 @@ error_code set_string_from_buf(Token *out, const lexeme_buffer *buf) {
     if (out == NULL || buf == NULL) {
         return INTERNAL_ERROR;
     }
-    
+
     const char *src = buf->data;
     size_t n = buf->length;
 
-    char *decoded = (char*)malloc(n+1);
+    char *decoded = (char *)malloc(n + 1);
     if (decoded == NULL) {
         return INTERNAL_ERROR;
     }
@@ -460,7 +514,7 @@ error_code set_string_from_buf(Token *out, const lexeme_buffer *buf) {
             continue;
         }
 
-        if (i + 1 >= n ) {
+        if (i + 1 >= n) {
             free(decoded);
             exit(LEXICAL_ERROR);
         }
@@ -468,20 +522,30 @@ error_code set_string_from_buf(Token *out, const lexeme_buffer *buf) {
         char e = src[++i];
 
         switch (e) {
-            case '"': decoded[decoded_len++] = '\"';break;
-            case '\\': decoded[decoded_len++] = '\\';break;
-            case 'n': decoded[decoded_len++] = '\n';break;
-            case 'r': decoded[decoded_len++] = '\r';break;
-            case 't': decoded[decoded_len++] = '\t';break;
+            case '"':
+                decoded[decoded_len++] = '\"';
+                break;
+            case '\\':
+                decoded[decoded_len++] = '\\';
+                break;
+            case 'n':
+                decoded[decoded_len++] = '\n';
+                break;
+            case 'r':
+                decoded[decoded_len++] = '\r';
+                break;
+            case 't':
+                decoded[decoded_len++] = '\t';
+                break;
 
-            case 'x': {                                                                         
+            case 'x': {
                 if (i + 2 >= n) {
                     free(decoded);
                     exit(LEXICAL_ERROR);
                 }
 
-                int upper4bits = hex_digit_to_value((unsigned char)src[i+1]);
-                int lower4bits = hex_digit_to_value((unsigned char)src[i+2]);
+                int upper4bits = hex_digit_to_value((unsigned char)src[i + 1]);
+                int lower4bits = hex_digit_to_value((unsigned char)src[i + 2]);
 
                 if (upper4bits < 0 || lower4bits < 0) {
                     free(decoded);
@@ -494,15 +558,15 @@ error_code set_string_from_buf(Token *out, const lexeme_buffer *buf) {
                     exit(1);
                 }
                 decoded[decoded_len++] = (char)byte;
-                i+=2;
+                i += 2;
                 break;
-                }
-                
-                default:
-                    free(decoded);
-                    exit(LEXICAL_ERROR);
             }
+
+            default:
+                free(decoded);
+                exit(LEXICAL_ERROR);
         }
+    }
 
     decoded[decoded_len] = '\0';
     out->type = TOKEN_STRING;
@@ -541,7 +605,7 @@ error_code set_identifier_from_buf(Token *out, const lexeme_buffer *buf) {
         exit(LEXICAL_ERROR);
     }
 
-    //GID: "__" + to iste co pri ID ale (aspoň jeden znak po "__")
+    // GID: "__" + to iste co pri ID ale (aspoň jeden znak po "__")
     if (n >= 3 && lexeme_ptr[0] == '_' && lexeme_ptr[1] == '_') {
         for (size_t i = 2; i < n; ++i) {
             unsigned char curr_ch = (unsigned char)lexeme_ptr[i];
@@ -582,7 +646,7 @@ error_code set_identifier_from_buf(Token *out, const lexeme_buffer *buf) {
     return NO_ERROR;
 }
 
-error_code handle_keywords (Token *out) {
+error_code handle_keywords(Token *out) {
     if (out == NULL) {
         return INTERNAL_ERROR;
     }
@@ -592,7 +656,6 @@ error_code handle_keywords (Token *out) {
     }
 
     const char *s = out->content.ident;
-
 
     if (strcmp(s, "null") == 0) {
         free(out->content.ident);
@@ -609,45 +672,57 @@ error_code handle_keywords (Token *out) {
     }
 
     else if (strcmp(s, "false") == 0) {
-        free(out->content.ident); 
+        free(out->content.ident);
         out->content.ident = NULL;
-        out->type = TOKEN_KW_FALSE;  
-        return NO_ERROR;           
+        out->type = TOKEN_KW_FALSE;
+        return NO_ERROR;
     }
 
-    //ostatné keywords IFJ25
-    else if (strcmp(s, "class")  == 0)  out->type = TOKEN_KW_CLASS;
-    else if (strcmp(s, "if")     == 0)  out->type = TOKEN_KW_IF;
-    else if (strcmp(s, "else")   == 0)  out->type = TOKEN_KW_ELSE;
-    else if (strcmp(s, "while")  == 0)  out->type = TOKEN_KW_WHILE;
-    else if (strcmp(s, "return") == 0)  out->type = TOKEN_KW_RETURN;
-    else if (strcmp(s, "var")    == 0)  out->type = TOKEN_KW_VAR;
-    else if (strcmp(s, "is")     == 0)  out->type = TOKEN_KW_IS;
-    else if (strcmp(s, "static") == 0)  out->type = TOKEN_KW_STATIC;
-    else if (strcmp(s, "Ifj")    == 0)  out->type = TOKEN_KW_IFJ;
-    else if (strcmp(s, "Num")    == 0)  out->type = TOKEN_KW_NUM;
-    else if (strcmp(s, "String") == 0)  out->type = TOKEN_KW_STRING_T;
-    else if (strcmp(s, "Null")   == 0)  out->type = TOKEN_KW_NULL_T;
-    else if (strcmp(s, "import") == 0)  out->type = TOKEN_KW_IMPORT;    // pre ->
-    else if (strcmp(s, "for")    == 0)  out->type = TOKEN_KW_FOR;       // "import ... for Ifj" - JE TO HLAVICKA
+    // ostatné keywords IFJ25
+    else if (strcmp(s, "class") == 0)
+        out->type = TOKEN_KW_CLASS;
+    else if (strcmp(s, "if") == 0)
+        out->type = TOKEN_KW_IF;
+    else if (strcmp(s, "else") == 0)
+        out->type = TOKEN_KW_ELSE;
+    else if (strcmp(s, "while") == 0)
+        out->type = TOKEN_KW_WHILE;
+    else if (strcmp(s, "return") == 0)
+        out->type = TOKEN_KW_RETURN;
+    else if (strcmp(s, "var") == 0)
+        out->type = TOKEN_KW_VAR;
+    else if (strcmp(s, "is") == 0)
+        out->type = TOKEN_KW_IS;
+    else if (strcmp(s, "static") == 0)
+        out->type = TOKEN_KW_STATIC;
+    else if (strcmp(s, "Ifj") == 0)
+        out->type = TOKEN_KW_IFJ;
+    else if (strcmp(s, "Num") == 0)
+        out->type = TOKEN_KW_NUM;
+    else if (strcmp(s, "String") == 0)
+        out->type = TOKEN_KW_STRING_T;
+    else if (strcmp(s, "Null") == 0)
+        out->type = TOKEN_KW_NULL_T;
+    else if (strcmp(s, "import") == 0)
+        out->type = TOKEN_KW_IMPORT;  // pre ->
+    else if (strcmp(s, "for") == 0)
+        out->type = TOKEN_KW_FOR;  // "import ... for Ifj" - JE TO HLAVICKA
     else
-        return NO_ERROR; // nie je keyword ostáva IDENT
+        return NO_ERROR;  // nie je keyword ostáva IDENT
 
     free(out->content.ident);
     out->content.ident = NULL;
     return NO_ERROR;
-
 }
 
 error_code scanner_next(Token *out) {
-
     EOLRule rule = EOL_REQUIRED;
 
     if (out == NULL) {
         return INTERNAL_ERROR;
     }
     if (g_in == NULL) {
-         g_in = stdin;
+        g_in = stdin;
     }
 
     out->type = TOKEN_INVALID;
@@ -657,9 +732,9 @@ error_code scanner_next(Token *out) {
     if (!lexbuf_init(&buf, 32)) {
         return INTERNAL_ERROR;
     }
-//------------------------------------------------------------------------------------------
+    //------------------------------------------------------------------------------------------
 
-// - - - ---- FSM ----- - - -
+    // - - - ---- FSM ----- - - -
     ScannerState state = STATE_START;
     int curr_ch = 0;
     int escaped = 0;     // pre STRING
@@ -670,418 +745,477 @@ error_code scanner_next(Token *out) {
         curr_ch = fgetc(g_in);
 
         switch (state) {
-        case STATE_START:
-            if (curr_ch == EOF) {
-                out->type = TOKEN_EOF;
-                last_significant_token = TOKEN_EOF;
-                lexbuf_free(&buf);
-                return NO_ERROR;
-            }
-            //EOL logika
-            if (curr_ch == '\n') {
-                if (g_first_token) {
-                    g_first_token = 0;
-                    // Prehltni všetky '\n' na začiatku
-                    int look = fgetc(g_in);
-                    while (look == '\n') {
-                        look = fgetc(g_in);
-                    }
-                    if (look != EOF) {
-                        ungetc(look, g_in);
-                    }
-                    continue;  // pokračuj parsovaním, nevracaj TOKEN_EOL
-                }
-                
-                if (rule == EOL_REQUIRED) {
-                    int look = fgetc(g_in);
-                    while (look == '\n') { 
-                        look = fgetc(g_in);
-                    }
-                    if (look != EOF) {
-                        ungetc(look, g_in);
-                    }
-
-                    out->type = TOKEN_EOL;
-                    last_significant_token = TOKEN_EOL;
+            case STATE_START:
+                if (curr_ch == EOF) {
+                    out->type = TOKEN_EOF;
+                    last_significant_token = TOKEN_EOF;
                     lexbuf_free(&buf);
                     return NO_ERROR;
-            
-                } else {
-                    int look = fgetc(g_in);
-                    while (look == '\n') { 
-                        look = fgetc(g_in);
+                }
+                // EOL logika
+                if (curr_ch == '\n') {
+                    if (g_first_token) {
+                        g_first_token = 0;
+                        // Prehltni všetky '\n' na začiatku
+                        int look = fgetc(g_in);
+                        while (look == '\n') {
+                            look = fgetc(g_in);
+                        }
+                        if (look != EOF) {
+                            ungetc(look, g_in);
+                        }
+                        continue;  // pokračuj parsovaním, nevracaj TOKEN_EOL
                     }
 
-                    if (look != EOF) {
-                        ungetc(look, g_in);
-                    }
+                    if (rule == EOL_REQUIRED) {
+                        int look = fgetc(g_in);
+                        while (look == '\n') {
+                            look = fgetc(g_in);
+                        }
+                        if (look != EOF) {
+                            ungetc(look, g_in);
+                        }
 
+                        out->type = TOKEN_EOL;
+                        last_significant_token = TOKEN_EOL;
+                        lexbuf_free(&buf);
+                        return NO_ERROR;
+
+                    } else {
+                        int look = fgetc(g_in);
+                        while (look == '\n') {
+                            look = fgetc(g_in);
+                        }
+
+                        if (look != EOF) {
+                            ungetc(look, g_in);
+                        }
+
+                        continue;
+                    }
+                }
+
+                if (isspace((unsigned char)curr_ch)) {
                     continue;
                 }
-            }
-        
-            if (isspace((unsigned char)curr_ch)) {
-                continue;
-            }
 
-            // ident/GID
-            if (isalpha((unsigned char)curr_ch) || curr_ch == '_') {
-                lexbuf_clear(&buf);
-                if (!lexbuf_push(&buf, (char)curr_ch)) { 
-                    lexbuf_free(&buf); 
-                    return INTERNAL_ERROR; 
-                }
-                state = STATE_ID;
-                continue;
-            }
-
-            // čís: INT/HEX/prechod do FLOAT
-            if (isdigit((unsigned char)curr_ch)) {
-                lexbuf_clear(&buf);
-                if (!lexbuf_push(&buf, (char)curr_ch)) { 
-                    lexbuf_free(&buf); 
-                    return INTERNAL_ERROR; 
-                }
-
-                if (curr_ch == '0') {
-                    int next_ch = fgetc(g_in);
-                    if (next_ch == 'x' || next_ch == 'X') {
-                        if (!lexbuf_push(&buf, (char)next_ch)) { // 0x
-                            lexbuf_free(&buf); 
-                            return INTERNAL_ERROR; 
-                        }
-                        hex_digits = 0;
-                        state = STATE_HEX;
-                        continue;
-                    } else if (next_ch >= '0' && next_ch <= '9') {
+                // ident/GID
+                if (isalpha((unsigned char)curr_ch) || curr_ch == '_') {
+                    lexbuf_clear(&buf);
+                    if (!lexbuf_push(&buf, (char)curr_ch)) {
                         lexbuf_free(&buf);
-                        exit(LEXICAL_ERROR);
+                        return INTERNAL_ERROR;
+                    }
+                    state = STATE_ID;
+                    continue;
+                }
+
+                // čís: INT/HEX/prechod do FLOAT
+                if (isdigit((unsigned char)curr_ch)) {
+                    lexbuf_clear(&buf);
+                    if (!lexbuf_push(&buf, (char)curr_ch)) {
+                        lexbuf_free(&buf);
+                        return INTERNAL_ERROR;
+                    }
+
+                    if (curr_ch == '0') {
+                        int next_ch = fgetc(g_in);
+                        if (next_ch == 'x' || next_ch == 'X') {
+                            if (!lexbuf_push(&buf, (char)next_ch)) {  // 0x
+                                lexbuf_free(&buf);
+                                return INTERNAL_ERROR;
+                            }
+                            hex_digits = 0;
+                            state = STATE_HEX;
+                            continue;
+                        } else if (next_ch >= '0' && next_ch <= '9') {
+                            lexbuf_free(&buf);
+                            exit(LEXICAL_ERROR);
+                        } else {
+                            if (next_ch != EOF) {
+                                ungetc(next_ch, g_in);
+                            }
+                        }
+                    }
+                    state = STATE_INT;
+                    continue;
+                }
+
+                // bodka: float zapis alebo len DOT
+                if (curr_ch == '.') {
+                    int next_ch = fgetc(g_in);
+                    if (isdigit((unsigned char)next_ch)) {
+                        lexbuf_clear(&buf);
+                        if (!lexbuf_push(&buf, '.')) {
+                            lexbuf_free(&buf);
+                            return INTERNAL_ERROR;
+                        }
+                        if (!lexbuf_push(&buf, (char)next_ch)) {
+                            lexbuf_free(&buf);
+                            return INTERNAL_ERROR;
+                        }
+                        state = STATE_FLOAT;
+                        continue;
                     } else {
                         if (next_ch != EOF) {
                             ungetc(next_ch, g_in);
                         }
-                    }
-                }
-                state = STATE_INT;
-                continue;
-            }
-
-            // bodka: float zapis alebo len DOT
-            if (curr_ch == '.') {
-                int next_ch = fgetc(g_in);
-                if (isdigit((unsigned char)next_ch)) {
-                    lexbuf_clear(&buf);
-                    if (!lexbuf_push(&buf, '.')) { 
-                        lexbuf_free(&buf); 
-                        return INTERNAL_ERROR; 
-                    }
-                    if (!lexbuf_push(&buf, (char)next_ch)) { 
-                        lexbuf_free(&buf); 
-                        return INTERNAL_ERROR; 
-                    }
-                    state = STATE_FLOAT;
-                    continue;
-                } else {
-                if (next_ch != EOF) {
-                    ungetc(next_ch, g_in);
-                }
-                out->type = TOKEN_DOT;
-                last_significant_token = TOKEN_DOT;
-                g_first_token = 0;
-                lexbuf_free(&buf);
-                return NO_ERROR;
-                }
-            }
-
-            // string alebo MULTILINE STRING
-            if (curr_ch == '"') {
-                int firtst_qoute = fgetc(g_in);
-
-                if (firtst_qoute == '"') {
-                    int second_qoute = fgetc(g_in);
-
-                    if (second_qoute == '"') {
-                        //fprintf(stderr, "[DEBUG] MLSTRING\n");
-                        lexbuf_clear(&buf);
-                        state = STATE_MLSTRING;
-
-                        int c = fgetc(g_in);
-                        if (c != '\n'&& c!= '\r' && c!= EOF) {
-                            ungetc(c, g_in);
-                        }
-                        continue;
-                    
-                    } else {
-                        if (second_qoute != EOF) {
-                            ungetc(second_qoute, g_in);
-                        }
-
-                        out->type = TOKEN_STRING;
-                        out->content.str_val = (char*)malloc(1);
-                        if (!out->content.str_val) {
-                            lexbuf_clear(&buf);
-                            return INTERNAL_ERROR;
-                        }
-
-                        out->content.str_val[0] = '\0';
-                        last_significant_token = TOKEN_STRING;
-                        g_first_token = 0;  
+                        out->type = TOKEN_DOT;
+                        last_significant_token = TOKEN_DOT;
+                        g_first_token = 0;
                         lexbuf_free(&buf);
                         return NO_ERROR;
                     }
-                } else {
-                    if (firtst_qoute != EOF) {
-                        ungetc(firtst_qoute, g_in);
-                    }
-                    lexbuf_clear(&buf);
-                    escaped = 0;
-                    state = STATE_STRING;
-                    continue;
-                    
                 }
-            }
-            
 
-            // komentar / alebo operator /
-            if (curr_ch == '/') {
-                int next_ch = fgetc(g_in);
-                if (next_ch == '/') {
-                    state = STATE_COMMENT_LINE;
-                    continue;
-                } else if (next_ch == '*') {
-                    state = STATE_COMMENT_BLOCK;
-                    nest = 1;
-                    continue;
-                } else {
+                // string alebo MULTILINE STRING
+                if (curr_ch == '"') {
+                    int firtst_qoute = fgetc(g_in);
+
+                    if (firtst_qoute == '"') {
+                        int second_qoute = fgetc(g_in);
+
+                        if (second_qoute == '"') {
+                            // fprintf(stderr, "[DEBUG] MLSTRING\n");
+                            lexbuf_clear(&buf);
+                            state = STATE_MLSTRING;
+
+                            int c = fgetc(g_in);
+                            if (c != '\n' && c != '\r' && c != EOF) {
+                                ungetc(c, g_in);
+                            }
+                            continue;
+
+                        } else {
+                            if (second_qoute != EOF) {
+                                ungetc(second_qoute, g_in);
+                            }
+
+                            out->type = TOKEN_STRING;
+                            out->content.str_val = (char *)malloc(1);
+                            if (!out->content.str_val) {
+                                lexbuf_clear(&buf);
+                                return INTERNAL_ERROR;
+                            }
+
+                            out->content.str_val[0] = '\0';
+                            last_significant_token = TOKEN_STRING;
+                            g_first_token = 0;
+                            lexbuf_free(&buf);
+                            return NO_ERROR;
+                        }
+                    } else {
+                        if (firtst_qoute != EOF) {
+                            ungetc(firtst_qoute, g_in);
+                        }
+                        lexbuf_clear(&buf);
+                        escaped = 0;
+                        state = STATE_STRING;
+                        continue;
+                    }
+                }
+
+                // komentar / alebo operator /
+                if (curr_ch == '/') {
+                    int next_ch = fgetc(g_in);
+                    if (next_ch == '/') {
+                        state = STATE_COMMENT_LINE;
+                        continue;
+                    } else if (next_ch == '*') {
+                        state = STATE_COMMENT_BLOCK;
+                        nest = 1;
+                        continue;
+                    } else {
+                        if (next_ch != EOF) {
+                            ungetc(next_ch, g_in);
+                        }
+                        out->type = TOKEN_DIV;
+                        last_significant_token = TOKEN_DIV;
+                        g_first_token = 0;
+                        lexbuf_free(&buf);
+                        return NO_ERROR;
+                    }
+                }
+
+                // jednoz. / dvojz. operaatory
+                if (curr_ch == '=') {
+                    int next_ch = fgetc(g_in);
+                    if (next_ch == '=') {
+                        out->type = TOKEN_EQ;
+                        last_significant_token = TOKEN_EQ;
+                        g_first_token = 0;
+                        lexbuf_free(&buf);
+                        return NO_ERROR;
+                    }
                     if (next_ch != EOF) {
                         ungetc(next_ch, g_in);
                     }
-                    out->type = TOKEN_DIV;
-                    last_significant_token = TOKEN_DIV;
-                    g_first_token = 0;  
+                    out->type = TOKEN_ASSIGN;
+                    last_significant_token = TOKEN_ASSIGN;
+                    g_first_token = 0;
                     lexbuf_free(&buf);
                     return NO_ERROR;
                 }
-            }
 
-            // jednoz. / dvojz. operaatory
-            if (curr_ch == '=') {
-                int next_ch = fgetc(g_in);
-                if (next_ch == '=') { 
-                    out->type = TOKEN_EQ; 
-                    last_significant_token = TOKEN_EQ;
-                    g_first_token = 0;
-                    lexbuf_free(&buf); 
-                    return NO_ERROR; 
-                }
-                if (next_ch != EOF) {
-                    ungetc(next_ch, g_in);
-                }
-                out->type = TOKEN_ASSIGN; 
-                last_significant_token = TOKEN_ASSIGN;
-                g_first_token = 0;  
-                lexbuf_free(&buf); 
-                return NO_ERROR;
-            }
-
-            if (curr_ch == '!') {
-                int next_ch = fgetc(g_in);
-                if (next_ch == '=') { 
-                    out->type = TOKEN_NEQ;
-                    last_significant_token = TOKEN_NEQ; 
-                    g_first_token = 0;
-                    lexbuf_free(&buf); 
-                    return NO_ERROR; 
-                }
-                if (next_ch != EOF) {
-                    ungetc(next_ch, g_in);
-                }
-                out->type = TOKEN_INVALID; 
-                lexbuf_free(&buf); 
-                exit(LEXICAL_ERROR);
-            }
-
-            if (curr_ch == '<') {
-                int next_ch = fgetc(g_in);
-                if (next_ch == '=') { 
-                    out->type = TOKEN_LE; 
-                    last_significant_token = TOKEN_LE;
-                    g_first_token = 0;
-                    lexbuf_free(&buf); 
-                    return NO_ERROR; 
-                }
-                if (next_ch != EOF) {
-                    ungetc(next_ch, g_in);
-                }
-                out->type = TOKEN_LT; 
-                last_significant_token = TOKEN_LT;
-                g_first_token = 0;  
-                lexbuf_free(&buf); 
-                return NO_ERROR;
-            }
-
-            if (curr_ch == '>') {
-                int next_ch = fgetc(g_in);
-                if (next_ch == '=') {
-                     out->type = TOKEN_GE; 
-                     last_significant_token = TOKEN_GE;
-                     g_first_token = 0;
-                     lexbuf_free(&buf); 
-                     return NO_ERROR; 
-                }
-                if (next_ch != EOF) {
-                    ungetc(next_ch, g_in);
-                }
-                out->type = TOKEN_GT; 
-                last_significant_token = TOKEN_GT;
-                g_first_token = 0;  
-                lexbuf_free(&buf); 
-                return NO_ERROR;
-            }
-
-            if (curr_ch == '&' || curr_ch == '|') {
-                out->type = TOKEN_INVALID;
-                lexbuf_free(&buf);
-                exit(LEXICAL_ERROR);
-            }
-
-            // jednoprvkove tokens
-            switch (curr_ch) {
-                case '+': out->type = TOKEN_PLUS;   last_significant_token = TOKEN_PLUS; g_first_token = 0; lexbuf_free(&buf); return NO_ERROR;
-                case '-': out->type = TOKEN_MINUS;  last_significant_token = TOKEN_MINUS; g_first_token = 0; lexbuf_free(&buf); return NO_ERROR;
-                case '*': out->type = TOKEN_MUL;    last_significant_token = TOKEN_MUL;  g_first_token = 0;  lexbuf_free(&buf); return NO_ERROR;
-                case '(': out->type = TOKEN_LPAREN; last_significant_token = TOKEN_LPAREN; g_first_token = 0; lexbuf_free(&buf); return NO_ERROR;
-                case ')': out->type = TOKEN_RPAREN; last_significant_token = TOKEN_RPAREN; g_first_token = 0;  lexbuf_free(&buf); return NO_ERROR;
-                case '{': out->type = TOKEN_LBRACE; last_significant_token = TOKEN_LBRACE; g_first_token = 0; lexbuf_free(&buf); return NO_ERROR;
-                case '}': out->type = TOKEN_RBRACE; last_significant_token = TOKEN_RBRACE; g_first_token = 0; lexbuf_free(&buf); return NO_ERROR;
-                case ',': out->type = TOKEN_COMMA;  last_significant_token = TOKEN_COMMA; g_first_token = 0; lexbuf_free(&buf); return NO_ERROR;
-                case '?': out->type = TOKEN_QUESTION; last_significant_token = TOKEN_QUESTION; g_first_token = 0; lexbuf_free(&buf); return NO_ERROR;
-                case ':': out->type = TOKEN_COLON;    last_significant_token = TOKEN_COLON; g_first_token = 0; lexbuf_free(&buf); return NO_ERROR;
-                default:
-                    out->type = TOKEN_INVALID; 
+                if (curr_ch == '!') {
+                    int next_ch = fgetc(g_in);
+                    if (next_ch == '=') {
+                        out->type = TOKEN_NEQ;
+                        last_significant_token = TOKEN_NEQ;
+                        g_first_token = 0;
+                        lexbuf_free(&buf);
+                        return NO_ERROR;
+                    }
+                    if (next_ch != EOF) {
+                        ungetc(next_ch, g_in);
+                    }
+                    out->type = TOKEN_INVALID;
                     lexbuf_free(&buf);
                     exit(LEXICAL_ERROR);
-            }
-            break;
-
-        case STATE_ID: {
-            if (isalnum((unsigned char)curr_ch) || curr_ch == '_') {
-                if (!lexbuf_push(&buf, (char)curr_ch)) { 
-                        lexbuf_free(&buf); 
-                        return INTERNAL_ERROR; 
                 }
-                continue;
-            }
-            if (curr_ch != EOF) {
-                ungetc(curr_ch, g_in);
-            }
 
-            error_code status = set_identifier_from_buf(out, &buf);
-            lexbuf_free(&buf);
-
-            if (status != NO_ERROR) {
-            return status;
-            }
-
-            (void)handle_keywords(out);
-            last_significant_token = out->type; // ID alebo KW_*
-            return NO_ERROR;
-        }
-
-        case STATE_INT: {
-            if (isdigit((unsigned char)curr_ch)) {
-                if (!lexbuf_push(&buf, (char)curr_ch)) { 
-                    lexbuf_free(&buf); 
-                    return INTERNAL_ERROR; 
+                if (curr_ch == '<') {
+                    int next_ch = fgetc(g_in);
+                    if (next_ch == '=') {
+                        out->type = TOKEN_LE;
+                        last_significant_token = TOKEN_LE;
+                        g_first_token = 0;
+                        lexbuf_free(&buf);
+                        return NO_ERROR;
+                    }
+                    if (next_ch != EOF) {
+                        ungetc(next_ch, g_in);
+                    }
+                    out->type = TOKEN_LT;
+                    last_significant_token = TOKEN_LT;
+                    g_first_token = 0;
+                    lexbuf_free(&buf);
+                    return NO_ERROR;
                 }
-                continue;
-            }
-            if (curr_ch == '.' || curr_ch == 'e' || curr_ch == 'E') {
-                if (!lexbuf_push(&buf, (char)curr_ch)) { 
-                    lexbuf_free(&buf); 
-                    return INTERNAL_ERROR; 
+
+                if (curr_ch == '>') {
+                    int next_ch = fgetc(g_in);
+                    if (next_ch == '=') {
+                        out->type = TOKEN_GE;
+                        last_significant_token = TOKEN_GE;
+                        g_first_token = 0;
+                        lexbuf_free(&buf);
+                        return NO_ERROR;
+                    }
+                    if (next_ch != EOF) {
+                        ungetc(next_ch, g_in);
+                    }
+                    out->type = TOKEN_GT;
+                    last_significant_token = TOKEN_GT;
+                    g_first_token = 0;
+                    lexbuf_free(&buf);
+                    return NO_ERROR;
                 }
-                state = STATE_FLOAT;
-                continue;
-            }
-            if (curr_ch != EOF) {
-                ungetc(curr_ch, g_in);
-            }
-            error_code status = set_int_from_buf(out, &buf);
-            lexbuf_free(&buf);
-            if (status == NO_ERROR) {
-                last_significant_token = out->type; 
-                g_first_token = 0;
-            } else { 
-                last_significant_token = TOKEN_INVALID;
-            }
-            return status;
-        }
 
-        case STATE_HEX: {
-            if (isxdigit((unsigned char)curr_ch)) {
-                if (!lexbuf_push(&buf, (char)curr_ch)) { 
-                    lexbuf_free(&buf); 
-                    return INTERNAL_ERROR; 
+                if (curr_ch == '&' || curr_ch == '|') {
+                    out->type = TOKEN_INVALID;
+                    lexbuf_free(&buf);
+                    exit(LEXICAL_ERROR);
                 }
-                hex_digits++;
-                continue;
-            }
 
-            if (hex_digits == 0) {
-                if (curr_ch != EOF) ungetc(curr_ch, g_in);
-                out->type = TOKEN_INVALID; 
-                lexbuf_free(&buf); 
-                exit(LEXICAL_ERROR);
-            }
+                // jednoprvkove tokens
+                switch (curr_ch) {
+                    case '+':
+                        out->type = TOKEN_PLUS;
+                        last_significant_token = TOKEN_PLUS;
+                        g_first_token = 0;
+                        lexbuf_free(&buf);
+                        return NO_ERROR;
+                    case '-':
+                        out->type = TOKEN_MINUS;
+                        last_significant_token = TOKEN_MINUS;
+                        g_first_token = 0;
+                        lexbuf_free(&buf);
+                        return NO_ERROR;
+                    case '*':
+                        out->type = TOKEN_MUL;
+                        last_significant_token = TOKEN_MUL;
+                        g_first_token = 0;
+                        lexbuf_free(&buf);
+                        return NO_ERROR;
+                    case '(':
+                        out->type = TOKEN_LPAREN;
+                        last_significant_token = TOKEN_LPAREN;
+                        g_first_token = 0;
+                        lexbuf_free(&buf);
+                        return NO_ERROR;
+                    case ')':
+                        out->type = TOKEN_RPAREN;
+                        last_significant_token = TOKEN_RPAREN;
+                        g_first_token = 0;
+                        lexbuf_free(&buf);
+                        return NO_ERROR;
+                    case '{':
+                        out->type = TOKEN_LBRACE;
+                        last_significant_token = TOKEN_LBRACE;
+                        g_first_token = 0;
+                        lexbuf_free(&buf);
+                        return NO_ERROR;
+                    case '}':
+                        out->type = TOKEN_RBRACE;
+                        last_significant_token = TOKEN_RBRACE;
+                        g_first_token = 0;
+                        lexbuf_free(&buf);
+                        return NO_ERROR;
+                    case ',':
+                        out->type = TOKEN_COMMA;
+                        last_significant_token = TOKEN_COMMA;
+                        g_first_token = 0;
+                        lexbuf_free(&buf);
+                        return NO_ERROR;
+                    case '?':
+                        out->type = TOKEN_QUESTION;
+                        last_significant_token = TOKEN_QUESTION;
+                        g_first_token = 0;
+                        lexbuf_free(&buf);
+                        return NO_ERROR;
+                    case ':':
+                        out->type = TOKEN_COLON;
+                        last_significant_token = TOKEN_COLON;
+                        g_first_token = 0;
+                        lexbuf_free(&buf);
+                        return NO_ERROR;
+                    default:
+                        out->type = TOKEN_INVALID;
+                        lexbuf_free(&buf);
+                        exit(LEXICAL_ERROR);
+                }
+                break;
 
-            if (isalpha((unsigned char)curr_ch) || curr_ch == '_') {
+            case STATE_ID: {
+                if (isalnum((unsigned char)curr_ch) || curr_ch == '_') {
+                    if (!lexbuf_push(&buf, (char)curr_ch)) {
+                        lexbuf_free(&buf);
+                        return INTERNAL_ERROR;
+                    }
+                    continue;
+                }
                 if (curr_ch != EOF) {
                     ungetc(curr_ch, g_in);
                 }
-                out->type = TOKEN_INVALID; 
-                lexbuf_free(&buf); 
-                exit(LEXICAL_ERROR);
-            }
 
-            if (curr_ch != EOF) {
-                ungetc(curr_ch, g_in);
-            }
-            char *lexeme_copy = lexbuf_to_str(&buf);
-
-            if (!lexeme_copy) { 
-                lexbuf_free(&buf); 
-            return INTERNAL_ERROR; 
-            }
-
-            errno = 0;
-            char *end = NULL;
-            long long int_value = strtoll(lexeme_copy, &end, 0);
-
-            if (errno == ERANGE || end == lexeme_copy || *end != '\0' || int_value < 0) {
-                free(lexeme_copy); 
+                error_code status = set_identifier_from_buf(out, &buf);
                 lexbuf_free(&buf);
-                out->type = TOKEN_INVALID;
-                exit(LEXICAL_ERROR);
+
+                if (status != NO_ERROR) {
+                    return status;
+                }
+
+                (void)handle_keywords(out);
+                last_significant_token = out->type;  // ID alebo KW_*
+                return NO_ERROR;
             }
 
-            out->type = TOKEN_INT;
-            out->content.int_val = int_value;
-            free(lexeme_copy); 
-            lexbuf_free(&buf);
-            last_significant_token = TOKEN_INT;
-            g_first_token = 0;
-            return NO_ERROR;
-        }
+            case STATE_INT: {
+                if (isdigit((unsigned char)curr_ch)) {
+                    if (!lexbuf_push(&buf, (char)curr_ch)) {
+                        lexbuf_free(&buf);
+                        return INTERNAL_ERROR;
+                    }
+                    continue;
+                }
+                if (curr_ch == '.' || curr_ch == 'e' || curr_ch == 'E') {
+                    if (!lexbuf_push(&buf, (char)curr_ch)) {
+                        lexbuf_free(&buf);
+                        return INTERNAL_ERROR;
+                    }
+                    state = STATE_FLOAT;
+                    continue;
+                }
+                if (curr_ch != EOF) {
+                    ungetc(curr_ch, g_in);
+                }
+                error_code status = set_int_from_buf(out, &buf);
+                lexbuf_free(&buf);
+                if (status == NO_ERROR) {
+                    last_significant_token = out->type;
+                    g_first_token = 0;
+                } else {
+                    last_significant_token = TOKEN_INVALID;
+                }
+                return status;
+            }
 
-        case STATE_FLOAT: {
-            // specifika
-            if (curr_ch == '+' || curr_ch == '-') {
-                size_t n = buf.length;
-                if (n > 0 && (buf.data[n-1] == 'e' || buf.data[n-1] == 'E')) {
-                    if (!lexbuf_push(&buf, (char)curr_ch)) { 
-                        lexbuf_free(&buf); 
-                        return INTERNAL_ERROR; 
+            case STATE_HEX: {
+                if (isxdigit((unsigned char)curr_ch)) {
+                    if (!lexbuf_push(&buf, (char)curr_ch)) {
+                        lexbuf_free(&buf);
+                        return INTERNAL_ERROR;
+                    }
+                    hex_digits++;
+                    continue;
+                }
+
+                if (hex_digits == 0) {
+                    if (curr_ch != EOF) ungetc(curr_ch, g_in);
+                    out->type = TOKEN_INVALID;
+                    lexbuf_free(&buf);
+                    exit(LEXICAL_ERROR);
+                }
+
+                if (isalpha((unsigned char)curr_ch) || curr_ch == '_') {
+                    if (curr_ch != EOF) {
+                        ungetc(curr_ch, g_in);
+                    }
+                    out->type = TOKEN_INVALID;
+                    lexbuf_free(&buf);
+                    exit(LEXICAL_ERROR);
+                }
+
+                if (curr_ch != EOF) {
+                    ungetc(curr_ch, g_in);
+                }
+                char *lexeme_copy = lexbuf_to_str(&buf);
+
+                if (!lexeme_copy) {
+                    lexbuf_free(&buf);
+                    return INTERNAL_ERROR;
+                }
+
+                errno = 0;
+                char *end = NULL;
+                long long int_value = strtoll(lexeme_copy, &end, 0);
+
+                if (errno == ERANGE || end == lexeme_copy || *end != '\0' || int_value < 0) {
+                    free(lexeme_copy);
+                    lexbuf_free(&buf);
+                    out->type = TOKEN_INVALID;
+                    exit(LEXICAL_ERROR);
+                }
+
+                out->type = TOKEN_INT;
+                out->content.int_val = int_value;
+                free(lexeme_copy);
+                lexbuf_free(&buf);
+                last_significant_token = TOKEN_INT;
+                g_first_token = 0;
+                return NO_ERROR;
+            }
+
+            case STATE_FLOAT: {
+                // specifika
+                if (curr_ch == '+' || curr_ch == '-') {
+                    size_t n = buf.length;
+                    if (n > 0 && (buf.data[n - 1] == 'e' || buf.data[n - 1] == 'E')) {
+                        if (!lexbuf_push(&buf, (char)curr_ch)) {
+                            lexbuf_free(&buf);
+                            return INTERNAL_ERROR;
+                        }
+                        continue;
+                    } else {
+                        if (curr_ch != EOF) {
+                            ungetc(curr_ch, g_in);
+                        }
+                    }
+                } else if (isdigit((unsigned char)curr_ch) || curr_ch == '.' || curr_ch == 'e' || curr_ch == 'E') {
+                    if (!lexbuf_push(&buf, (char)curr_ch)) {
+                        lexbuf_free(&buf);
+                        return INTERNAL_ERROR;
                     }
                     continue;
                 } else {
@@ -1089,218 +1223,204 @@ error_code scanner_next(Token *out) {
                         ungetc(curr_ch, g_in);
                     }
                 }
-            } else if (isdigit((unsigned char)curr_ch) || curr_ch == '.' || curr_ch == 'e' || curr_ch == 'E') {
-                if (!lexbuf_push(&buf, (char)curr_ch)) { 
-                    lexbuf_free(&buf); 
-                    return INTERNAL_ERROR; 
-                }
-                continue;
-            } else {
-                if (curr_ch != EOF) {
-                    ungetc(curr_ch, g_in);
-                }
-            }
 
-
-            // ukonči a validuj ako float
-            error_code status = set_float_from_buf(out, &buf);
-            lexbuf_free(&buf);
-            if (status != NO_ERROR) { 
-                out->type = TOKEN_INVALID; 
-                last_significant_token = TOKEN_INVALID;
-                return status; 
-            }
-            last_significant_token = TOKEN_FLOAT;
-            g_first_token = 0;
-            return NO_ERROR;
-        }
-
-        case STATE_STRING: {
-            if (curr_ch == EOF || curr_ch == '\n') {
-                out->type = TOKEN_INVALID; 
-                lexbuf_free(&buf); 
-                exit(LEXICAL_ERROR);
-            }
-            if (escaped == 0 && curr_ch == '"') {
-                error_code status = set_string_from_buf(out, &buf);
+                // ukonči a validuj ako float
+                error_code status = set_float_from_buf(out, &buf);
                 lexbuf_free(&buf);
-                if (status != NO_ERROR) { 
-                    out->type = TOKEN_INVALID; 
+                if (status != NO_ERROR) {
+                    out->type = TOKEN_INVALID;
                     last_significant_token = TOKEN_INVALID;
-                    return status; 
+                    return status;
                 }
-                last_significant_token = TOKEN_STRING;
+                last_significant_token = TOKEN_FLOAT;
                 g_first_token = 0;
                 return NO_ERROR;
             }
-            if (!lexbuf_push(&buf, (char)curr_ch)) { 
-                lexbuf_free(&buf); 
-                return INTERNAL_ERROR; 
-            }
-            escaped = (!escaped &&  curr_ch  == '\\') ? 1 : 0;
-            continue;
-        }
 
-        case STATE_MLSTRING: {
-            if (curr_ch == EOF) {
-                out->type = TOKEN_INVALID;
-                lexbuf_free(&buf);
-                exit(LEXICAL_ERROR);
-            }
-
-            if (curr_ch != '"') {
+            case STATE_STRING: {
+                if (curr_ch == EOF || curr_ch == '\n') {
+                    out->type = TOKEN_INVALID;
+                    lexbuf_free(&buf);
+                    exit(LEXICAL_ERROR);
+                }
+                if (escaped == 0 && curr_ch == '"') {
+                    error_code status = set_string_from_buf(out, &buf);
+                    lexbuf_free(&buf);
+                    if (status != NO_ERROR) {
+                        out->type = TOKEN_INVALID;
+                        last_significant_token = TOKEN_INVALID;
+                        return status;
+                    }
+                    last_significant_token = TOKEN_STRING;
+                    g_first_token = 0;
+                    return NO_ERROR;
+                }
                 if (!lexbuf_push(&buf, (char)curr_ch)) {
                     lexbuf_free(&buf);
                     return INTERNAL_ERROR;
                 }
+                escaped = (!escaped && curr_ch == '\\') ? 1 : 0;
                 continue;
             }
 
-            int ending_control1 = fgetc(g_in);
-            if (ending_control1 == '"') {
-                int ending_control2 = fgetc(g_in);
-                if (ending_control2 == '"') {
+            case STATE_MLSTRING: {
+                if (curr_ch == EOF) {
+                    out->type = TOKEN_INVALID;
+                    lexbuf_free(&buf);
+                    exit(LEXICAL_ERROR);
+                }
 
-                    if (buf.length > 0 && buf.data[buf.length - 1] == '\n') {
-                        buf.length -= 1;
-                        buf.data[buf.length] = '\0';
-                    }
-                    
-
-                    char *final_text = lexbuf_to_str(&buf);
-                    if (!final_text) {
+                if (curr_ch != '"') {
+                    if (!lexbuf_push(&buf, (char)curr_ch)) {
                         lexbuf_free(&buf);
                         return INTERNAL_ERROR;
                     }
+                    continue;
+                }
 
-                    out->type = TOKEN_STRING;
-                    out->content.str_val = final_text;
-                    last_significant_token = TOKEN_STRING;
-                    g_first_token = 0;
+                int ending_control1 = fgetc(g_in);
+                if (ending_control1 == '"') {
+                    int ending_control2 = fgetc(g_in);
+                    if (ending_control2 == '"') {
+                        if (buf.length > 0 && buf.data[buf.length - 1] == '\n') {
+                            buf.length -= 1;
+                            buf.data[buf.length] = '\0';
+                        }
 
+                        char *final_text = lexbuf_to_str(&buf);
+                        if (!final_text) {
+                            lexbuf_free(&buf);
+                            return INTERNAL_ERROR;
+                        }
+
+                        out->type = TOKEN_STRING;
+                        out->content.str_val = final_text;
+                        last_significant_token = TOKEN_STRING;
+                        g_first_token = 0;
+
+                        lexbuf_free(&buf);
+                        return NO_ERROR;
+                    } else {
+                        if (ending_control2 != EOF) {
+                            ungetc(ending_control2, g_in);
+                        }
+
+                        if (!lexbuf_push(&buf, '"') || !lexbuf_push(&buf, '"')) {
+                            lexbuf_free(&buf);
+                            return INTERNAL_ERROR;
+                        }
+                        continue;
+                    }
+                } else {
+                    if (ending_control1 != EOF) {
+                        ungetc(ending_control1, g_in);
+                    }
+
+                    if (!lexbuf_push(&buf, '"')) {
+                        lexbuf_free(&buf);
+                        return INTERNAL_ERROR;
+                    }
+                    continue;
+                }
+            }
+
+            case STATE_COMMENT_LINE: {
+                if (curr_ch == EOF) {
+                    out->type = TOKEN_EOF;
+                    last_significant_token = TOKEN_EOF;
                     lexbuf_free(&buf);
                     return NO_ERROR;
-                } else {
-                    if (ending_control2 != EOF) {
-                        ungetc(ending_control2, g_in);
+                }
+
+                if (curr_ch == '\n') {
+                    if (g_first_token) {
+                        g_first_token = 0;
+                        // Prehltni EOL a pokračuj
+                        int look = fgetc(g_in);
+                        while (look == '\n') {
+                            look = fgetc(g_in);
+                        }
+                        if (look != EOF) {
+                            ungetc(look, g_in);
+                        }
+                        state = STATE_START;
+                        continue;
                     }
 
-                    if (!lexbuf_push(&buf, '"') || !lexbuf_push(&buf, '"')) {
+                    // Normálne spracovanie EOL
+                    if (rule == EOL_REQUIRED) {
+                        int look = fgetc(g_in);
+                        while (look == '\n') {
+                            look = fgetc(g_in);
+                        }
+                        if (look != EOF) {
+                            ungetc(look, g_in);
+                        }
+
+                        out->type = TOKEN_EOL;
+                        last_significant_token = TOKEN_EOL;
                         lexbuf_free(&buf);
-                        return INTERNAL_ERROR;
-                    }
-                    continue;
-                }
-            } else {
-                if (ending_control1 != EOF) {
-                    ungetc(ending_control1, g_in);
-                }
+                        return NO_ERROR;
+                    } else {
+                        int look = fgetc(g_in);
+                        while (look == '\n') {
+                            look = fgetc(g_in);
+                        }
+                        if (look != EOF) {
+                            ungetc(look, g_in);
+                        }
 
-                if (!lexbuf_push(&buf, '"')) {
-                    lexbuf_free(&buf);
-                    return INTERNAL_ERROR;
+                        state = STATE_START;
+                        continue;
+                    }
                 }
                 continue;
             }
-        }
 
-        case STATE_COMMENT_LINE: {
-            if (curr_ch == EOF) { 
-                out->type = TOKEN_EOF;
-                last_significant_token = TOKEN_EOF;
-                lexbuf_free(&buf);
-                return NO_ERROR;
-            }
-            
-            if (curr_ch == '\n') {
-                if (g_first_token) {
-                    g_first_token = 0; 
-                    // Prehltni EOL a pokračuj
-                    int look = fgetc(g_in);
-                    while (look == '\n') {
-                        look = fgetc(g_in);
-                    }
-                    if (look != EOF) {
-                        ungetc(look, g_in);
-                    }
-                    state = STATE_START;
-                    continue;
+            // OPRAVA 2: STATE_COMMENT_BLOCK
+            case STATE_COMMENT_BLOCK: {
+                if (curr_ch == EOF) {
+                    // Neukonceny comment blok
+                    out->type = TOKEN_INVALID;
+                    lexbuf_free(&buf);
+                    exit(LEXICAL_ERROR);
                 }
-                
-                // Normálne spracovanie EOL
-                if (rule == EOL_REQUIRED) {
-                    int look = fgetc(g_in);
-                    while (look == '\n') {
-                        look = fgetc(g_in);
-                    }
-                    if (look != EOF) {
-                        ungetc(look, g_in);
-                    }
-                    
-                    out->type = TOKEN_EOL; 
-                    last_significant_token = TOKEN_EOL;
-                    lexbuf_free(&buf); 
-                    return NO_ERROR; 
-                } else {
-                    int look = fgetc(g_in);
-                    while (look == '\n') { 
-                        look = fgetc(g_in);
-                    }
-                    if (look != EOF) {
-                        ungetc(look, g_in);
-                    }
-                    
-                    state = STATE_START;
-                    continue;
-                }        
-            }   
-            continue; 
-        }
 
-        // OPRAVA 2: STATE_COMMENT_BLOCK
-        case STATE_COMMENT_BLOCK: {
-             if (curr_ch == EOF) {
-                                                                // Neukonceny comment blok
+                if (curr_ch == '/') {
+                    int next_ch = fgetc(g_in);
+                    if (next_ch == '*') {
+                        nest++;  // vnor.
+                        continue;
+                    }
+                    if (next_ch != EOF) {
+                        ungetc(next_ch, g_in);
+                    }
+                    continue;  // pokračuj v čítaní komentára
+                }
+
+                if (curr_ch == '*') {
+                    int next_ch = fgetc(g_in);
+                    if (next_ch == '/') {
+                        nest--;  // koniec urovne
+                        if (nest == 0) {
+                            state = STATE_START;
+                        }
+                        continue;
+                    }
+                    if (next_ch != EOF) {
+                        ungetc(next_ch, g_in);
+                    }
+                    continue;  // pokračuj v čítaní komentára
+                }
+
+                // Akýkoľvek iný znak - ignoruj a pokračuj
+                continue;
+            }
+
+            default:
                 out->type = TOKEN_INVALID;
                 lexbuf_free(&buf);
                 exit(LEXICAL_ERROR);
-            } 
-            
-            if (curr_ch == '/') {
-                int next_ch = fgetc(g_in);
-                if (next_ch == '*') {
-                    nest++;                                        // vnor.
-                    continue;
-                }
-                if (next_ch != EOF) {
-                    ungetc(next_ch, g_in);
-                }
-                continue;  // pokračuj v čítaní komentára
-            } 
-            
-            if (curr_ch == '*') {
-                int next_ch = fgetc(g_in);
-                if (next_ch == '/') {
-                    nest--;                                     // koniec urovne
-                    if (nest == 0) {
-                        state = STATE_START;  
-                    }
-                    continue;
-                }
-                if (next_ch != EOF) {
-                    ungetc(next_ch, g_in);
-                }
-                continue;  // pokračuj v čítaní komentára
-            }
-            
-            // Akýkoľvek iný znak - ignoruj a pokračuj
-            continue;
-        }
-
-        default:
-            out->type = TOKEN_INVALID; 
-            lexbuf_free(&buf); 
-            exit(LEXICAL_ERROR);
         }
     }
 }
