@@ -1,5 +1,6 @@
 // Řešení IFJ, 23.9.2025
 // Autor: Andrej Vadovsky,xvadova00,FIT
+// Projekt: Implementácia tabulky symbolov
 // htab.h -- rozhraní knihovny htab (řešení IJC-DU2)
 // Licence: žádná (Public domain)
 

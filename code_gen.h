@@ -1,5 +1,5 @@
 // - - - ------------------- codegen.h -------------------- - - -
-// Projekt: Implementácia kompilátoru
+// Projekt: Implementácia generátoru kódu
 // Autor: Andrej Vadovsky (xvadova00)
 //
 

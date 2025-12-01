@@ -1,5 +1,5 @@
 // - - - ------------------- symtable.c -------------------- - - -
-// Projekt: Implementácia kompilátoru
+// Projekt: Implementácia tabulky symbolov
 // Autor: Andrej Vadovsky
 // Prevzaté a prerobené z IJC
 //
