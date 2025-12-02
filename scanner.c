@@ -490,6 +490,10 @@ error_code set_string_from_buf(Token *out, const lexeme_buffer *buf) {          
                 }
 
                 unsigned char byte = (unsigned char)((upper4bits << 4) | lower4bits);           //Zloženie dekódovaného bajtu
+                if (byte > 127){
+                    free(decoded)
+                    exit(LEXICAL_ERROR)
+                }
                 decoded[decoded_len++] = (char)byte;
                 i+=2;
                 break;
