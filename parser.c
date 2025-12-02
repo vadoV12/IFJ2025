@@ -1014,7 +1014,7 @@ static Ast *parseStatement(Parser *p) {
             if (accept(p, TOKEN_ASSIGN)) {
                 Ast *expr = parseExpression(p);
 
-                DataType inferredType = inferTypeFromExpression(p, expr);
+                DataType inferredType = infer_type_from_expression(p, expr);
                 Symbol *current = p->symbolTable.symbols;
                 while (current != NULL) {
                     if (current->symType == SYM_VARIABLE && strcmp(current->name, varName) == 0) {
@@ -1261,7 +1261,7 @@ static Ast *parseStatement(Parser *p) {
                 Symbol *symbolToUpdate = p->symbolTable.symbols;
                 while (symbolToUpdate != NULL) {
                     if (symbolToUpdate->symType == SYM_VARIABLE && strcmp(symbolToUpdate->name, name) == 0) {
-                        /*DataType newType = inferTypeFromExpression(p, expr);
+                        /*DataType newType = infer_type_from_expression(p, expr);
 
                         if (newType != TYPE_UNKNOWN) {
                             printf("DEBUG: Updating symbol '%s' type from %d to %d\n",
