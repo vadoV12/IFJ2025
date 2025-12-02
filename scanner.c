@@ -486,13 +486,13 @@ error_code set_string_from_buf(Token *out, const lexeme_buffer *buf) {          
 
                 if (upper4bits < 0 || lower4bits < 0) {
                     free(decoded);
-                   exit(LEXICAL_ERROR);
+                    exit(LEXICAL_ERROR);
                 }
 
                 unsigned char byte = (unsigned char)((upper4bits << 4) | lower4bits);           //Zloženie dekódovaného bajtu
                 if (byte > 127){
-                    free(decoded)
-                    exit(LEXICAL_ERROR)
+                    free(decoded);
+                    exit(LEXICAL_ERROR);
                 }
                 decoded[decoded_len++] = (char)byte;
                 i+=2;

@@ -95,7 +95,6 @@ void token_free(Token *t);
 const char *scanner_last_error(void);
 
 // Debug vypis jedn. tokenu
-//void print_token(const Token *t);
 
 error_code handle_keywords(Token *out);
 
