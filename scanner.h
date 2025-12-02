@@ -1,6 +1,8 @@
 // - - - ----------- scanner.h -------------- - - -
-// Author: Boris Nicolas Dráb (xdrabbo00)
+// Projekt: Implementácia kompilátora pre jazyk IFJ25.
+// Autor: Boris Nicolas Dráb (xdrabbo00)
 //
+// Hlavičkový súbor lexikálnej analýzy
 
 #pragma once
 
