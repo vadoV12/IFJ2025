@@ -1,9 +1,28 @@
-// - - - ---------------- semantic.c -------------------- - - -
-// Project: Implementation of a compiler for the IFJ25 language
-// Author: Filip Krajcovic (xkrajcf00)
+/**
+ * @file semantic.c
+ * @brief Implementacia semantickej analyzy pre IFJ25
+ * 
+ * Tento modul vykonava semanticke kontroly AST stromu, ktory bol vytvoreny
+ * parserom.
+ * - Kontrola typovej kompatibility pri operaciach a priradeniach
+ * - Overenie existencie a spravneho pouzivania premennych a funkcii
+ * - Kontrolu poctu a typov parametrov pri volaniach funkcii
+ * - Overenie vstavaných funkcii (built-in functions)
+ * 
+ * @author Filip Krajcovic (xkrajcf00)
+ */
 
 #include "semantic.h"
 
+/**
+ * @brief Hlada symbol v tabulke symbolov podla mena
+ * 
+ * Prehladava linearny zoznam symbolov a vracia prvy symbol s danym menom.
+ * 
+ * @param p Ukazatel na parser obsahujuci tabulku symbolov
+ * @param name Nazov hladaneho symbolu
+ * @return Symbol* Ukazatel na najdeny symbol, NULL ak neexistuje
+ */
 static Symbol *find_symbol(Parser *p, const char *name) {
     Symbol *current = p->symbolTable.symbols;
     while (current != NULL) {
@@ -15,10 +34,24 @@ static Symbol *find_symbol(Parser *p, const char *name) {
     return NULL;
 }
 
+/**
+ * @brief Hlada funkciu s presnym poctom parametrov
+ * 
+ * Hlada funkciu, getter alebo setter v tabulke symbolov, ktory ma presne
+ * zadany pocet parametrov. Rozlisuje medzi:
+ * - Getter (0 parametrov)
+ * - Setter (1 parameter)
+ * - Bezna funkcia (presny pocet parametrov)
+ * 
+ * @param p Ukazatel na parser obsahujuci tabulku symbolov
+ * @param name Nazov hladanej funkcie
+ * @param argCount Pozadovany pocet argumentov
+ * @return Symbol* Ukazatel na zodpovedajuci symbol, NULL ak nebola najdena zhoda
+ */
 static Symbol *find_function_with_params(Parser *p, const char *name, int argCount) {
     Symbol *getter = NULL;
     Symbol *setter = NULL;
-    Symbol *function = NULL;
+    Symbol *function = NULL;    
 
     Symbol *current = p->symbolTable.symbols;
 
@@ -117,6 +150,7 @@ DataType inferTypeFromExpression(Parser *p, Ast *expr) {
                 current = current->next;
             }
 
+            // Spracovanie vstavanych funkcii (built-in)
             const char *n = expr->ast.ex_func_call.name;
             if (strcmp(n, "Ifj.write") == 0 || strcmp(n, "write") == 0)
                 return TYPE_NULL;
@@ -152,6 +186,7 @@ DataType inferTypeFromExpression(Parser *p, Ast *expr) {
 
             switch (expr->ast.ex_binop.op) {
             case TOKEN_PLUS: {
+                // Konkatenacia stringov alebo scitanie cisel
                 if (leftType == TYPE_STRING && rightType == TYPE_STRING)
                     return TYPE_STRING;
                 if (leftType == TYPE_NUM && rightType == TYPE_NUM)
@@ -159,6 +194,7 @@ DataType inferTypeFromExpression(Parser *p, Ast *expr) {
                 return TYPE_DYNAMIC;
             }
             case TOKEN_MUL: {
+                // Nasobenie stringu cislom alebo cisel
                 if (leftType == TYPE_STRING && rightType == TYPE_NUM)
                     return TYPE_STRING;
                 if (leftType == TYPE_NUM && rightType == TYPE_NUM)
@@ -167,6 +203,7 @@ DataType inferTypeFromExpression(Parser *p, Ast *expr) {
             }
                 case TOKEN_MINUS:
                 case TOKEN_DIV:
+                    // Aritmeticke operacie vzdy vraciaju cislo
                     return TYPE_NUM;
 
                 case TOKEN_EQ:
@@ -176,6 +213,7 @@ DataType inferTypeFromExpression(Parser *p, Ast *expr) {
                 case TOKEN_GT:
                 case TOKEN_GE:
                 case TOKEN_KW_IS:
+                    // Porovnavanie vzdy vracia boolean
                     return TYPE_BOOL;
 
         default:
@@ -190,14 +228,32 @@ DataType inferTypeFromExpression(Parser *p, Ast *expr) {
     }
 }
 
+/**
+ * @brief Kontroluje ci je typ numerickeho charakteru
+ * 
+ * @param type Typ na kontrolu
+ * @return true ak je typ NUM, DYNAMIC alebo UNKNOWN
+ */
 static bool is_numeric_type(DataType type) {
     return type == TYPE_NUM || type == TYPE_DYNAMIC || type == TYPE_UNKNOWN;
 }
 
+/**
+ * @brief Kontroluje ci je typ stringoveho charakteru
+ * 
+ * @param type Typ na kontrolu
+ * @return true ak je typ STRING, DYNAMIC alebo UNKNOWN
+ */
 static bool is_string_type(DataType type) {
     return type == TYPE_STRING || type == TYPE_DYNAMIC || type == TYPE_UNKNOWN;
 }
 
+/**
+ * @brief Kontroluje ci je AST uzol celociselny literal
+ * 
+ * @param node AST uzol na kontrolu
+ * @return true ak je uzol celociselny literal (bez desatinnej casti)
+ */
 static bool is_integer_literal(Ast *node) {
     if (node == NULL)
         return false;
@@ -210,8 +266,18 @@ static bool is_integer_literal(Ast *node) {
     return false;
 }
 
-static error_code check_builtin_function(Parser *p, const char *funcName,
-                                                                                 AstList *args) {
+/**
+ * @brief Kontroluje volanie vstavanej funkcie (built-in)
+ * 
+ * Overuje pocet a typy argumentov pre vstavane funkcie ako read_str,
+ * read_num, write, floor, length, substring, strcmp, ord, chr, str.
+ * 
+ * @param p Ukazatel na parser s tabulkou symbolov
+ * @param funcName Nazov vstavanej funkcie
+ * @param args Zoznam argumentov pri volani
+ * @return error_code NO_ERROR ak je volanie spravne, prislusny error kod inak
+ */
+static error_code check_builtin_function(Parser *p, const char *funcName, AstList *args) {
     int argCount = 0;
     AstList *arg = args;
     while (arg != NULL) {
@@ -224,6 +290,7 @@ static error_code check_builtin_function(Parser *p, const char *funcName,
         baseName = funcName + 4;
     }
 
+    // read_str() - bez parametrov, vracia string
     if (strcmp(baseName, "read_str") == 0) {
         if (argCount != 0) {
             return STATIC_SEM_PARAM_ERROR;
@@ -231,6 +298,7 @@ static error_code check_builtin_function(Parser *p, const char *funcName,
         return NO_ERROR;
     }
 
+    // read_num() - bez parametrov, vracia cislo
     if (strcmp(baseName, "read_num") == 0) {
         if (argCount != 0) {
             return STATIC_SEM_PARAM_ERROR;
@@ -238,6 +306,7 @@ static error_code check_builtin_function(Parser *p, const char *funcName,
         return NO_ERROR;
     }
 
+    // write(x) - jeden parameter lubovolneho typu
     if (strcmp(baseName, "write") == 0) {
         if (argCount != 1) {
             return STATIC_SEM_PARAM_ERROR;
@@ -245,6 +314,7 @@ static error_code check_builtin_function(Parser *p, const char *funcName,
         return NO_ERROR;
     }
 
+    // floor(x) - jeden numerickey parameter
     if (strcmp(baseName, "floor") == 0) {
         if (argCount != 1) {
             return STATIC_SEM_PARAM_ERROR;
@@ -258,16 +328,10 @@ static error_code check_builtin_function(Parser *p, const char *funcName,
             return NO_ERROR;
         }
 
-        return STATIC_SEM_PARAM_ERROR;
+        return STATIC_SEM_COMPATIBILITY_ERROR;
     }
 
-    if (strcmp(baseName, "str") == 0) {
-        if (argCount != 1) {
-            return STATIC_SEM_PARAM_ERROR;
-        }
-        return NO_ERROR;
-    }
-
+    // length(s) - jeden stringovy parameter
     if (strcmp(baseName, "length") == 0) {
         if (argCount != 1) {
             return STATIC_SEM_PARAM_ERROR;
@@ -281,204 +345,168 @@ static error_code check_builtin_function(Parser *p, const char *funcName,
             return NO_ERROR;
         }
 
-        return STATIC_SEM_PARAM_ERROR;
+        return STATIC_SEM_COMPATIBILITY_ERROR;
     }
 
+    // substring(s, i, j) - string a dve celociselne hodnoty
     if (strcmp(baseName, "substring") == 0) {
         if (argCount != 3) {
             return STATIC_SEM_PARAM_ERROR;
         }
 
-        Ast *param1 = args->node;
-        Ast *param2 = args->next->node;
-        Ast *param3 = args->next->next->node;
+        Ast *str_param = args->node;
+        Ast *i_param = args->next->node;
+        Ast *j_param = args->next->next->node;
 
-        DataType type1 = inferTypeFromExpression(p, param1);
-        DataType type2 = inferTypeFromExpression(p, param2);
-        DataType type3 = inferTypeFromExpression(p, param3);
-
-        if (type1 != TYPE_STRING && type1 != TYPE_DYNAMIC &&
-                type1 != TYPE_UNKNOWN) {
-            return STATIC_SEM_PARAM_ERROR;
+        DataType strType = inferTypeFromExpression(p, str_param);
+        if (strType != TYPE_STRING && strType != TYPE_DYNAMIC &&
+                strType != TYPE_UNKNOWN) {
+            return STATIC_SEM_COMPATIBILITY_ERROR;
         }
 
-        if (type2 != TYPE_NUM && type2 != TYPE_DYNAMIC && type2 != TYPE_UNKNOWN) {
-            return STATIC_SEM_PARAM_ERROR;
+        if (!is_integer_literal(i_param)) {
+            return STATIC_SEM_COMPATIBILITY_ERROR;
         }
 
-        if (type3 != TYPE_NUM && type3 != TYPE_DYNAMIC && type3 != TYPE_UNKNOWN) {
-            return STATIC_SEM_PARAM_ERROR;
-        }
-
-        if (is_integer_literal(param2) == false && param2->type == AST_EX_NUM) {
-            return STATIC_SEM_PARAM_ERROR;
-        }
-
-        if (is_integer_literal(param3) == false && param3->type == AST_EX_NUM) {
-            return STATIC_SEM_PARAM_ERROR;
+        if (!is_integer_literal(j_param)) {
+            return STATIC_SEM_COMPATIBILITY_ERROR;
         }
 
         return NO_ERROR;
     }
 
+    // strcmp(s1, s2) - dva stringove parametre
     if (strcmp(baseName, "strcmp") == 0) {
         if (argCount != 2) {
             return STATIC_SEM_PARAM_ERROR;
         }
 
-        Ast *param1 = args->node;
-        Ast *param2 = args->next->node;
+        Ast *s1 = args->node;
+        Ast *s2 = args->next->node;
 
-        DataType type1 = inferTypeFromExpression(p, param1);
-        DataType type2 = inferTypeFromExpression(p, param2);
+        DataType s1Type = inferTypeFromExpression(p, s1);
+        DataType s2Type = inferTypeFromExpression(p, s2);
 
-        if (type1 != TYPE_STRING && type1 != TYPE_DYNAMIC &&
-                type1 != TYPE_UNKNOWN) {
-            return STATIC_SEM_PARAM_ERROR;
-        }
+        bool s1Valid =
+                (s1Type == TYPE_STRING || s1Type == TYPE_DYNAMIC || s1Type == TYPE_UNKNOWN);
+        bool s2Valid =
+                (s2Type == TYPE_STRING || s2Type == TYPE_DYNAMIC || s2Type == TYPE_UNKNOWN);
 
-        if (type2 != TYPE_STRING && type2 != TYPE_DYNAMIC &&
-                type2 != TYPE_UNKNOWN) {
-            return STATIC_SEM_PARAM_ERROR;
+        if (!s1Valid || !s2Valid) {
+            return STATIC_SEM_COMPATIBILITY_ERROR;
         }
 
         return NO_ERROR;
     }
 
+    // ord(s, i) - string a celociselny index
     if (strcmp(baseName, "ord") == 0) {
         if (argCount != 2) {
             return STATIC_SEM_PARAM_ERROR;
         }
 
-        Ast *param1 = args->node;
-        Ast *param2 = args->next->node;
+        Ast *str_param = args->node;
+        Ast *i_param = args->next->node;
 
-        DataType type1 = inferTypeFromExpression(p, param1);
-        DataType type2 = inferTypeFromExpression(p, param2);
-
-        if (type1 != TYPE_STRING && type1 != TYPE_DYNAMIC &&
-                type1 != TYPE_UNKNOWN) {
-            return STATIC_SEM_PARAM_ERROR;
+        DataType strType = inferTypeFromExpression(p, str_param);
+        if (strType != TYPE_STRING && strType != TYPE_DYNAMIC &&
+                strType != TYPE_UNKNOWN) {
+            return STATIC_SEM_COMPATIBILITY_ERROR;
         }
 
-        if (type2 != TYPE_NUM && type2 != TYPE_DYNAMIC && type2 != TYPE_UNKNOWN) {
-            return STATIC_SEM_PARAM_ERROR;
-        }
-
-        if (is_integer_literal(param2) == false && param2->type == AST_EX_NUM) {
-            return STATIC_SEM_PARAM_ERROR;
+        if (!is_integer_literal(i_param)) {
+            return STATIC_SEM_COMPATIBILITY_ERROR;
         }
 
         return NO_ERROR;
     }
 
+    // chr(i) - celociselny ASCII kod
     if (strcmp(baseName, "chr") == 0) {
         if (argCount != 1) {
             return STATIC_SEM_PARAM_ERROR;
         }
 
-        Ast *param = args->node;
-        DataType paramType = inferTypeFromExpression(p, param);
+        Ast *i_param = args->node;
 
-        if (paramType != TYPE_NUM && paramType != TYPE_DYNAMIC &&
-                paramType != TYPE_UNKNOWN) {
-            return STATIC_SEM_PARAM_ERROR;
-        }
-
-        if (is_integer_literal(param) == false && param->type == AST_EX_NUM) {
-            return STATIC_SEM_PARAM_ERROR;
+        if (!is_integer_literal(i_param)) {
+            return STATIC_SEM_COMPATIBILITY_ERROR;
         }
 
         return NO_ERROR;
     }
 
-    return NO_ERROR;
+    // str(x) - konverzia lubovolneho typu na string
+    if (strcmp(baseName, "str") == 0) {
+        if (argCount != 1) {
+            return STATIC_SEM_PARAM_ERROR;
+        }
+        return NO_ERROR;
+    }
+
+    return SEM_UNDEFINED_ERROR;
 }
 
 error_code check_binary_operation(Parser *p, int op, Ast *left, Ast *right) {
+    if (left == NULL || right == NULL)
+        return NO_ERROR;
+
     DataType leftType = inferTypeFromExpression(p, left);
     DataType rightType = inferTypeFromExpression(p, right);
 
-    if (left && left->type == AST_EX_FUNC_CALL) {
-        return NO_ERROR;
-    }
-    if (right && right->type == AST_EX_FUNC_CALL) {
-        return NO_ERROR;
-    }
+    // Scitanie: NUM + NUM alebo STRING + STRING
+    if (op == TOKEN_PLUS) {
+        bool leftIsNum = is_numeric_type(leftType);
+        bool rightIsNum = is_numeric_type(rightType);
+        bool leftIsStr = is_string_type(leftType);
+        bool rightIsStr = is_string_type(rightType);
 
-    if (op == TOKEN_PLUS || op == TOKEN_MINUS || op == TOKEN_MUL ||
-            op == TOKEN_DIV) {
-        if (op == TOKEN_PLUS) {
-            // PLUS: buď oba NUM alebo oba STRING
-            bool leftIsNum = is_numeric_type(leftType);
-            bool rightIsNum = is_numeric_type(rightType);
-            bool leftIsStr = is_string_type(leftType);
-            bool rightIsStr = is_string_type(rightType);
+        if ((leftIsNum && rightIsNum) || (leftIsStr && rightIsStr)) {
+            return NO_ERROR;
+        }
 
-            if ((leftType == TYPE_DYNAMIC || leftType == TYPE_UNKNOWN) &&
-                    (rightType == TYPE_DYNAMIC || rightType == TYPE_UNKNOWN)) {
-                return NO_ERROR;
-            }
-
-            // Povolené: NUM + NUM alebo STRING + STRING
-            if ((leftIsNum && rightIsNum) || (leftIsStr && rightIsStr)) {
-                return NO_ERROR;
-            }
-
-            // Zakázané: NUM + STRING alebo STRING + NUM (ale nie ak je jedno
-            // DYNAMIC/UNKNOWN)
-            if ((leftIsNum && rightIsStr) || (leftIsStr && rightIsNum)) {
-                // Ak je aspoň jeden DYNAMIC/UNKNOWN, povolíme
-                if (leftType == TYPE_DYNAMIC || leftType == TYPE_UNKNOWN ||
-                        rightType == TYPE_DYNAMIC || rightType == TYPE_UNKNOWN) {
-                    return NO_ERROR;
-                }
-                return STATIC_SEM_COMPATIBILITY_ERROR;
-            }
-
-            // Ak je aspoň jeden DYNAMIC/UNKNOWN, povolíme
-            if (leftType == TYPE_DYNAMIC || leftType == TYPE_UNKNOWN ||
-                    rightType == TYPE_DYNAMIC || rightType == TYPE_UNKNOWN) {
-                return NO_ERROR;
-            }
-
-            return STATIC_SEM_COMPATIBILITY_ERROR;
-
-        } else if (op == TOKEN_MUL) {
-            // MUL: NUM * NUM alebo STRING * NUM (ale NUM musí byť integer pre STRING
-            // * NUM)
-            if (is_numeric_type(leftType) && is_numeric_type(rightType)) {
-                return NO_ERROR;
-            }
-            if (is_string_type(leftType) && is_numeric_type(rightType)) {
-                // STRING * NUM: pravá strana musí byť integer literal alebo
-                // DYNAMIC/UNKNOWN
-                if (rightType == TYPE_DYNAMIC || rightType == TYPE_UNKNOWN) {
-                    return NO_ERROR;
-                }
-                // Musí byť integer literal
-                if (is_integer_literal(right)) {
-                    return NO_ERROR;
-                }
-                // Ak je to NUM ale nie integer literal, chyba
-                return STATIC_SEM_COMPATIBILITY_ERROR;
-            }
-            return STATIC_SEM_COMPATIBILITY_ERROR;
-
-        } else {
-            // MINUS, DIV: len NUM * NUM
-            if (is_numeric_type(leftType) && is_numeric_type(rightType)) {
-                return NO_ERROR;
-            }
+        if ((leftIsNum && rightIsStr) || (leftIsStr && rightIsNum)) {
             return STATIC_SEM_COMPATIBILITY_ERROR;
         }
+
+        return NO_ERROR;
     }
 
+    // Nasobenie: NUM * NUM alebo STRING * NUM
+    if (op == TOKEN_MUL) {
+        bool leftIsNum = is_numeric_type(leftType);
+        bool rightIsNum = is_numeric_type(rightType);
+        bool leftIsStr = is_string_type(leftType);
+
+        if (leftIsNum && rightIsNum) {
+            return NO_ERROR;
+        }
+
+        if (leftIsStr && rightIsNum) {
+            return NO_ERROR;
+        }
+
+        return STATIC_SEM_COMPATIBILITY_ERROR;
+    }
+
+    // Odcitanie a delenie: NUM - NUM, NUM / NUM
+    if (op == TOKEN_MINUS || op == TOKEN_DIV) {
+        bool leftIsNum = is_numeric_type(leftType);
+        bool rightIsNum = is_numeric_type(rightType);
+
+        if (!leftIsNum || !rightIsNum) {
+            return STATIC_SEM_COMPATIBILITY_ERROR;
+        }
+
+        return NO_ERROR;
+    }
+
+    // Porovnavania
     if (op == TOKEN_EQ || op == TOKEN_NEQ || op == TOKEN_LT || 
         op == TOKEN_LE || op == TOKEN_GT || op == TOKEN_GE) {
 
 
-        // EQ a NEQ: povolené pre ľubovoľné typy (aj NULL)
+        // EQ a NEQ: povolene pre lubovolne typy (aj NULL)
         if (op == TOKEN_EQ || op == TOKEN_NEQ) {
             return NO_ERROR;
         }
@@ -499,27 +527,28 @@ error_code check_binary_operation(Parser *p, int op, Ast *left, Ast *right) {
             bool leftIsStr = is_string_type(leftType);
             bool rightIsStr = is_string_type(rightType);
 
-            // Ak sú oba DYNAMIC/UNKNOWN, povolíme
+            // Ak su oba DYNAMIC/UNKNOWN, povolime
             if ((leftType == TYPE_DYNAMIC || leftType == TYPE_UNKNOWN) &&
                     (rightType == TYPE_DYNAMIC || rightType == TYPE_UNKNOWN)) {
                 return NO_ERROR;
             }
 
-            // Povolené: NUM op NUM alebo STRING op STRING
+            // Povolene: NUM op NUM alebo STRING op STRING
             if ((leftIsNum && rightIsNum) || (leftIsStr && rightIsStr)) {
                 return NO_ERROR;
             }
 
-            // Zakázané: miešanie NUM a STRING
+            // Zakazane: miesanie NUM a STRING
             if ((leftIsNum && rightIsStr) || (leftIsStr && rightIsNum)) {
                 return STATIC_SEM_COMPATIBILITY_ERROR;
             }
 
-            // Všetko ostatné je zakázané
+            // Vsetko ostatne je zakazane
             return STATIC_SEM_COMPATIBILITY_ERROR;
         }
     }
 
+    // Operator "is" - kontrola typu
     if (op == TOKEN_KW_IS) {
         if (right && right->type == AST_EX_TYPE) {
             return NO_ERROR;
@@ -546,11 +575,13 @@ error_code check_assignment_operation(Parser *p, const char *targetName, Ast *so
 
     Symbol *targetSym = find_symbol(p, targetName);
     if (!targetSym) {
+        // Specialne premenne zacinajuce "__" su ignorovane
         if (targetName && targetName[0] == '_' && targetName[1] == '_')
             return NO_ERROR;
         return SEM_UNDEFINED_ERROR;
     }
 
+    // Aktualizacia typu premennej
     targetSym->dataType = sourceType;
     return NO_ERROR;
 }
@@ -575,6 +606,16 @@ error_code check_parameter_count(Parser *p, const char *funcName, int argCount) 
     return STATIC_SEM_PARAM_ERROR;
 }
 
+/**
+ * @brief Rekurzivne kontroluje semanticku spravnost AST uzla
+ * 
+ * Hlavna rekurzivna funkcia pre prechod AST stromom. Pre kazdy typ uzla
+ * vykonava prislusne semanticke kontroly.
+ * 
+ * @param p Ukazatel na parser s tabulkou symbolov
+ * @param node AST uzol na kontrolu
+ * @return error_code NO_ERROR ak je vsetko v poriadku, prislusny error kod inak
+ */
 static error_code check_ast_node(Parser *p, Ast *node) {
     if (node == NULL)
         return NO_ERROR;
@@ -598,8 +639,7 @@ static error_code check_ast_node(Parser *p, Ast *node) {
     }
 
     case AST_ST_ASSIGN: {
-        error_code result = check_assignment_operation(p, node->ast.st_assign.name,
-                                                                                                     node->ast.st_assign.ex);
+        error_code result = check_assignment_operation(p, node->ast.st_assign.name, node->ast.st_assign.ex);
         if (result != NO_ERROR)
             return result;
         return check_ast_node(p, node->ast.st_assign.ex);

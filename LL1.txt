@@ -1,0 +1,70 @@
+Start                   -->   Prolog ClassDecl
+Prolog                  -->   EOLs TOKEN_KW_IMPORT EOLs TOKEN_STRING EOLs TOKEN_KW_FOR EOLs TOKEN_KW_IFJ TOKEN_EOL
+EOLs                    -->   ε
+EOLs                    -->   TOKEN_EOL EOLs
+ClassDecl               -->   TOKEN_KW_CLASS TOKEN_ID TOKEN_LBRACE EOLs Functions TOKEN_RBRACE
+Functions               -->   ε
+Functions               -->   FunctionOrEOL Functions
+FunctionOrEOL           -->   TOKEN_EOL
+FunctionOrEOL           -->   Function
+Function                -->   TOKEN_KW_STATIC TOKEN_ID FunctionRest
+FunctionRest            -->   RegularFunction
+FunctionRest            -->   Getter
+FunctionRest            -->   Setter
+RegularFunction         -->   TOKEN_LPAREN Parameters TOKEN_RPAREN Block EOLOpt
+Getter                  -->   Block EOLOpt
+Setter                  -->   TOKEN_ASSIGN TOKEN_LPAREN TOKEN_ID TOKEN_RPAREN Block EOLOpt
+Parameters              -->   ε
+Parameters              -->   ParameterList
+ParameterList           -->   TOKEN_ID MoreParams
+MoreParams              -->   ε
+MoreParams              -->   TOKEN_COMMA TOKEN_ID MoreParams
+Block                   -->   TOKEN_LBRACE EOLs Statements TOKEN_RBRACE EOLOpt
+Statements              -->   ε
+Statements              -->   StatementOrEOL Statements
+StatementOrEOL          -->   TOKEN_EOL
+StatementOrEOL          -->   Statement
+Statement               -->   Block
+Statement               -->   VariableDecl
+Statement               -->   IfStmt
+Statement               -->   WhileStmt
+Statement               -->   ReturnStmt
+Statement               -->   IfjCallStmt
+Statement               -->   FuncCallStmt_ID
+Statement               -->   FuncCallStmt_GID
+Statement               -->   FuncCallStmt_GID_DOT
+Statement               -->   GetterCallStmt_GID_DOT
+Statement               -->   Assignment_ID
+Statement               -->   Assignment_GID
+Statement               -->   Assignment_GID_DOT
+VariableDecl            -->   TOKEN_KW_VAR TOKEN_ID AssignOpt TOKEN_EOL
+AssignOpt               -->   ε
+AssignOpt               -->   TOKEN_ASSIGN Expression
+IfStmt                  -->   TOKEN_KW_IF TOKEN_LPAREN Expression TOKEN_RPAREN Block ElseOpt
+ElseOpt                 -->   ε
+ElseOpt                 -->   TOKEN_KW_ELSE Block
+WhileStmt               -->   TOKEN_KW_WHILE TOKEN_LPAREN Expression TOKEN_RPAREN Block
+ReturnStmt              -->   TOKEN_KW_RETURN ExprOpt ReturnEnd
+ExprOpt                 -->   ε
+ExprOpt                 -->   Expression
+ReturnEnd               -->   TOKEN_EOL
+ReturnEnd               -->   ε
+IfjCallStmt             -->   TOKEN_KW_IFJ IfjCall TOKEN_EOL
+IfjCall                 -->   TOKEN_DOT TOKEN_ID TOKEN_LPAREN Arguments TOKEN_RPAREN
+FuncCallStmt_ID         -->   TOKEN_ID TOKEN_LPAREN Arguments TOKEN_RPAREN TOKEN_EOL
+FuncCallStmt_GID        -->   TOKEN_GID TOKEN_LPAREN Arguments TOKEN_RPAREN TOKEN_EOL
+FuncCallStmt_GID_DOT    -->   TOKEN_GID TOKEN_DOT TOKEN_ID TOKEN_LPAREN Arguments TOKEN_RPAREN TOKEN_EOL
+GetterCallStmt_GID_DOT  -->   TOKEN_GID TOKEN_DOT TOKEN_ID TOKEN_EOL
+Assignment_ID           -->   TOKEN_ID TOKEN_ASSIGN Expression TOKEN_EOL
+Assignment_GID          -->   TOKEN_GID TOKEN_ASSIGN Expression TOKEN_EOL
+Assignment_GID_DOT      -->   TOKEN_GID TOKEN_DOT TOKEN_ID TOKEN_ASSIGN Expression TOKEN_EOL
+Expression              -->   PSA_Expression TernaryOpt
+TernaryOpt              -->   ε
+TernaryOpt              -->   TOKEN_QUESTION Expression TOKEN_COLON Expression
+Arguments               -->   ε
+Arguments               -->   ArgumentList
+ArgumentList            -->   Expression MoreArgs
+MoreArgs                -->   ε
+MoreArgs                -->   TOKEN_COMMA Expression MoreArgs
+EOLOpt                  -->   ε
+EOLOpt                  -->   TOKEN_EOL
