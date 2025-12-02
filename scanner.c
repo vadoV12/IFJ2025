@@ -282,7 +282,7 @@ static int hex_digit_to_value(unsigned char curr_ch) {
     } else if (curr_ch >= 'a' && curr_ch <='f') {
         return 10 + (int)(curr_ch - 'a');
     }
-    return -1;
+    exit(LEXICAL_ERROR);
 }
 //----------------------------------------------------
 
@@ -301,11 +301,11 @@ error_code set_int_from_buf(Token *out, const lexeme_buffer *buf) {             
         return INTERNAL_ERROR;
     }
     if (buf->length == 0) {
-        return LEXICAL_ERROR;
+       exit(LEXICAL_ERROR);
     }
 
     if (buf->data[0] == '0' && buf->length > 1) {
-        return LEXICAL_ERROR;
+       exit(LEXICAL_ERROR);
     }
 
     char *lexeme_copy = lexbuf_to_str(buf);
@@ -316,7 +316,7 @@ error_code set_int_from_buf(Token *out, const lexeme_buffer *buf) {             
     for (size_t index = 0; index < buf->length; ++index) {
         if(!isdigit((unsigned char)buf->data[index])) {
             free(lexeme_copy);
-            return LEXICAL_ERROR;
+           exit(LEXICAL_ERROR);
         }
     }
 
@@ -328,7 +328,7 @@ error_code set_int_from_buf(Token *out, const lexeme_buffer *buf) {             
 
     if (errno == ERANGE || end == lexeme_copy || *end != '\0' || val < 0) {
         free(lexeme_copy);
-        return LEXICAL_ERROR;
+       exit(LEXICAL_ERROR);
     }
 
     out->type = TOKEN_INT;
@@ -342,7 +342,7 @@ error_code set_float_from_buf(Token *out, const lexeme_buffer *buf) {           
         return INTERNAL_ERROR;
     }
     if (buf->length == 0) {
-        return LEXICAL_ERROR;
+       exit(LEXICAL_ERROR);
     }
 
     char *lexeme_copy = lexbuf_to_str(buf);
@@ -366,7 +366,7 @@ error_code set_float_from_buf(Token *out, const lexeme_buffer *buf) {           
 
     if (!has_digit || !has_point_or_exp) {
         free(lexeme_copy);
-        return LEXICAL_ERROR;
+       exit(LEXICAL_ERROR);
     }
 
     const char *pos = lexeme_copy;                                                                //Rozparsuj 
@@ -395,7 +395,7 @@ error_code set_float_from_buf(Token *out, const lexeme_buffer *buf) {           
 
     if (int_len == 0 && frac_len == 0) {
         free(lexeme_copy);
-        return LEXICAL_ERROR;
+       exit(LEXICAL_ERROR);
     }
 
     if (*pos == 'e' || *pos == 'E') {                                                               // Exponent
@@ -412,13 +412,13 @@ error_code set_float_from_buf(Token *out, const lexeme_buffer *buf) {           
         }
         if (exp_digits == 0) {
             free(lexeme_copy);
-            return LEXICAL_ERROR;
+           exit(LEXICAL_ERROR);
         }
     }
 
     if(*pos != '\0') {
         free(lexeme_copy);
-        return LEXICAL_ERROR;
+       exit(LEXICAL_ERROR);
     }
 
     errno = 0;
@@ -426,7 +426,7 @@ error_code set_float_from_buf(Token *out, const lexeme_buffer *buf) {           
     double val = strtod(lexeme_copy, &end);
     if (errno == ERANGE || end == lexeme_copy || *end != '\0') {
         free(lexeme_copy);
-        return LEXICAL_ERROR;
+       exit(LEXICAL_ERROR);
     }
 
     out->type = TOKEN_FLOAT;
@@ -455,7 +455,7 @@ error_code set_string_from_buf(Token *out, const lexeme_buffer *buf) {          
         if (c != '\\') {
             if (c <= 31) {
                 free(decoded);
-                return LEXICAL_ERROR;
+               exit(LEXICAL_ERROR);
             }
             decoded[decoded_len++] = c;
             continue;
@@ -463,7 +463,7 @@ error_code set_string_from_buf(Token *out, const lexeme_buffer *buf) {          
 
         if (i + 1 >= src_len ) {
             free(decoded);
-            return LEXICAL_ERROR;
+           exit(LEXICAL_ERROR);
         }
 
         char escape_char = src[++i];
@@ -478,7 +478,7 @@ error_code set_string_from_buf(Token *out, const lexeme_buffer *buf) {          
             case 'x': {                                                                 //   Dve hex číslice                                              
                 if (i + 2 >= src_len) {
                     free(decoded);
-                    return LEXICAL_ERROR;
+                   exit(LEXICAL_ERROR);
                 }
 
                 int upper4bits = hex_digit_to_value((unsigned char)src[i+1]);           // Získanie hodnôt z hexadecimálnych číslic
@@ -486,7 +486,7 @@ error_code set_string_from_buf(Token *out, const lexeme_buffer *buf) {          
 
                 if (upper4bits < 0 || lower4bits < 0) {
                     free(decoded);
-                    return LEXICAL_ERROR;
+                   exit(LEXICAL_ERROR);
                 }
 
                 unsigned char byte = (unsigned char)((upper4bits << 4) | lower4bits);           //Zloženie dekódovaného bajtu
@@ -497,7 +497,7 @@ error_code set_string_from_buf(Token *out, const lexeme_buffer *buf) {          
                 
                 default:
                     free(decoded);
-                    return LEXICAL_ERROR;
+                   exit(LEXICAL_ERROR);
             }
         }
 
@@ -528,21 +528,21 @@ error_code set_identifier_from_buf(Token *out, const lexeme_buffer *buf) {      
         return INTERNAL_ERROR;
     }
     if (buf->length == 0) {
-        return LEXICAL_ERROR;
+       exit(LEXICAL_ERROR);
     }
 
     const char *lexeme_ptr = buf->data;
     size_t ident_len = buf->length;
 
     if (ident_len == 2 && lexeme_ptr[0] == '_' && lexeme_ptr[1] == '_') {                // Samotné "__" nie je platné 
-        return LEXICAL_ERROR;
+       exit(LEXICAL_ERROR);
     }  
 
     if (ident_len >= 3 && lexeme_ptr[0] == '_' && lexeme_ptr[1] == '_') {               //GID: "__" + to iste co pri ID ale (aspoň jeden znak po "__")
         for (size_t i = 2; i < ident_len; ++i) {
             unsigned char curr_ch = (unsigned char)lexeme_ptr[i];
             if (!(isalnum(curr_ch) || curr_ch == '_')) {
-                return LEXICAL_ERROR;
+               exit(LEXICAL_ERROR);
             }
         }
 
@@ -557,13 +557,13 @@ error_code set_identifier_from_buf(Token *out, const lexeme_buffer *buf) {      
     }
 
     if (!isalpha((unsigned char)lexeme_ptr[0])) {                               // ID: [A-Za-z_][A-Za-z0-9_]*
-        return LEXICAL_ERROR;
+       exit(LEXICAL_ERROR);
     }
     for (size_t i = 1; i < ident_len; ++i) {
         unsigned char curr_ch = (unsigned char)lexeme_ptr[i];
 
         if (!(isalnum(curr_ch) || curr_ch == '_')) {
-            return LEXICAL_ERROR;
+           exit(LEXICAL_ERROR);
         }
     }
 
@@ -885,7 +885,7 @@ error_code scanner_next(Token *out) {                                           
                 }
                 out->type = TOKEN_INVALID; 
                 lexbuf_free(&buf); 
-                return LEXICAL_ERROR;
+               exit(LEXICAL_ERROR);
             }
 
             if (curr_ch == '<') {
@@ -929,7 +929,7 @@ error_code scanner_next(Token *out) {                                           
             if (curr_ch == '&' || curr_ch == '|') {
                 out->type = TOKEN_INVALID;
                 lexbuf_free(&buf);
-                return LEXICAL_ERROR;
+               exit(LEXICAL_ERROR);
             }
 
             // Jednoprvkové tokeny
@@ -947,7 +947,7 @@ error_code scanner_next(Token *out) {                                           
                 default:
                     out->type = TOKEN_INVALID; 
                     lexbuf_free(&buf);
-                    return LEXICAL_ERROR;
+                   exit(LEXICAL_ERROR);
             }
             break;
 
@@ -998,7 +998,7 @@ error_code scanner_next(Token *out) {                                           
             if (buf.data[lexeme_len-1] == 'e' || buf.data[lexeme_len-1] == 'E') {             // Exponent bez číslice
                 lexbuf_free(&buf);
                 out->type = TOKEN_INVALID;
-                return LEXICAL_ERROR;
+               exit(LEXICAL_ERROR);
             }
             error_code status = set_int_from_buf(out, &buf);                            // Zostavenie celého INT tokenu z bufferu
             lexbuf_free(&buf);
@@ -1025,7 +1025,7 @@ error_code scanner_next(Token *out) {                                           
                 if (curr_ch != EOF) ungetc(curr_ch, g_in);
                 out->type = TOKEN_INVALID; 
                 lexbuf_free(&buf); 
-                return LEXICAL_ERROR;                                           // "0x" bez hex. časti
+               exit(LEXICAL_ERROR);                                           // "0x" bez hex. časti
             }
 
             if (isalpha((unsigned char)curr_ch) || curr_ch == '_') {
@@ -1034,7 +1034,7 @@ error_code scanner_next(Token *out) {                                           
                 }
                 out->type = TOKEN_INVALID; 
                 lexbuf_free(&buf); 
-                return LEXICAL_ERROR;
+               exit(LEXICAL_ERROR);
             }
 
             if (curr_ch != EOF) {
@@ -1055,7 +1055,7 @@ error_code scanner_next(Token *out) {                                           
                 free(lexeme_copy); 
                 lexbuf_free(&buf);
                 out->type = TOKEN_INVALID;
-                return LEXICAL_ERROR;
+               exit(LEXICAL_ERROR);
             }
 
             out->type = TOKEN_INT;
@@ -1110,7 +1110,7 @@ error_code scanner_next(Token *out) {                                           
             if (curr_ch == EOF || curr_ch == '\n') {
                 out->type = TOKEN_INVALID; 
                 lexbuf_free(&buf); 
-                return LEXICAL_ERROR;
+               exit(LEXICAL_ERROR);
             }
             if (escaped == 0 && curr_ch == '"') {                                     //
                 error_code status = set_string_from_buf(out, &buf);
@@ -1136,7 +1136,7 @@ error_code scanner_next(Token *out) {                                           
             if (curr_ch == EOF) {                                   // inak sa úvodzovky pridávaju do bufferu
                 out->type = TOKEN_INVALID;
                 lexbuf_free(&buf);
-                return LEXICAL_ERROR;
+               exit(LEXICAL_ERROR);
             }
 
             if (curr_ch != '"') {
@@ -1250,7 +1250,7 @@ error_code scanner_next(Token *out) {                                           
              if (curr_ch == EOF) {
                 out->type = TOKEN_INVALID;                          // Neukončený blokový komentár
                 lexbuf_free(&buf);
-                return LEXICAL_ERROR;
+               exit(LEXICAL_ERROR);
             } 
             
             if (curr_ch == '/') {
@@ -1286,7 +1286,7 @@ error_code scanner_next(Token *out) {                                           
         default:
             out->type = TOKEN_INVALID; 
             lexbuf_free(&buf);                                      // Uvoľníme dynamicky alokovaný obsah tokenu
-            return LEXICAL_ERROR;
+           exit(LEXICAL_ERROR);
         }
     }
 }
