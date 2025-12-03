@@ -215,37 +215,37 @@ struct Ast {
     } ast;
 };
 
-Ast *astNew(AstType type);
+Ast *ast_new(AstType type);
 
-Ast *astProgram(void);
+Ast *ast_program(void);
 
-Ast *astFunc(char *name, bool isStatic, int funtionDepth);
+Ast *ast_func(char *name, bool isStatic, int funtionDepth);
 
-Ast *astBlock(void);
+Ast *ast_block(void);
 
-Ast *astStVar(char *name);
-Ast *astStReturn(Ast *ex);
-Ast *astStIf(Ast *condition, Ast *ifBlock, Ast *elseBlock);
-Ast *astStWhile(Ast *condition, Ast *body);
-Ast *astStAssign(char *name, Ast *ex);
-Ast *astStEx(Ast *ex);
+Ast *ast_st_var(char *name);
+Ast *ast_st_return(Ast *ex);
+Ast *ast_st_if(Ast *condition, Ast *ifBlock, Ast *elseBlock);
+Ast *ast_st_while(Ast *condition, Ast *body);
+Ast *ast_st_assign(char *name, Ast *ex);
+Ast *ast_st_ex(Ast *ex);
 
-Ast *astExBool(bool value);
-Ast *astExNum(double value);
-Ast *astExString(char *value);
-Ast *astExId(char *name, int varDepth);
-Ast *astExGid(char *name);
-Ast *astExBinop(int op, Ast *left, Ast *right);
-Ast *astExNull(void);
-Ast *astExFuncCall(char *name, bool isGid, AstList *args);
+Ast *ast_ex_bool(bool value);
+Ast *ast_ex_num(double value);
+Ast *ast_ex_string(char *value);
+Ast *ast_ex_id(char *name, int varDepth);
+Ast *ast_ex_gid(char *name);
+Ast *ast_ex_binop(int op, Ast *left, Ast *right);
+Ast *ast_ex_null(void);
+Ast *ast_ex_func_call(char *name, bool isGid, AstList *args);
 Ast *ast_ex_type(AstTypeIs type);
-Ast *astExNeg(Ast *ex);
-Ast *astExTernary(Ast *condition, Ast *trueExpr, Ast *falseExpr);
+Ast *ast_ex_neg(Ast *ex);
+Ast *ast_ex_ternary(Ast *condition, Ast *trueExpr, Ast *falseExpr);
 
-Ast *astGetter(char *name, bool isStatic, int functionDepth, Ast *body);
-Ast *astSetter(char *name, bool isStatic, int functionDepth, char *param, Ast *body);
+Ast *ast_getter(char *name, bool isStatic, int functionDepth, Ast *body);
+Ast *ast_setter(char *name, bool isStatic, int functionDepth, char *param, Ast *body);
 
-AstList *astListAppend(AstList **head, Ast *node);
-void astFreeList(AstList *list);
-void astFree(Ast *node);
-void astPrint(const Ast *node, int indent);
+AstList *ast_list_append(AstList **head, Ast *node);
+void ast_free_list(AstList *list);
+void ast_free(Ast *node);
+void ast_print(const Ast *node, int indent);

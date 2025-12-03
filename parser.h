@@ -89,12 +89,12 @@ typedef struct Parser {
     int varDepth;
 } Parser;
 
-void parserInit(Parser *p);
+void parser_init(Parser *p);
 
-void parserFree(Parser *p);
+void parser_free(Parser *p);
 
 error_code parse(Parser *p);
 
-void printSymbolTable(Parser *p);
+void print_symbol_table(Parser *p);
 
 #endif

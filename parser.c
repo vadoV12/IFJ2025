@@ -27,41 +27,41 @@ struct Scope {
 
 // - - - - - - deklaracia funkcii - - - - - -
 
-static void initBuiltinFunctions(Parser *p);
-static void initSymbolTable(Parser *p);
-static void freeSymbolTable(Parser *p);
+static void init_builtin_functions(Parser *p);
+static void init_symbol_table(Parser *p);
+static void free_symbol_table(Parser *p);
 
-static bool addSymbol(Parser *p, const char *name, SymbolType symType, DataType dataType, bool isGlobal, bool isStatic, int paramCount,
+static bool add_symbol(Parser *p, const char *name, SymbolType symType, DataType dataType, bool isGlobal, bool isStatic, int paramCount,
                       Ast *definition);
 
-static error_code updateToken(Parser *p);
-static TokenType currentType(Parser *p);
+static error_code update_token(Parser *p);
+static TokenType current_type(Parser *p);
 
 static bool accept(Parser *p, TokenType type);
 static void expect(Parser *p, TokenType type);
 
-static void scopePush(Parser *p);
-static void scopePop(Parser *p);
-static bool scopeAddLocal(Parser *p, const char *name);
-static bool scopeFindAny(Parser *p, const char *name);
+static void scope_push(Parser *p);
+static void scope_pop(Parser *p);
+static bool scope_add_local(Parser *p, const char *name);
+static bool scope_find_any(Parser *p, const char *name);
 
-static bool globalAddVar(Parser *p, const char *name);
-static bool globalHasVar(Parser *p, const char *name);
+static bool global_add_var(Parser *p, const char *name);
+static bool global_has_var(Parser *p, const char *name);
 
-static bool funcAdd(Parser *p, const char *name, int paramCount);
+static bool func_add(Parser *p, const char *name, int paramCount);
 
-static void parseProlog(Parser *p);
-static void parseClass(Parser *p);
-static Ast *parseFunction(Parser *p);
-static Ast *parseRegularFunction(Parser *p, bool isStatic, char *name);
-static Ast *parseGetter(Parser *p, bool isStatic, char *name);
-static Ast *parseSetter(Parser *p, bool isStatic, char *name);
-static Ast *parseBlock(Parser *p);
-static Ast *parseStatement(Parser *p);
-static Ast *parseExpression(Parser *p);
-static Ast *parsePrimary(Parser *p);
-static Ast *parseTypeLiteral(Parser *p);
-static Ast *parseIfjCall(Parser *p);
+static void parse_prolog(Parser *p);
+static void parse_class(Parser *p);
+static Ast *parse_function(Parser *p);
+static Ast *parse_regular_function(Parser *p, bool isStatic, char *name);
+static Ast *parse_getter(Parser *p, bool isStatic, char *name);
+static Ast *parse_setter(Parser *p, bool isStatic, char *name);
+static Ast *parse_block(Parser *p);
+static Ast *parse_statement(Parser *p);
+static Ast *parse_expression(Parser *p);
+static Ast *parse_primary(Parser *p);
+static Ast *parse_type_literal(Parser *p);
+static Ast *parse_ifj_call(Parser *p);
 
 // - - - - - - definicia funkcii - - - - - -
 
@@ -73,50 +73,50 @@ static Ast *parseIfjCall(Parser *p);
 *
 * @param p Ukazovatel na strukturu Parser
 */
-static void initBuiltinFunctions(Parser *p) {
-    addSymbol(p, "Ifj.read_str", SYM_BUILTIN, TYPE_STRING, true, true, 0, NULL);
-    addSymbol(p, "Ifj.read_num", SYM_BUILTIN, TYPE_NUM, true, true, 0, NULL);
-    addSymbol(p, "Ifj.write", SYM_BUILTIN, TYPE_NULL, true, true, 1, NULL);
-    addSymbol(p, "Ifj.floor", SYM_BUILTIN, TYPE_NUM, true, true, 1, NULL);
-    addSymbol(p, "Ifj.str", SYM_BUILTIN, TYPE_STRING, true, true, 1, NULL);
-    addSymbol(p, "Ifj.length", SYM_BUILTIN, TYPE_NUM, true, true, 1, NULL);
-    addSymbol(p, "Ifj.substring", SYM_BUILTIN, TYPE_STRING, true, true, 3, NULL);
-    addSymbol(p, "Ifj.strcmp", SYM_BUILTIN, TYPE_NUM, true, true, 2, NULL);
-    addSymbol(p, "Ifj.ord", SYM_BUILTIN, TYPE_NUM, true, true, 2, NULL);
-    addSymbol(p, "Ifj.chr", SYM_BUILTIN, TYPE_STRING, true, true, 1, NULL);
+static void init_builtin_functions(Parser *p) {
+    add_symbol(p, "Ifj.read_str", SYM_BUILTIN, TYPE_STRING, true, true, 0, NULL);
+    add_symbol(p, "Ifj.read_num", SYM_BUILTIN, TYPE_NUM, true, true, 0, NULL);
+    add_symbol(p, "Ifj.write", SYM_BUILTIN, TYPE_NULL, true, true, 1, NULL);
+    add_symbol(p, "Ifj.floor", SYM_BUILTIN, TYPE_NUM, true, true, 1, NULL);
+    add_symbol(p, "Ifj.str", SYM_BUILTIN, TYPE_STRING, true, true, 1, NULL);
+    add_symbol(p, "Ifj.length", SYM_BUILTIN, TYPE_NUM, true, true, 1, NULL);
+    add_symbol(p, "Ifj.substring", SYM_BUILTIN, TYPE_STRING, true, true, 3, NULL);
+    add_symbol(p, "Ifj.strcmp", SYM_BUILTIN, TYPE_NUM, true, true, 2, NULL);
+    add_symbol(p, "Ifj.ord", SYM_BUILTIN, TYPE_NUM, true, true, 2, NULL);
+    add_symbol(p, "Ifj.chr", SYM_BUILTIN, TYPE_STRING, true, true, 1, NULL);
 
-    addSymbol(p, "write", SYM_BUILTIN, TYPE_NULL, true, true, 1, NULL);
-    addSymbol(p, "read_str", SYM_BUILTIN, TYPE_STRING, true, true, 0, NULL);
-    addSymbol(p, "read_num", SYM_BUILTIN, TYPE_NUM, true, true, 0, NULL);
-    addSymbol(p, "floor", SYM_BUILTIN, TYPE_NUM, true, true, 1, NULL);
-    addSymbol(p, "str", SYM_BUILTIN, TYPE_STRING, true, true, 1, NULL);
-    addSymbol(p, "length", SYM_BUILTIN, TYPE_NUM, true, true, 1, NULL);
-    addSymbol(p, "substring", SYM_BUILTIN, TYPE_STRING, true, true, 3, NULL);
-    addSymbol(p, "strcmp", SYM_BUILTIN, TYPE_NUM, true, true, 2, NULL);
-    addSymbol(p, "ord", SYM_BUILTIN, TYPE_NUM, true, true, 2, NULL);
-    addSymbol(p, "chr", SYM_BUILTIN, TYPE_STRING, true, true, 1, NULL);
+    add_symbol(p, "write", SYM_BUILTIN, TYPE_NULL, true, true, 1, NULL);
+    add_symbol(p, "read_str", SYM_BUILTIN, TYPE_STRING, true, true, 0, NULL);
+    add_symbol(p, "read_num", SYM_BUILTIN, TYPE_NUM, true, true, 0, NULL);
+    add_symbol(p, "floor", SYM_BUILTIN, TYPE_NUM, true, true, 1, NULL);
+    add_symbol(p, "str", SYM_BUILTIN, TYPE_STRING, true, true, 1, NULL);
+    add_symbol(p, "length", SYM_BUILTIN, TYPE_NUM, true, true, 1, NULL);
+    add_symbol(p, "substring", SYM_BUILTIN, TYPE_STRING, true, true, 3, NULL);
+    add_symbol(p, "strcmp", SYM_BUILTIN, TYPE_NUM, true, true, 2, NULL);
+    add_symbol(p, "ord", SYM_BUILTIN, TYPE_NUM, true, true, 2, NULL);
+    add_symbol(p, "chr", SYM_BUILTIN, TYPE_STRING, true, true, 1, NULL);
 
-    funcAdd(p, "Ifj.read_str", 0);
-    funcAdd(p, "Ifj.read_num", 0);
-    funcAdd(p, "Ifj.write", 1);
-    funcAdd(p, "Ifj.floor", 1);
-    funcAdd(p, "Ifj.str", 1);
-    funcAdd(p, "Ifj.length", 1);
-    funcAdd(p, "Ifj.substring", 3);
-    funcAdd(p, "Ifj.strcmp", 2);
-    funcAdd(p, "Ifj.ord", 2);
-    funcAdd(p, "Ifj.chr", 1);
+    func_add(p, "Ifj.read_str", 0);
+    func_add(p, "Ifj.read_num", 0);
+    func_add(p, "Ifj.write", 1);
+    func_add(p, "Ifj.floor", 1);
+    func_add(p, "Ifj.str", 1);
+    func_add(p, "Ifj.length", 1);
+    func_add(p, "Ifj.substring", 3);
+    func_add(p, "Ifj.strcmp", 2);
+    func_add(p, "Ifj.ord", 2);
+    func_add(p, "Ifj.chr", 1);
 
-    funcAdd(p, "write", 1);
-    funcAdd(p, "read_str", 0);
-    funcAdd(p, "read_num", 0);
-    funcAdd(p, "floor", 1);
-    funcAdd(p, "str", 1);
-    funcAdd(p, "length", 1);
-    funcAdd(p, "substring", 3);
-    funcAdd(p, "strcmp", 2);
-    funcAdd(p, "ord", 2);
-    funcAdd(p, "chr", 1);
+    func_add(p, "write", 1);
+    func_add(p, "read_str", 0);
+    func_add(p, "read_num", 0);
+    func_add(p, "floor", 1);
+    func_add(p, "str", 1);
+    func_add(p, "length", 1);
+    func_add(p, "substring", 3);
+    func_add(p, "strcmp", 2);
+    func_add(p, "ord", 2);
+    func_add(p, "chr", 1);
 }
 
 /** 
@@ -124,7 +124,7 @@ static void initBuiltinFunctions(Parser *p) {
 *
 * @param p Ukazovatel na strukturu Parser
 */
-static void initSymbolTable(Parser *p) {
+static void init_symbol_table(Parser *p) {
     p->symbolTable.symbols = NULL;
     p->symbolTable.count = 0;
 }
@@ -134,7 +134,7 @@ static void initSymbolTable(Parser *p) {
 *
 * @param p Ukazovatel na strukturu Parser
 */
-static void freeSymbolTable(Parser *p) {
+static void free_symbol_table(Parser *p) {
     Symbol *current = p->symbolTable.symbols;
     while (current != NULL) {
         Symbol *next = current->next;
@@ -191,7 +191,7 @@ static char *make_function_key_typed(const char *name, int paramCount, SymbolTyp
 * @param symType Typ symbolu (funkcia, getter, setter, builtin)
 * @return true, ak bola funkcia uspesne pridana, false ak uz existuje alebo pri chybe
 */
-static bool funcAddTyped(Parser *p, const char *name, int paramCount, SymbolType symType) {
+static bool func_add_typed(Parser *p, const char *name, int paramCount, SymbolType symType) {
     char *key = make_function_key_typed(name, paramCount, symType);
     if (!key) {
         p->error = INTERNAL_ERROR;
@@ -216,8 +216,8 @@ static bool funcAddTyped(Parser *p, const char *name, int paramCount, SymbolType
 * @param paramCount Pocet parametrov funkcie
 * @return true, ak bola funkcia uspesne pridana, false ak uz existuje alebo pri chybe
 */
-static bool funcAdd(Parser *p, const char *name, int paramCount) {
-    return funcAddTyped(p, name, paramCount, SYM_FUNCTION);
+static bool func_add(Parser *p, const char *name, int paramCount) {
+    return func_add_typed(p, name, paramCount, SYM_FUNCTION);
 }
 
 /**
@@ -235,7 +235,7 @@ static bool funcAdd(Parser *p, const char *name, int paramCount) {
 * @param definition Ukazovatel na AST uzol reprezentujuci definiciu symbolu
 * @return true, ak bol symbol uspesne pridany, inak false
 */
-static bool addSymbol(Parser *p, const char *name, SymbolType symType, DataType dataType, bool isGlobal, bool isStatic, int paramCount,
+static bool add_symbol(Parser *p, const char *name, SymbolType symType, DataType dataType, bool isGlobal, bool isStatic, int paramCount,
                       Ast *definition) {
     if (symType == SYM_FUNCTION || symType == SYM_BUILTIN || symType == SYM_GETTER || symType == SYM_SETTER) {
         Symbol *existing = p->symbolTable.symbols;
@@ -256,38 +256,38 @@ static bool addSymbol(Parser *p, const char *name, SymbolType symType, DataType 
         }
     }
 
-    Symbol *newSym = (Symbol *)calloc(1, sizeof(Symbol));
-    if (newSym == NULL) {
+    Symbol *new_sym = (Symbol *)calloc(1, sizeof(Symbol));
+    if (new_sym == NULL) {
         p->error = INTERNAL_ERROR;
         return false;
     }
 
-    newSym->name = func_strdup(name);
-    if (newSym->name == NULL) {
-        free(newSym);
+    new_sym->name = func_strdup(name);
+    if (new_sym->name == NULL) {
+        free(new_sym);
         p->error = INTERNAL_ERROR;
         return false;
     }
-    newSym->symType = symType;
-    newSym->dataType = dataType;
-    newSym->isGlobal = isGlobal;
-    newSym->isStatic = isStatic;
-    newSym->paramCount = paramCount;
+    new_sym->symType = symType;
+    new_sym->dataType = dataType;
+    new_sym->isGlobal = isGlobal;
+    new_sym->isStatic = isStatic;
+    new_sym->paramCount = paramCount;
 
     if (isGlobal) {
-        newSym->depth = 0;
+        new_sym->depth = 0;
     } else {
         if (symType == SYM_PARAMETER) {
-            newSym->depth = p->functionDepth;
+            new_sym->depth = p->functionDepth;
         } else {
-            newSym->depth = p->varDepth;
+            new_sym->depth = p->varDepth;
         }
-        newSym->functionDepth = p->functionDepth;
+        new_sym->functionDepth = p->functionDepth;
     }
 
-    newSym->definition = definition;
-    newSym->next = p->symbolTable.symbols;
-    p->symbolTable.symbols = newSym;
+    new_sym->definition = definition;
+    new_sym->next = p->symbolTable.symbols;
+    p->symbolTable.symbols = new_sym;
     p->symbolTable.count++;
     /*
            (symType == SYM_GETTER ? "getter" :
@@ -306,7 +306,7 @@ static bool addSymbol(Parser *p, const char *name, SymbolType symType, DataType 
 * @param p Ukazovatel na strukturu Parserr
 * @return Chybovy kod z enumeracie ::error_code
 */
-static error_code updateToken(Parser *p) {
+static error_code update_token(Parser *p) {
     token_free(&p->currentToken);
     error_code status = scanner_next(&p->currentToken);
 
@@ -331,7 +331,7 @@ static error_code updateToken(Parser *p) {
 * @param p Ukazovatel na strukturu Parser
 * @return Hodnota z enumeracie ::TokenType reprezentujuca typ aktualneho tokenu
 */
-static TokenType currentType(Parser *p) {
+static TokenType current_type(Parser *p) {
     return p->currentToken.type;
 }
 
@@ -350,11 +350,11 @@ static bool accept(Parser *p, TokenType type) {
         return false;
     }
 
-    if (currentType(p) != type) {
+    if (current_type(p) != type) {
         return false;
     }
 
-    error_code status = updateToken(p);
+    error_code status = update_token(p);
 
     if (status != NO_ERROR) {
         return false;
@@ -389,20 +389,20 @@ static void expect(Parser *p, TokenType type) {
 *
 * @param p Ukazovatel na strukturu Parser
 */
-static void scopePush(Parser *p) {
-    Scope *newScope = (Scope *)calloc(1, sizeof(Scope));
-    if (newScope == NULL) {
+static void scope_push(Parser *p) {
+    Scope *new_scope = (Scope *)calloc(1, sizeof(Scope));
+    if (new_scope == NULL) {
         p->error = INTERNAL_ERROR;
         return;
     }
-    newScope->locals = htab_init(1000);
-    if (newScope->locals == NULL) {
-        free(newScope);
+    new_scope->locals = htab_init(1000);
+    if (new_scope->locals == NULL) {
+        free(new_scope);
         p->error = INTERNAL_ERROR;
         return;
     }
-    newScope->parent = p->scopeTop;
-    p->scopeTop = newScope;
+    new_scope->parent = p->scopeTop;
+    p->scopeTop = new_scope;
 
     p->scopeDepth++;
     p->varDepth++;
@@ -416,7 +416,7 @@ static void scopePush(Parser *p) {
 *
 * @param p Ukazovatel na strukturu Parser
 */
-static void scopePop(Parser *p) {
+static void scope_pop(Parser *p) {
     if (p->scopeTop == NULL) {
         return;
     }
@@ -443,7 +443,7 @@ static void scopePop(Parser *p) {
 * @param name Nazov lokalnej premennej
 * @return true, ak bola lokalna premmenna uspesne pridana, inak false
 */
-static bool scopeAddLocal(Parser *p, const char *name) {
+static bool scope_add_local(Parser *p, const char *name) {
     if (p->scopeTop == NULL) {
         return false;
     }
@@ -461,7 +461,7 @@ static bool scopeAddLocal(Parser *p, const char *name) {
 * @param name Nazov lokalnej premennej
 * @return true, ak bola lokalna premmenna najdena, inak false
 */
-static bool scopeFindAny(Parser *p, const char *name) {
+static bool scope_find_any(Parser *p, const char *name) {
     for (Scope *s = p->scopeTop; s != NULL; s = s->parent) {
         if (htab_find(s->locals, name) != NULL) {
             return true;
@@ -477,7 +477,7 @@ static bool scopeFindAny(Parser *p, const char *name) {
 * @param name Nazov globalnej premennej
 * @return true, ak bola globalna premmenna uspesne pridana, inak false
 */
-static bool globalAddVar(Parser *p, const char *name) {
+static bool global_add_var(Parser *p, const char *name) {
     if (htab_find(p->globalVars, name) != NULL) {
         return false;
     }
@@ -497,7 +497,7 @@ static bool globalAddVar(Parser *p, const char *name) {
 * @param name Nazov globalnej premennej
 * @return true, ak globalna premmenna existuje, inak false
 */
-static bool globalHasVar(Parser *p, const char *name) {
+static bool global_has_var(Parser *p, const char *name) {
     return htab_find(p->globalVars, name) != NULL;
 }
 
@@ -513,33 +513,33 @@ static bool globalHasVar(Parser *p, const char *name) {
 * 
 * @param p Ukazovatel na strukturu Parser
 */
-static void parseProlog(Parser *p) {
-    while (currentType(p) == TOKEN_EOL) {
-        updateToken(p);
+static void parse_prolog(Parser *p) {
+    while (current_type(p) == TOKEN_EOL) {
+        update_token(p);
     }
 
     expect(p, TOKEN_KW_IMPORT);
     if (p->error) return;
 
-    while (currentType(p) == TOKEN_EOL) {
-        updateToken(p);
+    while (current_type(p) == TOKEN_EOL) {
+        update_token(p);
     }
 
-    if (currentType(p) != TOKEN_STRING || strcmp(p->currentToken.content.str_val, "ifj25") != 0) {
+    if (current_type(p) != TOKEN_STRING || strcmp(p->currentToken.content.str_val, "ifj25") != 0) {
         p->error = SYNTACTIC_ERROR;
         return;
     }
-    updateToken(p);
+    update_token(p);
 
-    while (currentType(p) == TOKEN_EOL) {
-        updateToken(p);
+    while (current_type(p) == TOKEN_EOL) {
+        update_token(p);
     }
 
     expect(p, TOKEN_KW_FOR);
     if (p->error) return;
 
-    while (currentType(p) == TOKEN_EOL) {
-        updateToken(p);
+    while (current_type(p) == TOKEN_EOL) {
+        update_token(p);
     }
 
     expect(p, TOKEN_KW_IFJ);
@@ -563,7 +563,7 @@ static void parseProlog(Parser *p) {
 *
 * @param p Ukazovatel na strukturu Parser
 */
-static void parseClass(Parser *p) {
+static void parse_class(Parser *p) {
     
     while(currentType(p) == TOKEN_EOL){
         updateToken(p);
@@ -572,48 +572,48 @@ static void parseClass(Parser *p) {
     expect(p, TOKEN_KW_CLASS);
     if (p->error) return;
 
-    if (currentType(p) != TOKEN_ID || p->currentToken.content.ident == NULL || strcmp(p->currentToken.content.ident, "Program") != 0) {
+    if (current_type(p) != TOKEN_ID || p->currentToken.content.ident == NULL || strcmp(p->currentToken.content.ident, "Program") != 0) {
         p->error = SYNTACTIC_ERROR;
         return;
     }
-    updateToken(p);
+    update_token(p);
 
     expect(p, TOKEN_LBRACE);
     if (p->error) return;
 
-    while (currentType(p) == TOKEN_EOL) {
-        updateToken(p);
+    while (current_type(p) == TOKEN_EOL) {
+        update_token(p);
     }
 
     if (p->root == NULL) {
-        p->root = astProgram();
+        p->root = ast_program();
     }
 
     
 
     // int funcCount = 0;
-    while (currentType(p) != TOKEN_RBRACE && currentType(p) != TOKEN_EOF && p->error == NO_ERROR) {
-        if (currentType(p) == TOKEN_EOL) {
-            updateToken(p);
+    while (current_type(p) != TOKEN_RBRACE && current_type(p) != TOKEN_EOF && p->error == NO_ERROR) {
+        if (current_type(p) == TOKEN_EOL) {
+            update_token(p);
             continue;
         }
 
         
 
-        Ast *func = parseFunction(p);
+        Ast *func = parse_function(p);
         if (p->error) {
             
             return;
         }
 
-        if (astListAppend(&p->root->ast.program.functions, func) == NULL) {
+        if (ast_list_append(&p->root->ast.program.functions, func) == NULL) {
             p->error = INTERNAL_ERROR;
-            astFree(func);
+            ast_free(func);
             return;
         }
 
-        while (currentType(p) == TOKEN_EOL) {
-            updateToken(p);
+        while (current_type(p) == TOKEN_EOL) {
+            update_token(p);
         }
     }
 
@@ -632,67 +632,67 @@ static void parseClass(Parser *p) {
 * @param p Ukazovatel na strukturu Parser
 * @return Ukazovatel na AST uzol reprezentujuci blok, alebo NULL pri chybe
 */
-static Ast *parseBlock(Parser *p) {
+static Ast *parse_block(Parser *p) {
     expect(p, TOKEN_LBRACE);
     if (p->error) return NULL;
 
-    scopePush(p);
+    scope_push(p);
     if (p->error) return NULL;
 
     // Preskočiť EOLy na začiatku bloku
-    while (currentType(p) == TOKEN_EOL) {
-        updateToken(p);
+    while (current_type(p) == TOKEN_EOL) {
+        update_token(p);
     }
 
-    Ast *block = astBlock();
+    Ast *block = ast_block();
     if (block == NULL) {
-        scopePop(p);
+        scope_pop(p);
         return NULL;
     }
 
-    while (currentType(p) != TOKEN_RBRACE && currentType(p) != TOKEN_EOF && p->error == NO_ERROR) {
-        Ast *statement = parseStatement(p);
+    while (current_type(p) != TOKEN_RBRACE && current_type(p) != TOKEN_EOF && p->error == NO_ERROR) {
+        Ast *statement = parse_statement(p);
 
         if (p->error) {
-            scopePop(p);
+            scope_pop(p);
             return NULL;
         }
 
         if (statement != NULL) {
-            if (astListAppend(&block->ast.block.statements, statement) == NULL) {
+            if (ast_list_append(&block->ast.block.statements, statement) == NULL) {
                 p->error = INTERNAL_ERROR;
-                scopePop(p);
+                scope_pop(p);
                 return NULL;
             }
         }
 
-        while (currentType(p) == TOKEN_EOL) {
-            updateToken(p);
+        while (current_type(p) == TOKEN_EOL) {
+            update_token(p);
         }
 
-        if (statement == NULL && currentType(p) != TOKEN_RBRACE && currentType(p) != TOKEN_EOF) {
+        if (statement == NULL && current_type(p) != TOKEN_RBRACE && current_type(p) != TOKEN_EOF) {
             p->error = SYNTACTIC_ERROR;
-            scopePop(p);
+            scope_pop(p);
             return NULL;
         }
     }
 
     if (p->error) {
-        scopePop(p);
+        scope_pop(p);
         return NULL;
     }
 
     expect(p, TOKEN_RBRACE);
     if (p->error) {
-        scopePop(p);
+        scope_pop(p);
         return NULL;
     }
 
-    if (currentType(p) == TOKEN_EOL) {
-        updateToken(p);
+    if (current_type(p) == TOKEN_EOL) {
+        update_token(p);
     }
 
-    scopePop(p);
+    scope_pop(p);
     return block;
 }
 
@@ -703,7 +703,7 @@ static Ast *parseBlock(Parser *p) {
 * @param name Nazov symbolu
 * @return Ukazovatel na strukturu Symbol, ak bol symbol najdeny, inak NULL
 */
-static Symbol *findSymbol(Parser *p, const char *name) {
+static Symbol *find_symbol(Parser *p, const char *name) {
     for (Symbol *s = p->symbolTable.symbols; s != NULL; s = s->next) {
         if (s->name && strcmp(s->name, name) == 0) {
             return s;
@@ -720,169 +720,169 @@ static Symbol *findSymbol(Parser *p, const char *name) {
 *
 * @param p Ukazovatel na strukturu Parser
 * @param isStatic True, ak je funkcia staticka, inak false
-* @param funcName Nazov funkcie
+* @param func_name Nazov funkcie
 * @return Ukazovatel na AST uzol reprezentujuci funkciu, alebo NULL pri chybe
 */
-static Ast *parseRegularFunction(Parser *p, bool isStatic, char *funcName) {
+static Ast *parse_regular_function(Parser *p, bool isStatic, char *func_name) {
     expect(p, TOKEN_LPAREN);
     if (p->error) {
-        free(funcName);
+        free(func_name);
         return NULL;
     }
 
-    scopePush(p);
+    scope_push(p);
     if (p->error) {
-        free(funcName);
+        free(func_name);
         return NULL;
     }
 
     p->functionDepth++;
-    int currentDepth = p->functionDepth;
+    int current_depth = p->functionDepth;
     AstList *params = NULL;
     int paramCount = 0;
 
-    if (currentType(p) != TOKEN_RPAREN) {
-        if (currentType(p) != TOKEN_ID || !p->currentToken.content.ident) {
+    if (current_type(p) != TOKEN_RPAREN) {
+        if (current_type(p) != TOKEN_ID || !p->currentToken.content.ident) {
             p->error = SYNTACTIC_ERROR;
-            free(funcName);
-            scopePop(p);
+            free(func_name);
+            scope_pop(p);
             return NULL;
         }
-        char *paramName = p->currentToken.content.ident;
+        char *param_name = p->currentToken.content.ident;
         p->currentToken.content.ident = NULL;
 
-        if (!scopeAddLocal(p, paramName)) {
+        if (!scope_add_local(p, param_name)) {
             p->error = SEM_REDEF_ERROR;
-            free(funcName);
-            free(paramName);
-            scopePop(p);
-            astFreeList(params);
+            free(func_name);
+            free(param_name);
+            scope_pop(p);
+            ast_free_list(params);
             return NULL;
         }
 
-        Ast *paramNode = astExId(paramName, p->functionDepth);
-        if (paramNode == NULL || astListAppend(&params, paramNode) == NULL) {
+        Ast *param_node = ast_ex_id(param_name, p->functionDepth);
+        if (param_node == NULL || ast_list_append(&params, param_node) == NULL) {
             p->error = INTERNAL_ERROR;
-            free(funcName);
-            if (paramNode != NULL) astFree(paramNode);
-            scopePop(p);
-            astFreeList(params);
+            free(func_name);
+            if (param_node != NULL) ast_free(param_node);
+            scope_pop(p);
+            ast_free_list(params);
             return NULL;
         }
 
-        DataType paramType = TYPE_DYNAMIC;
-        if (!addSymbol(p, paramName, SYM_PARAMETER, paramType, false, false, 0, paramNode)) {
-            free(funcName);
-            scopePop(p);
-            astFreeList(params);
+        DataType param_type = TYPE_DYNAMIC;
+        if (!add_symbol(p, param_name, SYM_PARAMETER, param_type, false, false, 0, param_node)) {
+            free(func_name);
+            scope_pop(p);
+            ast_free_list(params);
             return NULL;
         }
         paramCount++;
-        updateToken(p);
+        update_token(p);
 
-        while (currentType(p) == TOKEN_COMMA) {
-            updateToken(p);
+        while (current_type(p) == TOKEN_COMMA) {
+            update_token(p);
 
-            if (currentType(p) != TOKEN_ID || !p->currentToken.content.ident) {
+            if (current_type(p) != TOKEN_ID || !p->currentToken.content.ident) {
                 p->error = SYNTACTIC_ERROR;
-                free(funcName);
-                scopePop(p);
-                astFreeList(params);
+                free(func_name);
+                scope_pop(p);
+                ast_free_list(params);
                 return NULL;
             }
 
             char *paramNames = p->currentToken.content.ident;
             p->currentToken.content.ident = NULL;
 
-            if (!scopeAddLocal(p, paramNames)) {
+            if (!scope_add_local(p, paramNames)) {
                 p->error = SEM_REDEF_ERROR;
-                free(funcName);
+                free(func_name);
                 free(paramNames);
-                scopePop(p);
-                astFreeList(params);
+                scope_pop(p);
+                ast_free_list(params);
                 return NULL;
             }
 
-            Ast *newNode = astExId(paramNames, p->functionDepth);
-            if (newNode == NULL || astListAppend(&params, newNode) == NULL) {
+            Ast *newNode = ast_ex_id(paramNames, p->functionDepth);
+            if (newNode == NULL || ast_list_append(&params, newNode) == NULL) {
                 p->error = INTERNAL_ERROR;
-                free(funcName);
-                if (newNode != NULL) astFree(newNode);
-                scopePop(p);
-                astFreeList(params);
+                free(func_name);
+                if (newNode != NULL) ast_free(newNode);
+                scope_pop(p);
+                ast_free_list(params);
                 return NULL;
             }
 
-            if (!addSymbol(p, paramNames, SYM_PARAMETER, TYPE_UNKNOWN, false, false, 0, newNode)) {
-                free(funcName);
+            if (!add_symbol(p, paramNames, SYM_PARAMETER, TYPE_UNKNOWN, false, false, 0, newNode)) {
+                free(func_name);
                 free(paramNames);
-                scopePop(p);
-                astFreeList(params);
+                scope_pop(p);
+                ast_free_list(params);
                 return NULL;
             }
             paramCount++;
-            updateToken(p);
+            update_token(p);
         }
     }
 
     expect(p, TOKEN_RPAREN);
     if (p->error) {
-        free(funcName);
-        scopePop(p);
-        astFreeList(params);
+        free(func_name);
+        scope_pop(p);
+        ast_free_list(params);
         return NULL;
     }
 
-    if (!addSymbol(p, funcName, SYM_FUNCTION, TYPE_DYNAMIC, false, isStatic, paramCount, NULL)) {
-        free(funcName);
-        scopePop(p);
-        astFreeList(params);
+    if (!add_symbol(p, func_name, SYM_FUNCTION, TYPE_DYNAMIC, false, isStatic, paramCount, NULL)) {
+        free(func_name);
+        scope_pop(p);
+        ast_free_list(params);
         if (p->error == NO_ERROR) {
             p->error = SEM_REDEF_ERROR;
         }
         return NULL;
     }
 
-    if (!funcAddTyped(p, funcName, paramCount, SYM_FUNCTION)) {
+    if (!func_add_typed(p, func_name, paramCount, SYM_FUNCTION)) {
         p->error = SEM_REDEF_ERROR;
-        free(funcName);
-        scopePop(p);
-        astFreeList(params);
+        free(func_name);
+        scope_pop(p);
+        ast_free_list(params);
         return NULL;
     }
 
-    Ast *body = parseBlock(p);
+    Ast *body = parse_block(p);
 
     if (p->error) {
         p->functionDepth--;
-        free(funcName);
-        scopePop(p);
-        astFreeList(params);
+        free(func_name);
+        scope_pop(p);
+        ast_free_list(params);
         return NULL;
     }
     p->functionDepth--;
 
-    scopePop(p);
+    scope_pop(p);
 
-    Ast *func = astFunc(funcName, isStatic, currentDepth);
+    Ast *func = ast_func(func_name, isStatic, current_depth);
     func->ast.func.params = params;
     func->ast.func.body = body;
 
-    if (isStatic && strcmp(funcName, "main") == 0 && paramCount == 0) {
+    if (isStatic && strcmp(func_name, "main") == 0 && paramCount == 0) {
         p->sawMain = true;
     }
 
     Symbol *current = p->symbolTable.symbols;
     while (current != NULL) {
-        if (current->symType == SYM_FUNCTION && strcmp(current->name, funcName) == 0 && current->paramCount == paramCount) {
+        if (current->symType == SYM_FUNCTION && strcmp(current->name, func_name) == 0 && current->paramCount == paramCount) {
             current->definition = func;
             break;
         }
         current = current->next;
     }
 
-    if (currentType(p) == TOKEN_EOL) {
-        updateToken(p);
+    if (current_type(p) == TOKEN_EOL) {
+        update_token(p);
     }
 
     return func;
@@ -897,33 +897,33 @@ static Ast *parseRegularFunction(Parser *p, bool isStatic, char *funcName) {
 * @param p Ukazovatel na strukturu Parser
 * @return Ukazovatel na AST uzol reprezentujuci funkciu, setter alebo getter, alebo NULL pri chybe
 */
-static Ast *parseFunction(Parser *p) {
+static Ast *parse_function(Parser *p) {
     if (p->functionDepth > 0) {
         p->error = SYNTACTIC_ERROR;
         return NULL;
     }
 
-    if (currentType(p) != TOKEN_KW_STATIC) {
+    if (current_type(p) != TOKEN_KW_STATIC) {
         p->error = SYNTACTIC_ERROR;
         return NULL;
     }
-    updateToken(p);
+    update_token(p);
     bool isStatic = true;
 
-    if (currentType(p) != TOKEN_ID || p->currentToken.content.ident == NULL) {
+    if (current_type(p) != TOKEN_ID || p->currentToken.content.ident == NULL) {
         p->error = SYNTACTIC_ERROR;
         return NULL;
     }
-    char *funcName = p->currentToken.content.ident;
+    char *func_name = p->currentToken.content.ident;
     p->currentToken.content.ident = NULL;
-    updateToken(p);
+    update_token(p);
 
-    if (currentType(p) == TOKEN_ASSIGN) {
-        return parseSetter(p, isStatic, funcName);
-    } else if (currentType(p) == TOKEN_LBRACE) {
-        return parseGetter(p, isStatic, funcName);
+    if (current_type(p) == TOKEN_ASSIGN) {
+        return parse_setter(p, isStatic, func_name);
+    } else if (current_type(p) == TOKEN_LBRACE) {
+        return parse_getter(p, isStatic, func_name);
     } else {
-        return parseRegularFunction(p, isStatic, funcName);
+        return parse_regular_function(p, isStatic, func_name);
     }
 }
 
@@ -934,7 +934,7 @@ static Ast *parseFunction(Parser *p) {
 * @param name Nazov premennej
 * @return Hlbka premennej alebo parametra, alebo 0 ak nebola najdena
 */
-static int findVarDepth(Parser *p, const char *name) {
+static int find_var_depth(Parser *p, const char *name) {
     int bestDepth = -1;
 
     for (Symbol *s = p->symbolTable.symbols; s != NULL; s = s->next) {
@@ -963,8 +963,8 @@ static int findVarDepth(Parser *p, const char *name) {
 * @param p Ukazovatel na strukturu Parser
 * @return Ukazovatel na AST uzol reprezentujuci prikaz, alebo NULL pri chybe
 */
-static Ast *parseStatement(Parser *p) {
-    if (currentType(p) == TOKEN_KW_STATIC) {
+static Ast *parse_statement(Parser *p) {
+    if (current_type(p) == TOKEN_KW_STATIC) {
         if (p->functionDepth > 0) {
             p->error = SYNTACTIC_ERROR;
             return NULL;
@@ -973,39 +973,39 @@ static Ast *parseStatement(Parser *p) {
         return NULL;
     }
 
-    switch (currentType(p)) {
+    switch (current_type(p)) {
         case TOKEN_LBRACE: {
-            return parseBlock(p);
+            return parse_block(p);
         }
         case TOKEN_KW_VAR: {
-            updateToken(p);
+            update_token(p);
 
-            if (currentType(p) != TOKEN_ID || p->currentToken.content.ident == NULL) {
+            if (current_type(p) != TOKEN_ID || p->currentToken.content.ident == NULL) {
                 p->error = SYNTACTIC_ERROR;
                 return NULL;
             }
 
-            char *varName = p->currentToken.content.ident;
+            char *var_name = p->currentToken.content.ident;
             p->currentToken.content.ident = NULL;
-            updateToken(p);
+            update_token(p);
 
             Symbol *existing = p->symbolTable.symbols;
             while (existing != NULL) {
-                if (existing->symType == SYM_PARAMETER && strcmp(existing->name, varName) == 0 && existing->depth == p->varDepth - 1) {
+                if (existing->symType == SYM_PARAMETER && strcmp(existing->name, var_name) == 0 && existing->depth == p->varDepth - 1) {
                     p->error = SEM_REDEF_ERROR;
-                    free(varName);
+                    free(var_name);
                     return NULL;
                 }
                 existing = existing->next;
             }
-            if (!scopeAddLocal(p, varName)) {
+            if (!scope_add_local(p, var_name)) {
                 p->error = SEM_REDEF_ERROR;
-                free(varName);
+                free(var_name);
                 return NULL;
             }
 
-            if (!addSymbol(p, varName, SYM_VARIABLE, TYPE_UNKNOWN, false, false, 0, NULL)) {
-                free(varName);
+            if (!add_symbol(p, var_name, SYM_VARIABLE, TYPE_UNKNOWN, false, false, 0, NULL)) {
+                free(var_name);
                 if (p->error == NO_ERROR) {
                     p->error = SEM_REDEF_ERROR;
                 }
@@ -1015,105 +1015,105 @@ static Ast *parseStatement(Parser *p) {
             int depth = p->varDepth;
 
             if (accept(p, TOKEN_ASSIGN)) {
-                Ast *expr = parseExpression(p);
+                Ast *expr = parse_expression(p);
 
-                DataType inferredType = infer_type_from_expression(p, expr);
+                DataType inferred_type = infer_type_from_expression(p, expr);
                 Symbol *current = p->symbolTable.symbols;
                 while (current != NULL) {
-                    if (current->symType == SYM_VARIABLE && strcmp(current->name, varName) == 0) {
-                        current->dataType = inferredType;
+                    if (current->symType == SYM_VARIABLE && strcmp(current->name, var_name) == 0) {
+                        current->dataType = inferred_type;
                         break;
                     }
                     current = current->next;
                 }
 
-                if (currentType(p) == TOKEN_EOL) {
-                    updateToken(p);
-                    Ast *resultNode = astStAssign(varName, expr);
-                    resultNode->ast.st_assign.varDepth = depth;
-                    return resultNode;
+                if (current_type(p) == TOKEN_EOL) {
+                    update_token(p);
+                    Ast *result_node = ast_st_assign(var_name, expr);
+                    result_node->ast.st_assign.varDepth = depth;
+                    return result_node;
                 } else {
                     p->error = SYNTACTIC_ERROR;
-                    free(varName);
-                    astFree(expr);
+                    free(var_name);
+                    ast_free(expr);
                     return NULL;
                 }
             } else {
-                if (currentType(p) == TOKEN_EOL) {
-                    updateToken(p);
+                if (current_type(p) == TOKEN_EOL) {
+                    update_token(p);
                 } else {
                     p->error = SYNTACTIC_ERROR;
-                    free(varName);
+                    free(var_name);
                     return NULL;
                 }
 
-                Ast *resultNode = astStVar(varName);
-                resultNode->ast.st_var.varDepth = depth;
-                return resultNode;
+                Ast *result_node = ast_st_var(var_name);
+                result_node->ast.st_var.varDepth = depth;
+                return result_node;
             }
         }
 
         case TOKEN_KW_IF: {
-            updateToken(p);
+            update_token(p);
             expect(p, TOKEN_LPAREN);
             if (p->error) return NULL;
 
             p->allowIs = true;
-            Ast *condition = parseExpression(p);
+            Ast *condition = parse_expression(p);
             p->allowIs = false;
 
             if (p->error) return NULL;
 
             expect(p, TOKEN_RPAREN);
             if (p->error) {
-                astFree(condition);
+                ast_free(condition);
                 return NULL;
             }
 
-            Ast *ifBlock = parseBlock(p);
+            Ast *if_block = parse_block(p);
             if (p->error) {
-                astFree(condition);
+                ast_free(condition);
                 return NULL;
             }
 
-            Ast *elseBlock = NULL;
+            Ast *else_block = NULL;
             if (accept(p, TOKEN_KW_ELSE)) {
-                elseBlock = parseBlock(p);
+                else_block = parse_block(p);
                 if (p->error) {
-                    astFree(condition);
-                    astFree(ifBlock);
+                    ast_free(condition);
+                    ast_free(if_block);
                     return NULL;
                 }
             }
 
-            return astStIf(condition, ifBlock, elseBlock);
+            return ast_st_if(condition, if_block, else_block);
         }
 
         case TOKEN_KW_WHILE: {
-            updateToken(p);
+            update_token(p);
             expect(p, TOKEN_LPAREN);
             if (p->error) return NULL;
 
             p->allowIs = true;
-            Ast *condition = parseExpression(p);
+            Ast *condition = parse_expression(p);
             p->allowIs = false;
 
             if (p->error) return NULL;
             expect(p, TOKEN_RPAREN);
             if (p->error) {
-                astFree(condition);
+                ast_free(condition);
                 return NULL;
             }
-            Ast *body = parseBlock(p);
+            Ast *body = parse_block(p);
             if (p->error) {
-                astFree(condition);
+                ast_free(condition);
                 return NULL;
             }
-            return astStWhile(condition, body);
+            return ast_st_while(condition, body);
         }
 
         case TOKEN_KW_RETURN: {
-            updateToken(p);
+            update_token(p);
             Ast *expr = NULL;
             if (currentType(p) != TOKEN_EOL && currentType(p) != TOKEN_RBRACE) {
                 expr = parseExpression(p);
@@ -1122,67 +1122,67 @@ static Ast *parseStatement(Parser *p) {
                 }
             }
 
-            if (currentType(p) == TOKEN_EOL) {
-                updateToken(p);
-            } else if (currentType(p) != TOKEN_RBRACE) {
+            if (current_type(p) == TOKEN_EOL) {
+                update_token(p);
+            } else if (current_type(p) != TOKEN_RBRACE) {
                 p->error = SYNTACTIC_ERROR;
-                astFree(expr);
+                ast_free(expr);
                 return NULL;
             }
 
-            return astStReturn(expr);
+            return ast_st_return(expr);
         }
 
         case TOKEN_KW_IFJ: {
-            updateToken(p);
-            Ast *ifjCall = parseIfjCall(p);
+            update_token(p);
+            Ast *ifjCall = parse_ifj_call(p);
             if (p->error) {
                 return NULL;
             }
-            return astStEx(ifjCall);
+            return ast_st_ex(ifjCall);
         }
 
         case TOKEN_ID: {
-            bool isGid = false;
+            bool is_gid = false;
             if (!p->currentToken.content.ident) {
                 p->error = SYNTACTIC_ERROR;
                 return NULL;
             }
             char *name = p->currentToken.content.ident;
             p->currentToken.content.ident = NULL;
-            updateToken(p);
+            update_token(p);
 
-            if (currentType(p) == TOKEN_LPAREN) {
-                updateToken(p);
+            if (current_type(p) == TOKEN_LPAREN) {
+                update_token(p);
                 AstList *args = NULL;
 
-                if (currentType(p) != TOKEN_RPAREN) {
-                    Ast *argument = parseExpression(p);
+                if (current_type(p) != TOKEN_RPAREN) {
+                    Ast *argument = parse_expression(p);
                     if (p->error) {
                         free(name);
-                        astFree(argument);
+                        ast_free(argument);
                         return NULL;
                     }
-                    if (astListAppend(&args, argument) == NULL) {
+                    if (ast_list_append(&args, argument) == NULL) {
                         p->error = INTERNAL_ERROR;
                         free(name);
-                        astFreeList(args);
+                        ast_free_list(args);
                         return NULL;
                     }
 
-                    while (currentType(p) == TOKEN_COMMA) {
-                        updateToken(p);
-                        Ast *nextArgument = parseExpression(p);
+                    while (current_type(p) == TOKEN_COMMA) {
+                        update_token(p);
+                        Ast *nextArgument = parse_expression(p);
                         if (p->error) {
                             free(name);
-                            astFreeList(args);
+                            ast_free_list(args);
                             return NULL;
                         }
-                        if (astListAppend(&args, nextArgument) == NULL) {
+                        if (ast_list_append(&args, nextArgument) == NULL) {
                             p->error = INTERNAL_ERROR;
                             free(name);
-                            astFree(nextArgument);
-                            astFreeList(args);
+                            ast_free(nextArgument);
+                            ast_free_list(args);
                             return NULL;
                         }
                     }
@@ -1191,19 +1191,19 @@ static Ast *parseStatement(Parser *p) {
                 expect(p, TOKEN_RPAREN);
                 if (p->error) {
                     free(name);
-                    astFreeList(args);
+                    ast_free_list(args);
                     return NULL;
                 }
 
                 expect(p, TOKEN_EOL);
                 if (p->error) {
                     free(name);
-                    astFreeList(args);
+                    ast_free_list(args);
                     return NULL;
                 }
 
-                Ast *funcCall = astExFuncCall(name, isGid, args);
-                return astStEx(funcCall);
+                Ast *funcCall = ast_ex_func_call(name, is_gid, args);
+                return ast_st_ex(funcCall);
             } else if (accept(p, TOKEN_ASSIGN)) {  // ID = expr
 
                 Symbol *setter = NULL;
@@ -1217,73 +1217,73 @@ static Ast *parseStatement(Parser *p) {
                 }
 
                 if (setter != NULL) {
-                    Ast *expr = parseExpression(p);
+                    Ast *expr = parse_expression(p);
                     if (p->error) {
                         free(name);
-                        astFree(expr);
+                        ast_free(expr);
                         return NULL;
                     }
 
                     expect(p, TOKEN_EOL);
                     if (p->error) {
                         free(name);
-                        astFree(expr);
+                        ast_free(expr);
                         return NULL;
                     }
 
                     AstList *args = NULL;
-                    if (astListAppend(&args, expr) == NULL) {
+                    if (ast_list_append(&args, expr) == NULL) {
                         p->error = INTERNAL_ERROR;
                         free(name);
-                        astFree(expr);
+                        ast_free(expr);
                         return NULL;
                     }
 
-                    Ast *setterCall = astExFuncCall(name, false, args);
-                    setterCall->ast.ex_func_call.isSetter = true;
-                    return astStEx(setterCall);
+                    Ast *setter_call = ast_ex_func_call(name, false, args);
+                    setter_call->ast.ex_func_call.isSetter = true;
+                    return ast_st_ex(setter_call);
                 }
 
-                if (!scopeFindAny(p, name)) {
+                if (!scope_find_any(p, name)) {
                     p->error = SEM_UNDEFINED_ERROR;
                     free(name);
                     return NULL;
                 }
 
-                Ast *expr = parseExpression(p);
+                Ast *expr = parse_expression(p);
                 if (p->error) {
                     free(name);
-                    astFree(expr);
+                    ast_free(expr);
                     return NULL;
                 }
 
-                int depth = findVarDepth(p, name);
+                int depth = find_var_depth(p, name);
                 if (depth < 0) {
                     depth = 0;
                 }
 
-                Symbol *symbolToUpdate = p->symbolTable.symbols;
-                while (symbolToUpdate != NULL) {
-                    if (symbolToUpdate->symType == SYM_VARIABLE && strcmp(symbolToUpdate->name, name) == 0) {
+                Symbol *symbol_to_update = p->symbolTable.symbols;
+                while (symbol_to_update != NULL) {
+                    if (symbol_to_update->symType == SYM_VARIABLE && strcmp(symbol_to_update->name, name) == 0) {
                         /*DataType newType = infer_type_from_expression(p, expr);
 
                         if (newType != TYPE_UNKNOWN) {
                             printf("DEBUG: Updating symbol '%s' type from %d to %d\n",
-                                name, symbolToUpdate->dataType, newType);
-                            symbolToUpdate->dataType = newType;
+                                name, symbol_to_update->dataType, newType);
+                            symbol_to_update->dataType = newType;
                         }*/
                         break;
                     }
-                    symbolToUpdate = symbolToUpdate->next;
+                    symbol_to_update = symbol_to_update->next;
                 }
 
-                if (currentType(p) == TOKEN_EOL) {
-                    updateToken(p);
+                if (current_type(p) == TOKEN_EOL) {
+                    update_token(p);
                 }
 
-                Ast *assignNode = astStAssign(name, expr);
-                assignNode->ast.st_assign.varDepth = depth;
-                return assignNode;
+                Ast *assign_node = ast_st_assign(name, expr);
+                assign_node->ast.st_assign.varDepth = depth;
+                return assign_node;
             } else {
                 p->error = SYNTACTIC_ERROR;
                 free(name);
@@ -1292,95 +1292,95 @@ static Ast *parseStatement(Parser *p) {
         }
 
         case TOKEN_GID: {
-            bool isGid = (currentType(p) == TOKEN_GID);
+            bool is_gid = (current_type(p) == TOKEN_GID);
             if (!p->currentToken.content.ident) {
                 p->error = SYNTACTIC_ERROR;
                 return NULL;
             }
             char *name = p->currentToken.content.ident;
             p->currentToken.content.ident = NULL;
-            updateToken(p);
+            update_token(p);
 
-            if (isGid && currentType(p) == TOKEN_DOT) {
-                updateToken(p);
+            if (is_gid && current_type(p) == TOKEN_DOT) {
+                update_token(p);
 
-                if (currentType(p) != TOKEN_ID || !p->currentToken.content.ident) {
+                if (current_type(p) != TOKEN_ID || !p->currentToken.content.ident) {
                     p->error = SYNTACTIC_ERROR;
                     free(name);
                     return NULL;
                 }
 
-                char *memberName = p->currentToken.content.ident;
+                char *member_name = p->currentToken.content.ident;
                 p->currentToken.content.ident = NULL;
-                updateToken(p);
+                update_token(p);
 
                 if (accept(p, TOKEN_ASSIGN)) {
-                    Ast *expr = parseExpression(p);
+                    Ast *expr = parse_expression(p);
                     if (p->error) {
                         free(name);
-                        free(memberName);
-                        astFree(expr);
+                        free(member_name);
+                        ast_free(expr);
                         return NULL;
                     }
 
                     expect(p, TOKEN_EOL);
                     if (p->error) {
                         free(name);
-                        free(memberName);
-                        astFree(expr);
+                        free(member_name);
+                        ast_free(expr);
                         return NULL;
                     }
 
                     AstList *args = NULL;
-                    if (astListAppend(&args, expr) == NULL) {
+                    if (ast_list_append(&args, expr) == NULL) {
                         p->error = INTERNAL_ERROR;
                         free(name);
-                        free(memberName);
-                        astFree(expr);
+                        free(member_name);
+                        ast_free(expr);
                         return NULL;
                     }
 
                     free(name);
-                    Ast *setterCall = astExFuncCall(memberName, false, args);
-                    setterCall->ast.ex_func_call.isSetter = true;
-                    return astStEx(setterCall);
+                    Ast *setter_call = ast_ex_func_call(member_name, false, args);
+                    setter_call->ast.ex_func_call.isSetter = true;
+                    return ast_st_ex(setter_call);
                 }
 
                 if (accept(p, TOKEN_LPAREN)) {
                     AstList *args = NULL;
 
-                    if (currentType(p) != TOKEN_RPAREN) {
-                        Ast *argument = parseExpression(p);
+                    if (current_type(p) != TOKEN_RPAREN) {
+                        Ast *argument = parse_expression(p);
                         if (p->error) {
                             free(name);
-                            free(memberName);
-                            astFree(argument);
+                            free(member_name);
+                            ast_free(argument);
                             return NULL;
                         }
-                        if (astListAppend(&args, argument) == NULL) {
+                        if (ast_list_append(&args, argument) == NULL) {
                             p->error = INTERNAL_ERROR;
                             free(name);
-                            free(memberName);
-                            astFree(argument);
-                            astFreeList(args);
+                            free(member_name);
+                            ast_free(argument);
+                            ast_free_list(args);
                             return NULL;
                         }
 
-                        while (currentType(p) == TOKEN_COMMA) {
-                            updateToken(p);
-                            Ast *nextArgument = parseExpression(p);
+                        while (current_type(p) == TOKEN_COMMA) {
+                            update_token(p);
+                            Ast *nextArgument = parse_expression(p);
                             if (p->error) {
                                 free(name);
-                                free(memberName);
-                                astFreeList(args);
+                                free(member_name);
+                                ast_free_list(args);
                                 return NULL;
                             }
-                            if (astListAppend(&args, nextArgument) == NULL) {
+                            if (ast_list_append(&args, nextArgument) == NULL) {
                                 p->error = INTERNAL_ERROR;
                                 free(name);
-                                free(memberName);
-                                astFree(nextArgument);
-                                astFreeList(args);
+                                free(member_name);
+                                ast_free(nextArgument);
+                                ast_free_list(args);
                                 return NULL;
                             }
                         }
@@ -1389,69 +1389,69 @@ static Ast *parseStatement(Parser *p) {
                     expect(p, TOKEN_RPAREN);
                     if (p->error) {
                         free(name);
-                        free(memberName);
-                        astFreeList(args);
+                        free(member_name);
+                        ast_free_list(args);
                         return NULL;
                     }
 
                     expect(p, TOKEN_EOL);
                     if (p->error) {
                         free(name);
-                        free(memberName);
-                        astFreeList(args);
+                        free(member_name);
+                        ast_free_list(args);
                         return NULL;
                     }
 
                     free(name);
-                    Ast *getterCall = astExFuncCall(memberName, false, NULL);
-                    getterCall->ast.ex_func_call.isSetter = true;
-                    return astStEx(getterCall);
+                    Ast *getter_call = ast_ex_func_call(member_name, false, NULL);
+                    getter_call->ast.ex_func_call.isSetter = true;
+                    return ast_st_ex(getter_call);
                 }
 
                 expect(p, TOKEN_EOL);
                 if (p->error) {
                     free(name);
-                    free(memberName);
+                    free(member_name);
                     return NULL;
                 }
 
                 free(name);
-                Ast *getterCall = astExFuncCall(memberName, false, NULL);
-                return astStEx(getterCall);
+                Ast *getter_call = ast_ex_func_call(member_name, false, NULL);
+                return ast_st_ex(getter_call);
             }
 
-            if (currentType(p) == TOKEN_LPAREN) {
-                updateToken(p);
+            if (current_type(p) == TOKEN_LPAREN) {
+                update_token(p);
                 AstList *args = NULL;
 
-                if (currentType(p) != TOKEN_RPAREN) {
-                    Ast *argument = parseExpression(p);
+                if (current_type(p) != TOKEN_RPAREN) {
+                    Ast *argument = parse_expression(p);
                     if (p->error) {
                         free(name);
-                        astFree(argument);
+                        ast_free(argument);
                         return NULL;
                     }
-                    if (astListAppend(&args, argument) == NULL) {
+                    if (ast_list_append(&args, argument) == NULL) {
                         p->error = INTERNAL_ERROR;
                         free(name);
-                        astFree(argument);
-                        astFreeList(args);
+                        ast_free(argument);
+                        ast_free_list(args);
                         return NULL;
                     }
 
-                    while (currentType(p) == TOKEN_COMMA) {
-                        updateToken(p);
-                        Ast *nextArgument = parseExpression(p);
+                    while (current_type(p) == TOKEN_COMMA) {
+                        update_token(p);
+                        Ast *nextArgument = parse_expression(p);
                         if (p->error) {
                             free(name);
-                            astFreeList(args);
+                            ast_free_list(args);
                             return NULL;
                         }
-                        if (astListAppend(&args, nextArgument) == NULL) {
+                        if (ast_list_append(&args, nextArgument) == NULL) {
                             p->error = INTERNAL_ERROR;
                             free(name);
-                            astFree(nextArgument);
-                            astFreeList(args);
+                            ast_free(nextArgument);
+                            ast_free_list(args);
                             return NULL;
                         }
                     }
@@ -1460,23 +1460,23 @@ static Ast *parseStatement(Parser *p) {
                 expect(p, TOKEN_RPAREN);
                 if (p->error) {
                     free(name);
-                    astFreeList(args);
+                    ast_free_list(args);
                     return NULL;
                 }
 
                 expect(p, TOKEN_EOL);
                 if (p->error) {
                     free(name);
-                    astFreeList(args);
+                    ast_free_list(args);
                     return NULL;
                 }
 
-                Ast *funcCall = astExFuncCall(name, isGid, args);
-                return astStEx(funcCall);
+                Ast *funcCall = ast_ex_func_call(name, is_gid, args);
+                return ast_st_ex(funcCall);
             }
 
             else if (accept(p, TOKEN_ASSIGN)) {
-                if (isGid) {
+                if (is_gid) {
                     Symbol *existing = p->symbolTable.symbols;
                     bool isFunction = false;
                     while (existing != NULL) {
@@ -1496,13 +1496,13 @@ static Ast *parseStatement(Parser *p) {
                         return NULL;
                     }
 
-                    if (!globalHasVar(p, name)) {
-                        if (!globalAddVar(p, name)) {
+                    if (!global_has_var(p, name)) {
+                        if (!global_add_var(p, name)) {
                             p->error = SEM_REDEF_ERROR;
                             free(name);
                             return NULL;
                         }
-                        if (!addSymbol(p, name, SYM_VARIABLE, TYPE_UNKNOWN, true, false, 0, NULL)) {
+                        if (!add_symbol(p, name, SYM_VARIABLE, TYPE_UNKNOWN, true, false, 0, NULL)) {
                             free(name);
                             return NULL;
                         }
@@ -1518,30 +1518,30 @@ static Ast *parseStatement(Parser *p) {
                         current = current->next;
                     }
 
-                    if (setter == NULL && !scopeFindAny(p, name)) {
+                    if (setter == NULL && !scope_find_any(p, name)) {
                         p->error = SEM_UNDEFINED_ERROR;
                         free(name);
                         return NULL;
                     }
                 }
 
-                Ast *expr = parseExpression(p);
+                Ast *expr = parse_expression(p);
                 if (p->error) {
                     free(name);
-                    astFree(expr);
+                    ast_free(expr);
                     return NULL;
                 }
 
                 int depth = 0;
-                Symbol *sym = findSymbol(p, name);
+                Symbol *sym = find_symbol(p, name);
                 if (sym) depth = sym->depth;
-                if (currentType(p) == TOKEN_EOL) {
-                    updateToken(p);
+                if (current_type(p) == TOKEN_EOL) {
+                    update_token(p);
                 }
 
-                Ast *assignNode = astStAssign(name, expr);
-                assignNode->ast.st_assign.varDepth = depth;
-                return assignNode;
+                Ast *assign_node = ast_st_assign(name, expr);
+                assign_node->ast.st_assign.varDepth = depth;
+                return assign_node;
             } else {
                 p->error = SYNTACTIC_ERROR;
                 free(name);
@@ -1566,52 +1566,52 @@ static Ast *parseStatement(Parser *p) {
 * @param name Nazov gettera
 * @return Ukazovatel na AST uzol reprezentujuci getter, alebo NULL pri chybe
 */
-static Ast *parseGetter(Parser *p, bool isStatic, char *name) {
-    if (!funcAddTyped(p, name, 0, SYM_GETTER)) {
+static Ast *parse_getter(Parser *p, bool isStatic, char *name) {
+    if (!func_add_typed(p, name, 0, SYM_GETTER)) {
         p->error = SEM_REDEF_ERROR;
         free(name);
         return NULL;
     }
 
-    scopePush(p);
+    scope_push(p);
     if (p->error) {
         free(name);
         return NULL;
     }
 
     p->functionDepth++;
-    int currentDepth = p->functionDepth;
-    Ast *body = parseBlock(p);
+    int current_depth = p->functionDepth;
+    Ast *body = parse_block(p);
 
     if (p->error) {
         p->functionDepth--;
         free(name);
-        scopePop(p);
+        scope_pop(p);
         return NULL;
     }
     p->functionDepth--;
 
-    scopePop(p);
+    scope_pop(p);
 
-    Ast *getterNode = astGetter(name, isStatic, currentDepth, body);
-    if (getterNode == NULL) {
+    Ast *getter_node = ast_getter(name, isStatic, current_depth, body);
+    if (getter_node == NULL) {
         p->error = INTERNAL_ERROR;
         free(name);
-        astFree(body);
+        ast_free(body);
         return NULL;
     }
 
-    if (!addSymbol(p, name, SYM_GETTER, TYPE_DYNAMIC, false, isStatic, 0, getterNode)) {
+    if (!add_symbol(p, name, SYM_GETTER, TYPE_DYNAMIC, false, isStatic, 0, getter_node)) {
         free(name);
-        astFree(getterNode);
+        ast_free(getter_node);
         return NULL;
     }
 
-    if (currentType(p) == TOKEN_EOL) {
-        updateToken(p);
+    if (current_type(p) == TOKEN_EOL) {
+        update_token(p);
     }
 
-    return getterNode;
+    return getter_node;
 }
 
 /**
@@ -1625,7 +1625,7 @@ static Ast *parseGetter(Parser *p, bool isStatic, char *name) {
 * @param name Nazov settera
 * @return Ukazovatel na AST uzol reprezentujuci setter, alebo NULL pri chybe
 */
-static Ast *parseSetter(Parser *p, bool isStatic, char *name) {
+static Ast *parse_setter(Parser *p, bool isStatic, char *name) {
     expect(p, TOKEN_ASSIGN);
     if (p->error) {
         free(name);
@@ -1638,130 +1638,130 @@ static Ast *parseSetter(Parser *p, bool isStatic, char *name) {
         return NULL;
     }
 
-    if (currentType(p) != TOKEN_ID || !p->currentToken.content.ident) {
+    if (current_type(p) != TOKEN_ID || !p->currentToken.content.ident) {
         p->error = SYNTACTIC_ERROR;
         free(name);
         return NULL;
     }
 
-    char *paramName = p->currentToken.content.ident;
+    char *param_name = p->currentToken.content.ident;
     p->currentToken.content.ident = NULL;
-    updateToken(p);
+    update_token(p);
 
     expect(p, TOKEN_RPAREN);
     if (p->error) {
         free(name);
-        free(paramName);
+        free(param_name);
         return NULL;
     }
 
-    if (!funcAddTyped(p, name, 1, SYM_SETTER)) {
+    if (!func_add_typed(p, name, 1, SYM_SETTER)) {
         p->error = SEM_REDEF_ERROR;
         free(name);
-        free(paramName);
+        free(param_name);
         return NULL;
     }
-    scopePush(p);
+    scope_push(p);
     if (p->error) {
         free(name);
-        free(paramName);
+        free(param_name);
         return NULL;
     }
     p->functionDepth++;
-    int currentDepth = p->functionDepth;
+    int current_depth = p->functionDepth;
 
-    if (!scopeAddLocal(p, paramName)) {
+    if (!scope_add_local(p, param_name)) {
         p->error = SEM_REDEF_ERROR;
         free(name);
-        free(paramName);
-        scopePop(p);
+        free(param_name);
+        scope_pop(p);
         return NULL;
     }
 
-    char *paramNameForSymbol = func_strdup(paramName);
+    char *paramNameForSymbol = func_strdup(param_name);
     if (paramNameForSymbol == NULL) {
         p->error = INTERNAL_ERROR;
         free(name);
-        free(paramName);
-        scopePop(p);
+        free(param_name);
+        scope_pop(p);
         return NULL;
     }
 
-    char *paramNameForAst = func_strdup(paramName);
-    if (paramNameForAst == NULL) {
+    char *param_name_for_ast = func_strdup(param_name);
+    if (param_name_for_ast == NULL) {
         p->error = INTERNAL_ERROR;
         free(name);
-        free(paramName);
+        free(param_name);
         free(paramNameForSymbol);
-        scopePop(p);
+        scope_pop(p);
         return NULL;
     }
 
-    Ast *paramNode = astExId(paramNameForAst, p->functionDepth);
+    Ast *param_node = ast_ex_id(param_name_for_ast, p->functionDepth);
     int savedParamDepth = p->varDepth;
-    if (paramNode == NULL) {
+    if (param_node == NULL) {
         p->error = INTERNAL_ERROR;
         free(name);
-        free(paramName);
+        free(param_name);
         free(paramNameForSymbol);
-        free(paramNameForAst);
-        scopePop(p);
+        free(param_name_for_ast);
+        scope_pop(p);
         return NULL;
     }
 
-    if (!addSymbol(p, paramNameForSymbol, SYM_PARAMETER, TYPE_UNKNOWN, false, false, 0, paramNode)) {
+    if (!add_symbol(p, paramNameForSymbol, SYM_PARAMETER, TYPE_UNKNOWN, false, false, 0, param_node)) {
         free(name);
-        free(paramName);
-        astFree(paramNode);
-        scopePop(p);
+        free(param_name);
+        ast_free(param_node);
+        scope_pop(p);
         return NULL;
     }
 
-    Ast *body = parseBlock(p);
+    Ast *body = parse_block(p);
 
     if (p->error) {
         p->functionDepth--;
         free(name);
-        free(paramName);
-        scopePop(p);
+        free(param_name);
+        scope_pop(p);
         return NULL;
     }
     p->functionDepth--;
 
-    scopePop(p);
+    scope_pop(p);
 
-    char *setterParamName = func_strdup(paramName);
+    char *setterParamName = func_strdup(param_name);
     if (setterParamName == NULL) {
         p->error = INTERNAL_ERROR;
         free(name);
-        free(paramName);
-        astFree(body);
+        free(param_name);
+        ast_free(body);
         return NULL;
     }
 
-    Ast *setterNode = astSetter(name, isStatic, currentDepth, setterParamName, body);
-    setterNode->ast.setter.paramDepth = savedParamDepth;
-    if (setterNode == NULL) {
+    Ast *setter_node = ast_setter(name, isStatic, current_depth, setterParamName, body);
+    setter_node->ast.setter.paramDepth = savedParamDepth;
+    if (setter_node == NULL) {
         p->error = INTERNAL_ERROR;
         free(name);
-        free(paramName);
+        free(param_name);
         free(setterParamName);
-        astFree(body);
+        ast_free(body);
         return NULL;
     }
 
-    free(paramName);
+    free(param_name);
 
-    if (!addSymbol(p, name, SYM_SETTER, TYPE_NULL, false, isStatic, 1, setterNode)) {
-        astFree(setterNode);
+    if (!add_symbol(p, name, SYM_SETTER, TYPE_NULL, false, isStatic, 1, setter_node)) {
+        ast_free(setter_node);
         return NULL;
     }
 
-    if (currentType(p) == TOKEN_EOL) {
-        updateToken(p);
+    if (current_type(p) == TOKEN_EOL) {
+        update_token(p);
     }
 
-    return setterNode;
+    return setter_node;
 }
 
 /**
@@ -2030,7 +2030,7 @@ static bool psa_reduce(Parser *p, PsaStack *stack) {
                 return false;
             }
 
-            Ast *node = astExBinop(op, lhs, rhs);
+            Ast *node = ast_ex_binop(op, lhs, rhs);
             if (!node) {
                 p->error = INTERNAL_ERROR;
                 return false;
@@ -2059,27 +2059,27 @@ static bool psa_reduce(Parser *p, PsaStack *stack) {
 * @param p Ukazovatel na strukturu Parser, ktora obsahuje currentToken, error
 * @return Ukazovatel na AST uzol reprezentujuci primarny vyraz, alebo NULL pri chybe
 */
-static Ast *parsePrimary(Parser *p) {
-    if (currentType(p) == TOKEN_MINUS) {
-        updateToken(p);
-        Ast *inner = parsePrimary(p);
+static Ast *parse_primary(Parser *p) {
+    if (current_type(p) == TOKEN_MINUS) {
+        update_token(p);
+        Ast *inner = parse_primary(p);
         if (!inner) {
             return NULL;
         }
-        return astExNeg(inner);
+        return ast_ex_neg(inner);
     }
 
-    switch (currentType(p)) {
+    switch (current_type(p)) {
         case TOKEN_INT: {
             double value = (double)p->currentToken.content.int_val;
-            updateToken(p);
-            return astExNum(value);
+            update_token(p);
+            return ast_ex_num(value);
         }
 
         case TOKEN_FLOAT: {
             double value = p->currentToken.content.float_val;
-            updateToken(p);
-            return astExNum(value);
+            update_token(p);
+            return ast_ex_num(value);
         }
 
         case TOKEN_STRING: {
@@ -2089,45 +2089,45 @@ static Ast *parsePrimary(Parser *p) {
             }
             char *value = p->currentToken.content.str_val;
             p->currentToken.content.str_val = NULL;
-            updateToken(p);
-            return astExString(value);
+            update_token(p);
+            return ast_ex_string(value);
         }
 
         case TOKEN_KW_NUM:
         case TOKEN_KW_STRING_T:
         case TOKEN_KW_NULL_T:
-            return parseTypeLiteral(p);
+            return parse_type_literal(p);
 
         case TOKEN_KW_NULL: {
-            updateToken(p);
-            return astExNull();
+            update_token(p);
+            return ast_ex_null();
         }
 
         case TOKEN_KW_TRUE: {
-            updateToken(p);
-            return astExBool(true);
+            update_token(p);
+            return ast_ex_bool(true);
         }
 
         case TOKEN_KW_FALSE: {
-            updateToken(p);
-            return astExBool(false);
+            update_token(p);
+            return ast_ex_bool(false);
         }
 
         case TOKEN_LPAREN: {
-            updateToken(p);
-            Ast *expr = parseExpression(p);
+            update_token(p);
+            Ast *expr = parse_expression(p);
             if (p->error) return NULL;
             expect(p, TOKEN_RPAREN);
             if (p->error) {
-                astFree(expr);
+                ast_free(expr);
                 return NULL;
             }
             return expr;
         }
 
         case TOKEN_KW_IFJ: {
-            updateToken(p);
-            return parseIfjCall(p);
+            update_token(p);
+            return parse_ifj_call(p);
         }
 
         case TOKEN_ID: {
@@ -2138,55 +2138,55 @@ static Ast *parsePrimary(Parser *p) {
 
             char *name = p->currentToken.content.ident;
             p->currentToken.content.ident = NULL;
-            updateToken(p);
+            update_token(p);
 
-            if (currentType(p) == TOKEN_DOT) {
-                updateToken(p);  // Zjedz DOT
+            if (current_type(p) == TOKEN_DOT) {
+                update_token(p);  // Zjedz DOT
 
-                if (currentType(p) != TOKEN_ID || !p->currentToken.content.ident) {
+                if (current_type(p) != TOKEN_ID || !p->currentToken.content.ident) {
                     p->error = SYNTACTIC_ERROR;
                     free(name);
                     return NULL;
                 }
 
-                char *memberName = p->currentToken.content.ident;
+                char *member_name = p->currentToken.content.ident;
                 p->currentToken.content.ident = NULL;
-                updateToken(p);
+                update_token(p);
 
                 if (accept(p, TOKEN_LPAREN)) {
                     AstList *args = NULL;
 
-                    if (currentType(p) != TOKEN_RPAREN) {
-                        Ast *argument = parseExpression(p);
+                    if (current_type(p) != TOKEN_RPAREN) {
+                        Ast *argument = parse_expression(p);
                         if (p->error) {
                             free(name);
-                            free(memberName);
-                            astFree(argument);
+                            free(member_name);
+                            ast_free(argument);
                             return NULL;
                         }
-                        if (astListAppend(&args, argument) == NULL) {
+                        if (ast_list_append(&args, argument) == NULL) {
                             p->error = INTERNAL_ERROR;
                             free(name);
-                            free(memberName);
-                            astFreeList(args);
+                            free(member_name);
+                            ast_free_list(args);
                             return NULL;
                         }
 
-                        while (currentType(p) == TOKEN_COMMA) {
-                            updateToken(p);
-                            Ast *nextArgument = parseExpression(p);
+                        while (current_type(p) == TOKEN_COMMA) {
+                            update_token(p);
+                            Ast *nextArgument = parse_expression(p);
                             if (p->error) {
                                 free(name);
-                                free(memberName);
-                                astFreeList(args);
+                                free(member_name);
+                                ast_free_list(args);
                                 return NULL;
                             }
-                            if (astListAppend(&args, nextArgument) == NULL) {
+                            if (ast_list_append(&args, nextArgument) == NULL) {
                                 p->error = INTERNAL_ERROR;
                                 free(name);
-                                free(memberName);
-                                astFree(nextArgument);
-                                astFreeList(args);
+                                free(member_name);
+                                ast_free(nextArgument);
+                                ast_free_list(args);
                                 return NULL;
                             }
                         }
@@ -2195,52 +2195,52 @@ static Ast *parsePrimary(Parser *p) {
                     expect(p, TOKEN_RPAREN);
                     if (p->error) {
                         free(name);
-                        free(memberName);
-                        astFreeList(args);
+                        free(member_name);
+                        ast_free_list(args);
                         return NULL;
                     }
 
                     free(name);
-                    return astExFuncCall(memberName, false, args);
+                    return ast_ex_func_call(member_name, false, args);
 
                 } else {
                     free(name);
-                    Ast *getterCall = astExFuncCall(memberName, false, NULL);
-                    getterCall->ast.ex_func_call.isGetter = true;
-                    return astExFuncCall(memberName, false, NULL);
+                    Ast *getter_call = ast_ex_func_call(member_name, false, NULL);
+                    getter_call->ast.ex_func_call.isGetter = true;
+                    return ast_ex_func_call(member_name, false, NULL);
                 }
             }
 
             if (accept(p, TOKEN_LPAREN)) {
                 AstList *args = NULL;
 
-                if (currentType(p) != TOKEN_RPAREN) {
-                    Ast *argument = parseExpression(p);
+                if (current_type(p) != TOKEN_RPAREN) {
+                    Ast *argument = parse_expression(p);
                     if (p->error) {
                         free(name);
-                        astFree(argument);
+                        ast_free(argument);
                         return NULL;
                     }
-                    if (astListAppend(&args, argument) == NULL) {
+                    if (ast_list_append(&args, argument) == NULL) {
                         p->error = INTERNAL_ERROR;
                         free(name);
-                        astFreeList(args);
+                        ast_free_list(args);
                         return NULL;
                     }
 
-                    while (currentType(p) == TOKEN_COMMA) {
-                        updateToken(p);
-                        Ast *nextArgument = parseExpression(p);
+                    while (current_type(p) == TOKEN_COMMA) {
+                        update_token(p);
+                        Ast *nextArgument = parse_expression(p);
                         if (p->error) {
                             free(name);
-                            astFreeList(args);
+                            ast_free_list(args);
                             return NULL;
                         }
-                        if (astListAppend(&args, nextArgument) == NULL) {
+                        if (ast_list_append(&args, nextArgument) == NULL) {
                             p->error = INTERNAL_ERROR;
                             free(name);
-                            astFree(nextArgument);
-                            astFreeList(args);
+                            ast_free(nextArgument);
+                            ast_free_list(args);
                             return NULL;
                         }
                     }
@@ -2249,28 +2249,28 @@ static Ast *parsePrimary(Parser *p) {
                 expect(p, TOKEN_RPAREN);
                 if (p->error) {
                     free(name);
-                    astFreeList(args);
+                    ast_free_list(args);
                     return NULL;
                 }
 
-                return astExFuncCall(name, false, args);
+                return ast_ex_func_call(name, false, args);
             }
 
-            if (scopeFindAny(p, name)) {
+            if (scope_find_any(p, name)) {
                 for (Symbol *s = p->symbolTable.symbols; s != NULL; s = s->next) {
                     if (strcmp(s->name, name) == 0) {
                         // s->name, s->symType, s->depth, s->functionDepth);
                     }
                 }
 
-                int d = findVarDepth(p, name);
+                int d = find_var_depth(p, name);
 
                 if (d < 0) {
-                    Symbol *sym = findSymbol(p, name);
+                    Symbol *sym = find_symbol(p, name);
                     d = sym ? sym->depth : 0;
                 }
 
-                return astExId(name, d);
+                return ast_ex_id(name, d);
             }
             Symbol *getter = NULL;
             Symbol *current = p->symbolTable.symbols;
@@ -2283,12 +2283,12 @@ static Ast *parsePrimary(Parser *p) {
             }
 
             if (getter != NULL) {
-                Ast *getterCall = astExFuncCall(name, false, NULL);
-                getterCall->ast.ex_func_call.isGetter = true;
-                return getterCall;
+                Ast *getter_call = ast_ex_func_call(name, false, NULL);
+                getter_call->ast.ex_func_call.isGetter = true;
+                return getter_call;
             }
 
-            return astExFuncCall(name, false, NULL);
+            return ast_ex_func_call(name, false, NULL);
         }
 
         case TOKEN_GID: {
@@ -2297,57 +2297,57 @@ static Ast *parsePrimary(Parser *p) {
                 return NULL;
             }
 
-            char *gidName = p->currentToken.content.ident;
+            char *gid_name = p->currentToken.content.ident;
             p->currentToken.content.ident = NULL;
-            updateToken(p);
+            update_token(p);
 
-            if (currentType(p) == TOKEN_DOT) {
-                updateToken(p);
+            if (current_type(p) == TOKEN_DOT) {
+                update_token(p);
 
-                if (currentType(p) != TOKEN_ID || !p->currentToken.content.ident) {
+                if (current_type(p) != TOKEN_ID || !p->currentToken.content.ident) {
                     p->error = SYNTACTIC_ERROR;
-                    free(gidName);
+                    free(gid_name);
                     return NULL;
                 }
 
-                char *memberName = p->currentToken.content.ident;
+                char *member_name = p->currentToken.content.ident;
                 p->currentToken.content.ident = NULL;
-                updateToken(p);
+                update_token(p);
 
                 if (accept(p, TOKEN_LPAREN)) {
                     AstList *args = NULL;
 
-                    if (currentType(p) != TOKEN_RPAREN) {
-                        Ast *argument = parseExpression(p);
+                    if (current_type(p) != TOKEN_RPAREN) {
+                        Ast *argument = parse_expression(p);
                         if (p->error) {
-                            free(gidName);
-                            free(memberName);
-                            astFree(argument);
+                            free(gid_name);
+                            free(member_name);
+                            ast_free(argument);
                             return NULL;
                         }
-                        if (astListAppend(&args, argument) == NULL) {
+                        if (ast_list_append(&args, argument) == NULL) {
                             p->error = INTERNAL_ERROR;
-                            free(gidName);
-                            free(memberName);
-                            astFreeList(args);
+                            free(gid_name);
+                            free(member_name);
+                            ast_free_list(args);
                             return NULL;
                         }
 
-                        while (currentType(p) == TOKEN_COMMA) {
-                            updateToken(p);
-                            Ast *nextArgument = parseExpression(p);
+                        while (current_type(p) == TOKEN_COMMA) {
+                            update_token(p);
+                            Ast *nextArgument = parse_expression(p);
                             if (p->error) {
-                                free(gidName);
-                                free(memberName);
-                                astFreeList(args);
+                                free(gid_name);
+                                free(member_name);
+                                ast_free_list(args);
                                 return NULL;
                             }
-                            if (astListAppend(&args, nextArgument) == NULL) {
+                            if (ast_list_append(&args, nextArgument) == NULL) {
                                 p->error = INTERNAL_ERROR;
-                                free(gidName);
-                                free(memberName);
-                                astFree(nextArgument);
-                                astFreeList(args);
+                                free(gid_name);
+                                free(member_name);
+                                ast_free(nextArgument);
+                                ast_free_list(args);
                                 return NULL;
                             }
                         }
@@ -2355,53 +2355,53 @@ static Ast *parsePrimary(Parser *p) {
 
                     expect(p, TOKEN_RPAREN);
                     if (p->error) {
-                        free(gidName);
-                        free(memberName);
-                        astFreeList(args);
+                        free(gid_name);
+                        free(member_name);
+                        ast_free_list(args);
                         return NULL;
                     }
 
-                    free(gidName);
-                    return astExFuncCall(memberName, false, args);
+                    free(gid_name);
+                    return ast_ex_func_call(member_name, false, args);
 
                 } else {
-                    free(gidName);
-                    Ast *getterCall = astExFuncCall(memberName, false, NULL);
-                    getterCall->ast.ex_func_call.isGetter = true;
-                    return getterCall;
+                    free(gid_name);
+                    Ast *getter_call = ast_ex_func_call(member_name, false, NULL);
+                    getter_call->ast.ex_func_call.isGetter = true;
+                    return getter_call;
                 }
             }
 
             if (accept(p, TOKEN_LPAREN)) {
                 AstList *args = NULL;
 
-                if (currentType(p) != TOKEN_RPAREN) {
-                    Ast *argument = parseExpression(p);
+                if (current_type(p) != TOKEN_RPAREN) {
+                    Ast *argument = parse_expression(p);
                     if (p->error) {
-                        free(gidName);
-                        astFree(argument);
+                        free(gid_name);
+                        ast_free(argument);
                         return NULL;
                     }
-                    if (astListAppend(&args, argument) == NULL) {
+                    if (ast_list_append(&args, argument) == NULL) {
                         p->error = INTERNAL_ERROR;
-                        free(gidName);
-                        astFreeList(args);
+                        free(gid_name);
+                        ast_free_list(args);
                         return NULL;
                     }
 
-                    while (currentType(p) == TOKEN_COMMA) {
-                        updateToken(p);
-                        Ast *nextArgument = parseExpression(p);
+                    while (current_type(p) == TOKEN_COMMA) {
+                        update_token(p);
+                        Ast *nextArgument = parse_expression(p);
                         if (p->error) {
-                            free(gidName);
-                            astFreeList(args);
+                            free(gid_name);
+                            ast_free_list(args);
                             return NULL;
                         }
-                        if (astListAppend(&args, nextArgument) == NULL) {
+                        if (ast_list_append(&args, nextArgument) == NULL) {
                             p->error = INTERNAL_ERROR;
-                            free(gidName);
-                            astFree(nextArgument);
-                            astFreeList(args);
+                            free(gid_name);
+                            ast_free(nextArgument);
+                            ast_free_list(args);
                             return NULL;
                         }
                     }
@@ -2409,18 +2409,18 @@ static Ast *parsePrimary(Parser *p) {
 
                 expect(p, TOKEN_RPAREN);
                 if (p->error) {
-                    free(gidName);
-                    astFreeList(args);
+                    free(gid_name);
+                    ast_free_list(args);
                     return NULL;
                 }
 
-                return astExFuncCall(gidName, true, args);
+                return ast_ex_func_call(gid_name, true, args);
             }
 
-            if (!globalHasVar(p, gidName)) {
-                globalAddVar(p, gidName);
+            if (!global_has_var(p, gid_name)) {
+                global_add_var(p, gid_name);
             }
-            return astExGid(gidName);
+            return ast_ex_gid(gid_name);
         }
 
         default:
@@ -2448,7 +2448,7 @@ static Ast *psa_parse_expression(Parser *p) {
     TokenType last_token = TOKEN_INVALID;  
 
     for (;;) {
-        TokenType tt = currentType(p);
+        TokenType tt = current_type(p);
         bool end = psa_is_expr_end(tt);
 
         PsaTerminal a = psa_top_terminal(&stack);
@@ -2480,7 +2480,7 @@ static Ast *psa_parse_expression(Parser *p) {
             }
 
             if (b == PSA_ID) {
-                Ast *node = parsePrimary(p);
+                Ast *node = parse_primary(p);
                 if (!node) {
                     psa_free(&stack);
                     return NULL;
@@ -2489,7 +2489,7 @@ static Ast *psa_parse_expression(Parser *p) {
             } else {
                 Token t = p->currentToken;
                 last_token = t.type;  
-                updateToken(p);
+                update_token(p);
                 psa_push_term(&stack, b, t.type);
             }
         } else if (rel == '>') {
@@ -2523,16 +2523,16 @@ static Ast *psa_parse_expression(Parser *p) {
 * @param p Ukazovatel na strukturu Parser
 * @return Ukazovatel na AST uzol reprezentujuci vyraz, alebo NULL pri chybe
 */
-static Ast *parseExpression(Parser *p) {
+static Ast *parse_expression(Parser *p) {
     Ast *a = psa_parse_expression(p);
     if (!a) {
         return NULL;
     }
 
-    if (currentType(p) == TOKEN_QUESTION) {
-        updateToken(p);
+    if (current_type(p) == TOKEN_QUESTION) {
+        update_token(p);
 
-        Ast *true_expr = parseExpression(p);
+        Ast *true_expr = parse_expression(p);
         if (!true_expr) {
             return NULL;
         }
@@ -2542,12 +2542,12 @@ static Ast *parseExpression(Parser *p) {
             return NULL;
         }
 
-        Ast *false_expr = parseExpression(p);
+        Ast *false_expr = parse_expression(p);
         if (!false_expr) {
             return NULL;
         }
 
-        Ast *tern = astExTernary(a, true_expr, false_expr);
+        Ast *tern = ast_ex_ternary(a, true_expr, false_expr);
         if (!tern) {
             p->error = INTERNAL_ERROR;
             return NULL;
@@ -2565,23 +2565,23 @@ static Ast *parseExpression(Parser *p) {
 * @param p Ukazovatel na strukturu Parser
 * @return Ukazovatel na AST uzol reprezentujuci volanie funkcie, alebo NULL pri chybe
 */
-static Ast *parseIfjCall(Parser *p) {
+static Ast *parse_ifj_call(Parser *p) {
     expect(p, TOKEN_DOT);
     if (p->error) return NULL;
 
     // metoda
-    if (currentType(p) != TOKEN_ID || !p->currentToken.content.ident) {
+    if (current_type(p) != TOKEN_ID || !p->currentToken.content.ident) {
         p->error = SYNTACTIC_ERROR;
         return NULL;
     }
 
-    char *methodName = p->currentToken.content.ident;
+    char *method_name = p->currentToken.content.ident;
     p->currentToken.content.ident = NULL;
-    updateToken(p);
+    update_token(p);
 
     expect(p, TOKEN_LPAREN);
     if (p->error) {
-        free(methodName);
+        free(method_name);
         return NULL;
     }
 
@@ -2589,37 +2589,37 @@ static Ast *parseIfjCall(Parser *p) {
     int argCount = 0;
 
     // parametre
-    if (currentType(p) != TOKEN_RPAREN) {
-        Ast *argument = parseExpression(p);
+    if (current_type(p) != TOKEN_RPAREN) {
+        Ast *argument = parse_expression(p);
 
         if (p->error) {
-            free(methodName);
-            astFree(argument);
+            free(method_name);
+            ast_free(argument);
             return NULL;
         }
 
-        if (astListAppend(&args, argument) == NULL) {
+        if (ast_list_append(&args, argument) == NULL) {
             p->error = INTERNAL_ERROR;
-            free(methodName);
-            astFree(argument);
-            astFreeList(args);
+            free(method_name);
+            ast_free(argument);
+            ast_free_list(args);
             return NULL;
         }
         argCount++;
 
         while (accept(p, TOKEN_COMMA)) {
-            Ast *nextArgument = parseExpression(p);
+            Ast *nextArgument = parse_expression(p);
             if (p->error) {
-                free(methodName);
-                astFreeList(args);
+                free(method_name);
+                ast_free_list(args);
                 return NULL;
             }
 
-            if (astListAppend(&args, nextArgument) == NULL) {
+            if (ast_list_append(&args, nextArgument) == NULL) {
                 p->error = INTERNAL_ERROR;
-                free(methodName);
-                astFree(nextArgument);
-                astFreeList(args);
+                free(method_name);
+                ast_free(nextArgument);
+                ast_free_list(args);
                 return NULL;
             }
             argCount++;
@@ -2628,56 +2628,56 @@ static Ast *parseIfjCall(Parser *p) {
 
     expect(p, TOKEN_RPAREN);
     if (p->error) {
-        free(methodName);
-        astFreeList(args);
+        free(method_name);
+        ast_free_list(args);
         return NULL;
     }
 
     char *fullName;
-    if (func_asprintf(&fullName, "Ifj.%s", methodName) == -1) {
+    if (func_asprintf(&fullName, "Ifj.%s", method_name) == -1) {
         p->error = INTERNAL_ERROR;
-        free(methodName);
-        astFreeList(args);
+        free(method_name);
+        ast_free_list(args);
         return NULL;
     }
 
-    Symbol *funcSymbol = NULL;
-    Symbol *currentSym = p->symbolTable.symbols;
-    while (currentSym != NULL) {
-        if (currentSym->symType == SYM_BUILTIN && strcmp(currentSym->name, fullName) == 0) {
-            funcSymbol = currentSym;
+    Symbol *func_symbol = NULL;
+    Symbol *current_sym = p->symbolTable.symbols;
+    while (current_sym != NULL) {
+        if (current_sym->symType == SYM_BUILTIN && strcmp(current_sym->name, fullName) == 0) {
+            func_symbol = current_sym;
             break;
         }
-        currentSym = currentSym->next;
+        current_sym = current_sym->next;
     }
 
-    if (!funcSymbol) {
+    if (!func_symbol) {
         p->error = SEM_UNDEFINED_ERROR;
-        free(methodName);
+        free(method_name);
         free(fullName);
-        astFreeList(args);
+        ast_free_list(args);
         return NULL;
     }
 
-    if (funcSymbol->paramCount != argCount) {
+    if (func_symbol->paramCount != argCount) {
         p->error = STATIC_SEM_PARAM_ERROR;
-        free(methodName);
+        free(method_name);
         free(fullName);
-        astFreeList(args);
+        ast_free_list(args);
         return NULL;
     }
 
-    Ast *result = astExFuncCall(fullName, false, args);
+    Ast *result = ast_ex_func_call(fullName, false, args);
 
     if (!result) {
         p->error = INTERNAL_ERROR;
-        free(methodName);
+        free(method_name);
         free(fullName);
-        astFreeList(args);
+        ast_free_list(args);
         return NULL;
     }
 
-    free(methodName);
+    free(method_name);
 
     return result;
 }
@@ -2690,18 +2690,18 @@ static Ast *parseIfjCall(Parser *p) {
 * @param p Ukazovatel na strukturu Parser
 * @return Ukazovatel na AST uzol reprezentujuci typ, alebo NULL pri chybe
 */
-static Ast *parseTypeLiteral(Parser *p) {
-    switch (currentType(p)) {
+static Ast *parse_type_literal(Parser *p) {
+    switch (current_type(p)) {
         case TOKEN_KW_NUM: {
-            updateToken(p);
+            update_token(p);
             return ast_ex_type(TYPE_NUM);
         }
         case TOKEN_KW_STRING_T: {
-            updateToken(p);
+            update_token(p);
             return ast_ex_type(TYPE_STRING);
         }
         case TOKEN_KW_NULL_T: {
-            updateToken(p);
+            update_token(p);
             return ast_ex_type(TYPE_NULL);
         }
         default:
@@ -2717,7 +2717,7 @@ static Ast *parseTypeLiteral(Parser *p) {
 *
 * @param p Ukazovatel na strukturu Parser
 */
-void parserInit(Parser *p) {
+void parser_init(Parser *p) {
     if (p == NULL) return;
 
     p->funcTable = htab_init(128);
@@ -2733,8 +2733,8 @@ void parserInit(Parser *p) {
     p->functionDepth = 0;
     p->scopeDepth = 0;
     p->varDepth = 0;
-    initSymbolTable(p);
-    initBuiltinFunctions(p);
+    init_symbol_table(p);
+    init_builtin_functions(p);
 }
 
 /**
@@ -2742,12 +2742,12 @@ void parserInit(Parser *p) {
 *
 * @param p Ukazovatel na strukturu Parser
 */
-void parserFree(Parser *p) {
+void parser_free(Parser *p) {
     if (p == NULL) return;
     token_free(&p->currentToken);
 
     while (p->scopeTop != NULL) {
-        scopePop(p);
+        scope_pop(p);
     }
 
     if (p->funcTable) {
@@ -2760,10 +2760,10 @@ void parserFree(Parser *p) {
         p->globalVars = NULL;
     }
 
-    astFree(p->root);
+    ast_free(p->root);
     p->root = NULL;
 
-    freeSymbolTable(p);
+    free_symbol_table(p);
 
     p->error = NO_ERROR;
     p->allowIs = false;
@@ -2786,35 +2786,35 @@ void parserFree(Parser *p) {
 error_code parse(Parser *p) {
     if (p == NULL) return INTERNAL_ERROR;
 
-    if (updateToken(p) != NO_ERROR) return p->error;
+    if (update_token(p) != NO_ERROR) return p->error;
 
-    parseProlog(p);
+    parse_prolog(p);
     if (p->error) return p->error;
 
-    scopePush(p);
+    scope_push(p);
     if (p->error) return p->error;
 
-    parseClass(p);
+    parse_class(p);
     if (p->error) return p->error;
 
-    while (currentType(p) == TOKEN_EOL) {
-        updateToken(p);
+    while (current_type(p) == TOKEN_EOL) {
+        update_token(p);
     }
 
-    if (currentType(p) != TOKEN_EOF) {
+    if (current_type(p) != TOKEN_EOF) {
         return SYNTACTIC_ERROR;
     }
 
-    scopePop(p);
+    scope_pop(p);
 
     if (!p->sawMain) {
         return SEM_UNDEFINED_ERROR;
     }
 
     // Kontrola všetkých volaní funkcií
-    error_code semResult = check_all_function_calls(p);
-    if (semResult != NO_ERROR) {
-        return semResult;
+    error_code sem_result = check_all_function_calls(p);
+    if (sem_result != NO_ERROR) {
+        return sem_result;
     }
 
     return NO_ERROR;
