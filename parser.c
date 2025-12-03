@@ -2444,6 +2444,8 @@ static Ast *psa_parse_expression(Parser *p) {
     psa_init(&stack);
 
     psa_push_term(&stack, PSA_DOLLAR, TOKEN_INVALID);
+    
+    TokenType last_token = TOKEN_INVALID;  
 
     for (;;) {
         TokenType tt = currentType(p);
@@ -2454,6 +2456,18 @@ static Ast *psa_parse_expression(Parser *p) {
 
         if (a == PSA_DOLLAR && b == PSA_DOLLAR) {
             break;
+        }
+
+        if (tt == TOKEN_MINUS && last_token == TOKEN_MINUS) {
+            p->error = SYNTACTIC_ERROR;
+            psa_free(&stack);
+            return NULL;
+        }
+        
+        if (tt == TOKEN_MINUS && stack.size > 0) {
+            if (stack.data[stack.size - 1].kind != PSA_NONTERM) {
+                b = PSA_ID;
+            }
         }
 
         char rel = PSA_TABLE[a][b];
@@ -2474,6 +2488,7 @@ static Ast *psa_parse_expression(Parser *p) {
                 psa_push_nonterm(&stack, node);
             } else {
                 Token t = p->currentToken;
+                last_token = t.type;  
                 updateToken(p);
                 psa_push_term(&stack, b, t.type);
             }
