@@ -1114,9 +1114,12 @@ static Ast *parseStatement(Parser *p) {
 
         case TOKEN_KW_RETURN: {
             updateToken(p);
-             Ast *expr = parseExpression(p);
-            if (p->error) {
-                return NULL;
+            Ast *expr = NULL;
+            if (currentType(p) != TOKEN_EOL && currentType(p) != TOKEN_RBRACE) {
+                expr = parseExpression(p);
+                if (p->error) {
+                    return NULL;
+                }
             }
 
             if (currentType(p) == TOKEN_EOL) {
