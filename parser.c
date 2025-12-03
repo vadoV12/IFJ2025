@@ -564,7 +564,10 @@ static void parseProlog(Parser *p) {
 * @param p Ukazovatel na strukturu Parser
 */
 static void parseClass(Parser *p) {
-    fflush(stdout);
+    
+    while(currentType(p) == TOKEN_EOL){
+        updateToken(p);
+    }
 
     expect(p, TOKEN_KW_CLASS);
     if (p->error) return;
@@ -586,7 +589,7 @@ static void parseClass(Parser *p) {
         p->root = astProgram();
     }
 
-    fflush(stdout);
+    
 
     // int funcCount = 0;
     while (currentType(p) != TOKEN_RBRACE && currentType(p) != TOKEN_EOF && p->error == NO_ERROR) {
@@ -595,11 +598,11 @@ static void parseClass(Parser *p) {
             continue;
         }
 
-        fflush(stdout);
+        
 
         Ast *func = parseFunction(p);
         if (p->error) {
-            fflush(stdout);
+            
             return;
         }
 
@@ -614,11 +617,11 @@ static void parseClass(Parser *p) {
         }
     }
 
-    fflush(stdout);
+    
 
     expect(p, TOKEN_RBRACE);
 
-    fflush(stdout);
+    
 }
 
 /**
@@ -1111,9 +1114,12 @@ static Ast *parseStatement(Parser *p) {
 
         case TOKEN_KW_RETURN: {
             updateToken(p);
-             Ast *expr = parseExpression(p);
-            if (p->error) {
-                return NULL;
+            Ast *expr = NULL;
+            if (currentType(p) != TOKEN_EOL && currentType(p) != TOKEN_RBRACE) {
+                expr = parseExpression(p);
+                if (p->error) {
+                    return NULL;
+                }
             }
 
             if (currentType(p) == TOKEN_EOL) {
@@ -2438,6 +2444,8 @@ static Ast *psa_parse_expression(Parser *p) {
     psa_init(&stack);
 
     psa_push_term(&stack, PSA_DOLLAR, TOKEN_INVALID);
+    
+    TokenType last_token = TOKEN_INVALID;  
 
     for (;;) {
         TokenType tt = currentType(p);
@@ -2448,6 +2456,18 @@ static Ast *psa_parse_expression(Parser *p) {
 
         if (a == PSA_DOLLAR && b == PSA_DOLLAR) {
             break;
+        }
+
+        if (tt == TOKEN_MINUS && last_token == TOKEN_MINUS) {
+            p->error = SYNTACTIC_ERROR;
+            psa_free(&stack);
+            return NULL;
+        }
+        
+        if (tt == TOKEN_MINUS && stack.size > 0) {
+            if (stack.data[stack.size - 1].kind != PSA_NONTERM) {
+                b = PSA_ID;
+            }
         }
 
         char rel = PSA_TABLE[a][b];
@@ -2468,6 +2488,7 @@ static Ast *psa_parse_expression(Parser *p) {
                 psa_push_nonterm(&stack, node);
             } else {
                 Token t = p->currentToken;
+                last_token = t.type;  
                 updateToken(p);
                 psa_push_term(&stack, b, t.type);
             }

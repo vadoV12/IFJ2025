@@ -36,9 +36,9 @@ typedef enum {
     AST_EX_NULL,
     AST_EX_FUNC_CALL,
     AST_EX_TYPE,
-    AST_MAX_TYPE,
     AST_EX_NEG,
-    AST_EX_TERNARY
+    AST_EX_TERNARY,
+    AST_MAX_TYPE
 } AstType;
 
 /**
