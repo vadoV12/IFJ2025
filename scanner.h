@@ -16,13 +16,16 @@ typedef struct {
     size_t col;
 } SrcPos;
 
+/**
+ * @brief Typy tokenov
+ */
 typedef enum {
 
     TOKEN_INVALID = -1,
     TOKEN_EOF = 0,
     TOKEN_EOL,
 
-    // identifikátory a literaly
+    // identifikatory a literaly
     TOKEN_ID,
     TOKEN_GID,
     TOKEN_INT,
@@ -30,7 +33,7 @@ typedef enum {
     TOKEN_STRING,
     TOKEN_MLSTRING,
 
-    // Kľúčové slová
+    // klucove slova
     TOKEN_KW_CLASS,
     TOKEN_KW_IF,
     TOKEN_KW_ELSE,
@@ -49,7 +52,7 @@ typedef enum {
     TOKEN_KW_IMPORT,
     TOKEN_KW_FOR,
 
-    // Operátory
+    // operatory
     TOKEN_PLUS,
     TOKEN_MINUS,
     TOKEN_MUL,
@@ -71,8 +74,14 @@ typedef enum {
     TOKEN_COLON
 } TokenType;
 
+/**
+ * @brief Pravidla pre generovanie TOKEN_EOL.
+ */
 typedef enum { EOL_FORBIDDEN, EOL_OPTIONAL, EOL_REQUIRED } EOLRule;
 
+/**
+ * @brief Struktura tokenu vratane pozicie a hodnoty.
+ */
 typedef struct {
     TokenType type;
     SrcPos pos;
@@ -84,18 +93,32 @@ typedef struct {
     } content;
 } Token;
 
-// Inicializácia lexikalnej analýzy
+/**
+ * @brief Inicializacia lexikalnej analyzy.
+ *
+ * @param in Vstupny subor alebo NULL.
+ */
 void scanner_init(FILE *in);
 
-// Ukončenie lexikálnej analýzy
+/**
+ * @brief Ukoncenie lexilnej analyzy.
+ *
+ */
 void scanner_deinit(void);
 
-// error_code scanner_next(Token *out);
-
-// Hlavná funkcia lexera - jeden request -> jeden token.
+/**
+ * @brief Hlavna funkcia lexera
+ *
+ * @param out Ukazatel na vystupny token.
+ * @return error_code NO_ERROR pri usppechu, inak chybovy kod.
+ */
 error_code scanner_next(Token *out);
 
-// Uvoľní dynamický obsah tokenu
+/**
+ * @brief Uvolni dynamicky obsah tokenu.
+ *
+ * @param t Ukazatel na token, ktoreho obsah sa ma uvolnit.
+ */
 void token_free(Token *t);
 
 const char *scanner_last_error(void);
@@ -103,6 +126,12 @@ const char *scanner_last_error(void);
 // Debug vypis jedn. tokenu
 // void print_token(const Token *t);
 
+/**
+ * @brief Rozpozna, ci token ID zodpoveda klucovemu slovu.
+ *
+ * @param out Token typu TOKEN_ID, ktorý sa má skontrolovať.
+ * @return error_code NO_ERROR pri úspechu alebo ak nejde o keyword.
+ */
 error_code handle_keywords(Token *out);
 
 // Debug
