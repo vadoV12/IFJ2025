@@ -565,8 +565,8 @@ static void parse_prolog(Parser *p) {
 */
 static void parse_class(Parser *p) {
     
-    while(currentType(p) == TOKEN_EOL){
-        updateToken(p);
+    while(current_type(p) == TOKEN_EOL){
+        update_token(p);
     }
 
     expect(p, TOKEN_KW_CLASS);
@@ -1115,8 +1115,8 @@ static Ast *parse_statement(Parser *p) {
         case TOKEN_KW_RETURN: {
             update_token(p);
             Ast *expr = NULL;
-            if (currentType(p) != TOKEN_EOL && currentType(p) != TOKEN_RBRACE) {
-                expr = parseExpression(p);
+            if (current_type(p) != TOKEN_EOL && current_type(p) != TOKEN_RBRACE) {
+                expr = parse_expression(p);
                 if (p->error) {
                     return NULL;
                 }
