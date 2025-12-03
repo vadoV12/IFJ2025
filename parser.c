@@ -395,7 +395,7 @@ static void scopePush(Parser *p) {
         p->error = INTERNAL_ERROR;
         return;
     }
-    newScope->locals = htab_init(64);
+    newScope->locals = htab_init(1000);
     if (newScope->locals == NULL) {
         free(newScope);
         p->error = INTERNAL_ERROR;
@@ -1111,11 +1111,9 @@ static Ast *parseStatement(Parser *p) {
 
         case TOKEN_KW_RETURN: {
             updateToken(p);
-            Ast *expr = NULL;
-            if (currentType(p) != TOKEN_EOL && currentType(p) != TOKEN_RBRACE) {
-                expr = parseExpression(p);
-                //(void*)expr, p->error, currentType(p));
-                if (p->error) return NULL;
+             Ast *expr = parseExpression(p);
+            if (p->error) {
+                return NULL;
             }
 
             if (currentType(p) == TOKEN_EOL) {
@@ -2011,6 +2009,13 @@ static bool psa_reduce(Parser *p, PsaStack *stack) {
             Ast *lhs = s0.node;
             Ast *rhs = s2.node;
             TokenType op = s1.token;
+
+            if (op == TOKEN_KW_IS) {
+                if (rhs->type != AST_EX_TYPE) {
+                    p->error = SYNTACTIC_ERROR;
+                    return false;
+                }
+            }
 
             error_code se = check_binary_operation(p, op, lhs, rhs);
             if (se != NO_ERROR) {
