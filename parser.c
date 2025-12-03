@@ -564,7 +564,10 @@ static void parseProlog(Parser *p) {
 * @param p Ukazovatel na strukturu Parser
 */
 static void parseClass(Parser *p) {
-    fflush(stdout);
+    
+    while(currentType(p) == TOKEN_EOL){
+        updateToken(p);
+    }
 
     expect(p, TOKEN_KW_CLASS);
     if (p->error) return;
@@ -586,7 +589,7 @@ static void parseClass(Parser *p) {
         p->root = astProgram();
     }
 
-    fflush(stdout);
+    
 
     // int funcCount = 0;
     while (currentType(p) != TOKEN_RBRACE && currentType(p) != TOKEN_EOF && p->error == NO_ERROR) {
@@ -595,11 +598,11 @@ static void parseClass(Parser *p) {
             continue;
         }
 
-        fflush(stdout);
+        
 
         Ast *func = parseFunction(p);
         if (p->error) {
-            fflush(stdout);
+            
             return;
         }
 
@@ -614,11 +617,11 @@ static void parseClass(Parser *p) {
         }
     }
 
-    fflush(stdout);
+    
 
     expect(p, TOKEN_RBRACE);
 
-    fflush(stdout);
+    
 }
 
 /**

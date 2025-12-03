@@ -1,0 +1,409 @@
+.IFJcode25
+DEFVAR GF@$tmp
+DEFVAR GF@$discard
+DEFVAR GF@$tmp_type
+DEFVAR GF@binop_op1
+DEFVAR GF@binop_op2
+DEFVAR GF@binop_type1
+DEFVAR GF@binop_type2
+DEFVAR GF@binop_res
+DEFVAR GF@binop_tmp
+DEFVAR GF@binop_is_int_1
+DEFVAR GF@binop_is_int_2
+DEFVAR GF@binop_int_op1
+DEFVAR GF@binop_int_op2
+DEFVAR GF@binop_i
+DEFVAR GF@__d
+MOVE GF@__d nil@nil
+JUMP $main
+
+LABEL Ifj_write$
+CREATEFRAME
+PUSHFRAME
+DEFVAR LF@var
+POPS LF@var
+DEFVAR LF@type
+TYPE LF@type LF@var
+JUMPIFNEQ write$ LF@type string@float
+DEFVAR LF@is_int
+ISINT LF@is_int LF@var
+JUMPIFEQ write_as_int$ LF@is_int bool@true
+WRITE LF@var
+JUMP write_done$
+LABEL write_as_int$
+DEFVAR LF@int_val
+FLOAT2INT LF@int_val LF@var
+WRITE LF@int_val
+JUMP write_done$
+LABEL write$
+WRITE LF@var
+LABEL write_done$
+PUSHS nil@nil
+POPS GF@$tmp
+POPFRAME
+PUSHS GF@$tmp
+RETURN
+
+LABEL Ifj_read_str$
+CREATEFRAME
+PUSHFRAME
+DEFVAR LF@result
+READ LF@result string
+PUSHS LF@result
+POPS GF@$tmp
+POPFRAME
+PUSHS GF@$tmp
+RETURN
+
+LABEL Ifj_read_num$
+CREATEFRAME
+PUSHFRAME
+DEFVAR LF@result
+READ LF@result float
+PUSHS LF@result
+POPS GF@$tmp
+POPFRAME
+PUSHS GF@$tmp
+RETURN
+
+LABEL Ifj_floor$
+CREATEFRAME
+PUSHFRAME
+DEFVAR LF@float
+POPS LF@float
+DEFVAR LF@type
+TYPE LF@type LF@float
+JUMPIFNEQ floor_error$ LF@type string@float
+DEFVAR LF@result
+FLOAT2INT LF@result LF@float
+INT2FLOAT LF@result LF@result
+PUSHS LF@result
+POPS GF@$tmp
+POPFRAME
+PUSHS GF@$tmp
+RETURN
+
+LABEL floor_error$
+EXIT int@25
+
+LABEL Ifj_str$
+CREATEFRAME
+PUSHFRAME
+DEFVAR LF@value
+POPS LF@value
+DEFVAR LF@result
+DEFVAR LF@type
+TYPE LF@type LF@value
+JUMPIFEQ str_null$ LF@type string@nil
+JUMPIFEQ str_string$ LF@type string@string
+JUMPIFEQ str_float$ LF@type string@float
+JUMPIFEQ str_bool$ LF@type string@bool
+JUMPIFEQ str_int$ LF@type string@int
+EXIT int@25
+LABEL str_null$
+MOVE LF@result string@null
+JUMP str_done$
+LABEL str_bool$
+MOVE LF@result LF@value
+JUMP str_done$
+LABEL str_string$
+MOVE LF@result LF@value
+JUMP str_done$
+LABEL str_int$
+INT2STR LF@result LF@value
+JUMP str_done$
+LABEL str_float$
+DEFVAR LF@int_part
+FLOAT2INT LF@int_part LF@value
+INT2FLOAT LF@int_part LF@int_part
+JUMPIFEQ str_float_is_int$ LF@value LF@int_part
+FLOAT2STR LF@result LF@value
+JUMP str_done$
+LABEL str_float_is_int$
+FLOAT2INT LF@int_part LF@value
+INT2STR LF@result LF@int_part
+LABEL str_done$
+PUSHS LF@result
+POPS GF@$tmp
+POPFRAME
+PUSHS GF@$tmp
+RETURN
+
+LABEL Ifj_length$
+CREATEFRAME
+PUSHFRAME
+DEFVAR LF@string
+DEFVAR LF@type
+POPS LF@string
+TYPE LF@type LF@string
+JUMPIFNEQ length_error$ LF@type string@string
+DEFVAR LF@result
+STRLEN LF@result LF@string
+INT2FLOAT LF@result LF@result
+PUSHS LF@result
+POPS GF@$tmp
+POPFRAME
+PUSHS GF@$tmp
+RETURN
+
+LABEL length_error$
+EXIT int@25
+
+LABEL Ifj_strcmp$
+CREATEFRAME
+PUSHFRAME
+DEFVAR LF@string2
+DEFVAR LF@cond
+DEFVAR LF@result1
+DEFVAR LF@result2
+POPS LF@string2
+DEFVAR LF@string
+POPS LF@string
+DEFVAR LF@result3
+DEFVAR LF@type1
+DEFVAR LF@type2
+TYPE LF@type1 LF@string
+TYPE LF@type2 LF@string2
+JUMPIFNEQ strcmp_error$ LF@type1 string@string
+JUMPIFNEQ strcmp_error$ LF@type2 string@string
+STRLEN LF@result1 LF@string
+STRLEN LF@result2 LF@string2
+DEFVAR LF@count
+DEFVAR LF@char1
+DEFVAR LF@char2
+MOVE LF@count int@0
+JUMPIFNEQ strcmp_CONDITION2$ LF@result2 LF@result1
+JUMPIFEQ  strcmp_ZERO$ LF@result1 int@0
+JUMPIFEQ  strcmp_ZERO$ LF@result2 int@0
+LABEL strcmp_LOOP$
+JUMPIFEQ strcmp_check_len$ LF@count LF@result1
+JUMPIFEQ strcmp_check_len$ LF@count LF@result2
+GETCHAR LF@char1 LF@string LF@count
+GETCHAR LF@char2 LF@string2 LF@count
+JUMPIFNEQ strcmp_CONDITION$ LF@char1 LF@char2
+ADD LF@count LF@count int@1
+JUMP strcmp_LOOP$
+LABEL strcmp_check_len$
+JUMPIFEQ strcmp_ZERO$ LF@result1 LF@result2
+LT LF@cond LF@result1 LF@result2
+JUMPIFEQ strcmp_MINUSONE$ LF@cond bool@true
+JUMP strcmp_ONE$
+LABEL strcmp_CONDITION$
+LT LF@cond LF@char1 LF@char2
+JUMPIFEQ strcmp_MINUSONE$ LF@cond bool@true
+JUMP strcmp_ONE$
+LABEL strcmp_CONDITION2$
+LT LF@cond LF@result1 LF@result2
+JUMPIFEQ strcmp_MINUSONE$ LF@cond bool@true
+JUMP strcmp_ONE$
+LABEL strcmp_MINUSONE$
+MOVE LF@result3 float@-0x1p+0
+JUMP strcmp_DONE$
+LABEL strcmp_ONE$
+MOVE LF@result3 float@0x1p+0
+JUMP strcmp_DONE$
+LABEL strcmp_ZERO$
+MOVE LF@result3 float@0x0p+0
+LABEL strcmp_DONE$
+PUSHS LF@result3
+POPS GF@$tmp
+POPFRAME
+PUSHS GF@$tmp
+RETURN
+
+LABEL strcmp_error$
+EXIT int@25
+
+LABEL Ifj_substring$
+CREATEFRAME
+PUSHFRAME
+DEFVAR LF@j_f
+POPS LF@j_f
+DEFVAR LF@i_f
+POPS LF@i_f
+DEFVAR LF@string
+POPS LF@string
+DEFVAR LF@cond
+DEFVAR LF@result
+MOVE LF@result string@
+DEFVAR LF@type
+TYPE LF@type LF@string
+JUMPIFNEQ substring_error$ LF@type string@string
+TYPE LF@type LF@i_f
+JUMPIFNEQ substring_error$ LF@type string@float
+TYPE LF@type LF@j_f
+JUMPIFNEQ substring_error$ LF@type string@float
+DEFVAR LF@is_int_i
+DEFVAR LF@is_int_j
+ISINT LF@is_int_i LF@i_f
+ISINT LF@is_int_j LF@j_f
+JUMPIFNEQ substring_error2$ LF@is_int_i bool@true
+JUMPIFNEQ substring_error2$ LF@is_int_j bool@true
+DEFVAR LF@i
+DEFVAR LF@j
+FLOAT2INT LF@i LF@i_f
+FLOAT2INT LF@j LF@j_f
+LT LF@cond LF@i int@0
+JUMPIFEQ substring_null$ LF@cond bool@true
+LT LF@cond LF@j int@0
+JUMPIFEQ substring_null$ LF@cond bool@true
+GT LF@cond LF@i LF@j
+JUMPIFEQ substring_null$ LF@cond bool@true
+DEFVAR LF@str_len
+STRLEN LF@str_len LF@string
+LT LF@cond LF@i LF@str_len
+NOT LF@cond LF@cond
+JUMPIFEQ substring_null$ LF@cond bool@true
+GT LF@cond LF@j LF@str_len
+JUMPIFEQ substring_null$ LF@cond bool@true
+DEFVAR LF@count
+MOVE LF@count LF@i
+DEFVAR LF@char
+LABEL substring_loop$
+LT LF@cond LF@count LF@j
+NOT LF@cond LF@cond
+JUMPIFEQ substring_done$ LF@cond bool@true
+GETCHAR LF@char LF@string LF@count
+CONCAT LF@result LF@result LF@char
+ADD LF@count LF@count int@1
+JUMP substring_loop$
+LABEL substring_null$
+MOVE LF@result nil@nil
+LABEL substring_done$
+PUSHS LF@result
+POPS GF@$tmp
+POPFRAME
+PUSHS GF@$tmp
+RETURN
+
+LABEL substring_error$
+EXIT int@25
+
+LABEL substring_error2$
+EXIT int@25
+
+LABEL Ifj_ord$
+CREATEFRAME
+PUSHFRAME
+DEFVAR LF@i
+POPS LF@i
+DEFVAR LF@string
+POPS LF@string
+DEFVAR LF@result
+DEFVAR LF@str_len
+STRLEN LF@str_len LF@string
+DEFVAR LF@cond
+DEFVAR LF@result2
+DEFVAR LF@type
+TYPE LF@type LF@string
+JUMPIFNEQ ord_type_error$ LF@type string@string
+TYPE LF@type LF@i
+JUMPIFNEQ ord_type_error$ LF@type string@float
+DEFVAR LF@is_int
+ISINT LF@is_int LF@i
+JUMPIFNEQ ord_error2$ LF@is_int bool@true
+JUMPIFEQ ord_ERROR$ LF@str_len int@0
+FLOAT2INT LF@result LF@i
+LT LF@cond LF@result int@0
+JUMPIFEQ ord_ERROR$ LF@cond bool@true
+LT LF@cond LF@result LF@str_len
+NOT LF@cond LF@cond
+JUMPIFEQ ord_ERROR$ LF@cond bool@true
+STRI2INT LF@result2 LF@string LF@result
+INT2FLOAT LF@result2 LF@result2
+JUMP ord_DONE$
+LABEL ord_ERROR$
+MOVE LF@result2 float@0x0p+0
+LABEL ord_DONE$
+PUSHS LF@result2
+POPS GF@$tmp
+POPFRAME
+PUSHS GF@$tmp
+RETURN
+
+LABEL ord_type_error$
+EXIT int@25
+
+LABEL ord_error2$
+EXIT int@26
+
+LABEL Ifj_chr$
+CREATEFRAME
+PUSHFRAME
+DEFVAR LF@value
+POPS LF@value
+DEFVAR LF@type
+TYPE LF@type LF@value
+JUMPIFNEQ chr_error$ LF@type string@float
+DEFVAR LF@is_int
+ISINT LF@is_int LF@value
+JUMPIFNEQ chr_error2$ LF@is_int bool@true
+DEFVAR LF@result
+FLOAT2INT LF@result LF@value
+INT2CHAR LF@result LF@result
+PUSHS LF@result
+POPS GF@$tmp
+POPFRAME
+PUSHS GF@$tmp
+RETURN
+
+LABEL chr_error$
+EXIT int@25
+
+LABEL chr_error2$
+EXIT int@26
+
+LABEL main$0
+CREATEFRAME
+PUSHFRAME
+DEFVAR LF@s13
+MOVE LF@s13 nil@nil
+DEFVAR LF@s23
+MOVE LF@s23 nil@nil
+DEFVAR LF@s33
+MOVE LF@s33 nil@nil
+PUSHS string@Hello
+POPS LF@s13
+PUSHS string@\032World
+POPS LF@s23
+PUSHS LF@s13
+PUSHS LF@s23
+POPS GF@binop_op2
+POPS GF@binop_op1
+TYPE GF@binop_type1 GF@binop_op1
+TYPE GF@binop_type2 GF@binop_op2
+JUMPIFEQ str_add_error0$ GF@binop_type1 string@nil
+JUMPIFEQ str_add_error0$ GF@binop_type2 string@nil
+JUMPIFEQ str_add_error0$ GF@binop_type1 string@bool
+JUMPIFEQ str_add_error0$ GF@binop_type2 string@bool
+JUMPIFNEQ str_add_error0$ GF@binop_type1 GF@binop_type2
+JUMPIFEQ str_add0$ GF@binop_type1 string@string
+JUMPIFNEQ str_add_error0$ GF@binop_type1 string@float
+PUSHS GF@binop_op1
+PUSHS GF@binop_op2
+ADDS
+JUMP plus_end0$
+LABEL str_add0$
+CONCAT GF@binop_res GF@binop_op1 GF@binop_op2
+PUSHS GF@binop_res
+JUMP plus_end0$
+LABEL str_add_error0$
+EXIT int@26
+LABEL plus_end0$
+POPS LF@s33
+PUSHS LF@s33
+CALL Ifj_write$
+POPS GF@__d
+PUSHS nil@nil
+POPS GF@$tmp
+POPFRAME
+PUSHS GF@$tmp
+RETURN
+
+LABEL $main
+CREATEFRAME
+PUSHFRAME
+CALL main$0
+POPFRAME
+CLEARS
+EXIT int@0
