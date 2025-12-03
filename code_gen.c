@@ -911,22 +911,23 @@ void code_gen_expression(Ast *expression) {
     }
     switch (expression->type) {
         case AST_EX_NEG: {
+            unsigned long int counter = new_label_id();  
             code_gen_expression(expression->ast.ex_neg.ex);
 
             printf("POPS GF@$tmp\n");
 
             printf("TYPE GF@$tmp_type GF@$tmp\n");
-            printf("JUMPIFNEQ neg_error$ GF@$tmp_type string@float\n");
+            printf("JUMPIFNEQ neg_error_%lu$ GF@$tmp_type string@float\n", counter);  
 
             printf("PUSHS float@0x0p+0\n");
             printf("PUSHS GF@$tmp\n");
             printf("SUBS\n");
-            printf("JUMP neg_end$\n");
+            printf("JUMP neg_end_%lu$\n", counter);
 
-            printf("LABEL neg_error$\n");
+            printf("LABEL neg_error_%lu$\n", counter);
             printf("EXIT int@26\n");
 
-            printf("LABEL neg_end$\n");
+            printf("LABEL neg_end_%lu$\n", counter);
             break;
         }
         case AST_EX_TERNARY: {
