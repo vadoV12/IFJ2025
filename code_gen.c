@@ -131,7 +131,7 @@ void escape_sequence(Ast *expression) {
                     printf("\\092");
                     break;
                 default:
-                    printf("EXIT int@1");
+                    exit(LEXICAL_ERROR);
                     break;
             }
         } else {
