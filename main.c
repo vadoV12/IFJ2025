@@ -22,12 +22,12 @@ int main(int argc, char *argv[]) {
 
     // ---- Pars + code_gen ------------------------------------
     Parser parser;
-    parserInit(&parser);
+    parser_init(&parser);
 
     error_code result = parse(&parser);
     if (result != NO_ERROR) {
         fprintf(stderr, "PARSE ERROR: %d\n", result);
-        parserFree(&parser);
+        parser_free(&parser);
         scanner_deinit();
         if (input != NULL && input != stdin) fclose(input);
         return (int)result;
@@ -36,7 +36,7 @@ int main(int argc, char *argv[]) {
     Ast *root = parser.root;
     generate_code(root, &parser);
 
-    parserFree(&parser);
+    parser_free(&parser);
     scanner_deinit();
     if (input != NULL && input != stdin) fclose(input);
     return 0;

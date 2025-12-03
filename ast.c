@@ -32,7 +32,7 @@ static void *xcalloc(size_t num, size_t size) {
 * @param type Typ uzla
 * @return Ukazovatel na novy uzol
 */
-Ast *astNew(AstType type) {
+Ast *ast_new(AstType type) {
     Ast *node = (Ast *)xcalloc(1, sizeof(Ast));
     node->type = type;
     return node;
@@ -42,8 +42,8 @@ Ast *astNew(AstType type) {
 * @brief Vytvori korenovy uzol programu (AST_PROGRAM)
 * @return Ukazovatel na uzol programu
 */
-Ast *astProgram(void) {
-    Ast *node = astNew(AST_PROGRAM);
+Ast *ast_program(void) {
+    Ast *node = ast_new(AST_PROGRAM);
     node->ast.program.functions = NULL;
     return node;
 }
@@ -55,8 +55,8 @@ Ast *astProgram(void) {
 * @param functionDepth Hlbka ramca funkcie
 * @return Ukazovatel na uzol funkcie
 */
-Ast *astFunc(char *name, bool isStatic, int functionDepth) {
-    Ast *node = astNew(AST_FUNC);
+Ast *ast_func(char *name, bool isStatic, int functionDepth) {
+    Ast *node = ast_new(AST_FUNC);
     node->ast.func.name = name;
     node->ast.func.isStatic = isStatic;
     node->ast.func.functionDepth = functionDepth;
@@ -69,8 +69,8 @@ Ast *astFunc(char *name, bool isStatic, int functionDepth) {
 * @brief Vytvori uzol bloku prikazov (AST_BLOCK)
 * @return Ukazovatel na uzol bloku
 */
-Ast *astBlock(void) {
-    Ast *node = astNew(AST_BLOCK);
+Ast *ast_block(void) {
+    Ast *node = ast_new(AST_BLOCK);
     node->ast.block.statements = NULL;
     return node;
 }
@@ -80,8 +80,8 @@ Ast *astBlock(void) {
 * @param name Nazov premennej
 * @return Ukazovatel na uzol deklaracie premennej
 */
-Ast *astStVar(char *name) {
-    Ast *node = astNew(AST_ST_VAR);
+Ast *ast_st_var(char *name) {
+    Ast *node = ast_new(AST_ST_VAR);
     node->ast.st_var.name = name;
     node->ast.st_var.varDepth = 0;
     return node;
@@ -92,8 +92,8 @@ Ast *astStVar(char *name) {
 * @param ex Navratovy vyraz
 * @return Ukazovatel na uzol prikazu return
 */
-Ast *astStReturn(Ast *ex) {
-    Ast *node = astNew(AST_ST_RETURN);
+Ast *ast_st_return(Ast *ex) {
+    Ast *node = ast_new(AST_ST_RETURN);
     node->ast.st_return.ex = ex;
     return node;
 }
@@ -105,8 +105,8 @@ Ast *astStReturn(Ast *ex) {
 * @param elseBlock Blok prikazov vykonany pri nesplneni podmienky
 * @return Ukazovatel na uzol podmieneneho prikazu
 */
-Ast *astStIf(Ast *condition, Ast *ifBlock, Ast *elseBlock) {
-    Ast *node = astNew(AST_ST_IF);
+Ast *ast_st_if(Ast *condition, Ast *ifBlock, Ast *elseBlock) {
+    Ast *node = ast_new(AST_ST_IF);
     node->ast.st_if.condition = condition;
     node->ast.st_if.ifBlock = ifBlock;
     node->ast.st_if.elseBlock = elseBlock;
@@ -119,8 +119,8 @@ Ast *astStIf(Ast *condition, Ast *ifBlock, Ast *elseBlock) {
 * @param body Telo cyklu
 * @return Ukazovatel na uzol cyklu while
 */
-Ast *astStWhile(Ast *condition, Ast *body) {
-    Ast *node = astNew(AST_ST_WHILE);
+Ast *ast_st_while(Ast *condition, Ast *body) {
+    Ast *node = ast_new(AST_ST_WHILE);
     node->ast.st_while.condition = condition;
     node->ast.st_while.body = body;
     return node;
@@ -132,8 +132,8 @@ Ast *astStWhile(Ast *condition, Ast *body) {
 * @param ex Vyraz priradeny premennej
 * @return Ukazovatel na uzol priradenia
 */
-Ast *astStAssign(char *name, Ast *ex) {
-    Ast *node = astNew(AST_ST_ASSIGN);
+Ast *ast_st_assign(char *name, Ast *ex) {
+    Ast *node = ast_new(AST_ST_ASSIGN);
     node->ast.st_assign.name = name;
     node->ast.st_assign.ex = ex;
     node->ast.st_assign.varDepth = 0;
@@ -145,8 +145,8 @@ Ast *astStAssign(char *name, Ast *ex) {
 * @param ex Vyraz
 * @return Ukazovatel na uzol obsahujuci vyraz
 */
-Ast *astStEx(Ast *ex) {
-    Ast *node = astNew(AST_ST_EX);
+Ast *ast_st_ex(Ast *ex) {
+    Ast *node = ast_new(AST_ST_EX);
     node->ast.st_ex.ex = ex;
     return node;
 }
@@ -158,8 +158,8 @@ Ast *astStEx(Ast *ex) {
 * @param value Hodnota (true/false)
 * @return Ukazovatel na uzol boolean hodnoty
 */
-Ast *astExBool(bool value) {
-    Ast *node = astNew(AST_EX_BOOL);
+Ast *ast_ex_bool(bool value) {
+    Ast *node = ast_new(AST_EX_BOOL);
     node->ast.ex_bool.value = value;
     return node;
 }
@@ -169,8 +169,8 @@ Ast *astExBool(bool value) {
 * @param value Hodnota cisla
 * @return Ukazovatel na uzol cisla
 */
-Ast *astExNum(double value) {
-    Ast *node = astNew(AST_EX_NUM);
+Ast *ast_ex_num(double value) {
+    Ast *node = ast_new(AST_EX_NUM);
     node->ast.ex_num.value = value;
     return node;
 }
@@ -180,8 +180,8 @@ Ast *astExNum(double value) {
 * @param value Retazec
 * @return Ukazovatel na uzol retazca
 */
-Ast *astExString(char *value) {
-    Ast *node = astNew(AST_EX_STRING);
+Ast *ast_ex_string(char *value) {
+    Ast *node = ast_new(AST_EX_STRING);
     node->ast.ex_string.value = value;
     return node;
 }
@@ -192,8 +192,8 @@ Ast *astExString(char *value) {
 * @param varDepth Hlbka ramca premennej
 * @return Ukazovatel na uzol identifikatora lokalnej premennej
 */
-Ast *astExId(char *name, int varDepth) {
-    Ast *node = astNew(AST_EX_ID);
+Ast *ast_ex_id(char *name, int varDepth) {
+    Ast *node = ast_new(AST_EX_ID);
     node->ast.ex_id.name = name;
     node->ast.ex_id.varDepth = varDepth;
     return node;
@@ -204,8 +204,8 @@ Ast *astExId(char *name, int varDepth) {
 * @param name Nazov globalnej premennej
 * @return Ukazovatel na uzol identifikatora globalnej premennej
 */
-Ast *astExGid(char *name) {
-    Ast *node = astNew(AST_EX_GID);
+Ast *ast_ex_gid(char *name) {
+    Ast *node = ast_new(AST_EX_GID);
     node->ast.ex_gid.name = name;
     return node;
 }
@@ -217,8 +217,8 @@ Ast *astExGid(char *name) {
 * @param right Prava strana operacie
 * @return Ukazovatel na uzol binarnej operacie
 */
-Ast *astExBinop(int op, Ast *left, Ast *right) {
-    Ast *node = astNew(AST_EX_BINOP);
+Ast *ast_ex_binop(int op, Ast *left, Ast *right) {
+    Ast *node = ast_new(AST_EX_BINOP);
     node->ast.ex_binop.op = op;
     node->ast.ex_binop.left = left;
     node->ast.ex_binop.right = right;
@@ -229,8 +229,8 @@ Ast *astExBinop(int op, Ast *left, Ast *right) {
 * @brief Vytvori uzol hodnoty null (AST_EX_NULL)
 * @return Ukazovatel na uzol hodnoty null
 */
-Ast *astExNull(void) {
-    return astNew(AST_EX_NULL);
+Ast *ast_ex_null(void) {
+    return ast_new(AST_EX_NULL);
 }
 
 /**
@@ -240,8 +240,8 @@ Ast *astExNull(void) {
 * @param args Argumenty funkcie
 * @return Ukazovatel na uzol volania funkcie
 */
-Ast *astExFuncCall(char *name, bool isGid, AstList *args) {
-    Ast *node = astNew(AST_EX_FUNC_CALL);
+Ast *ast_ex_func_call(char *name, bool isGid, AstList *args) {
+    Ast *node = ast_new(AST_EX_FUNC_CALL);
     node->ast.ex_func_call.name = name;
     node->ast.ex_func_call.isGid = isGid;
     node->ast.ex_func_call.isGetter = false;
@@ -256,7 +256,7 @@ Ast *astExFuncCall(char *name, bool isGid, AstList *args) {
 * @return Ukazovatel na uzol typoveho literalu
 */
 Ast *ast_ex_type(AstTypeIs type) {
-    Ast *node = astNew(AST_EX_TYPE);
+    Ast *node = ast_new(AST_EX_TYPE);
     node->ast.ex_type.type = type;
     return node;
 }
@@ -266,8 +266,8 @@ Ast *ast_ex_type(AstTypeIs type) {
 * @param ex Vyraz
 * @return Ukazovatel na uzol unarneho minusu
 */
-Ast *astExNeg(Ast *ex) {
-    Ast *node = astNew(AST_EX_NEG);
+Ast *ast_ex_neg(Ast *ex) {
+    Ast *node = ast_new(AST_EX_NEG);
     node->ast.ex_neg.ex = ex;
     return node;
 }
@@ -279,8 +279,8 @@ Ast *astExNeg(Ast *ex) {
 * @param falseExpr Vyraz vykonany pri nesplneni podmienky
 * @return Ukazovatel na uzol ternarneho operatora
 */
-Ast *astExTernary(Ast *condition, Ast *trueExpr, Ast *falseExpr) {
-    Ast *node = astNew(AST_EX_TERNARY);
+Ast *ast_ex_ternary(Ast *condition, Ast *trueExpr, Ast *falseExpr) {
+    Ast *node = ast_new(AST_EX_TERNARY);
     node->ast.ex_ternary.condition = condition;
     node->ast.ex_ternary.trueExpr = trueExpr;
     node->ast.ex_ternary.falseExpr = falseExpr;
@@ -295,8 +295,8 @@ Ast *astExTernary(Ast *condition, Ast *trueExpr, Ast *falseExpr) {
 * @param body Telo funkcie
 * @return Ukazovatel na uzol getter funkcie
 */
-Ast *astGetter(char *name, bool isStatic, int functionDepth, Ast *body) {
-    Ast *node = astNew(AST_GETTER);
+Ast *ast_getter(char *name, bool isStatic, int functionDepth, Ast *body) {
+    Ast *node = ast_new(AST_GETTER);
 
     node->ast.getter.name = name;
     node->ast.getter.isStatic = isStatic;
@@ -315,8 +315,8 @@ Ast *astGetter(char *name, bool isStatic, int functionDepth, Ast *body) {
 * @param body Telo funkcie
 * @return Ukazovatel na uzol setter funkcie
 */
-Ast *astSetter(char *name, bool isStatic, int functionDepth, char *param, Ast *body) {
-    Ast *node = astNew(AST_SETTER);
+Ast *ast_setter(char *name, bool isStatic, int functionDepth, char *param, Ast *body) {
+    Ast *node = ast_new(AST_SETTER);
 
     node->ast.setter.name = name;
     node->ast.setter.isStatic = isStatic;
@@ -339,7 +339,7 @@ Ast *astSetter(char *name, bool isStatic, int functionDepth, char *param, Ast *b
 * @param node Uzol pridavany do zoznamu
 * @return Ukazovatel na novy uzol v zozname, alebo NULL pri chybe
 */
-AstList *astListAppend(AstList **head, Ast *node) {
+AstList *ast_list_append(AstList **head, Ast *node) {
     if (head == NULL || node == NULL) {
         return NULL;
     }
@@ -365,10 +365,10 @@ AstList *astListAppend(AstList **head, Ast *node) {
 * @brief Uvolni pamat zoznamu AstList a pamat jeho uzlov
 * @param list Ukazovatel na hlavicku zoznamu
 */
-void astFreeList(AstList *list) {
+void ast_free_list(AstList *list) {
     while (list != NULL) {
         AstList *next = list->next;
-        astFree(list->node);
+        ast_free(list->node);
         free(list);
         list = next;
     }
@@ -380,39 +380,39 @@ void astFreeList(AstList *list) {
 * @brief Uvolni pamat podstromu
 * @param node Ukazovatel na koren podstromu
 */
-void astFree(Ast *node) {
+void ast_free(Ast *node) {
     if (node == NULL) return;
 
     if (node->type < AST_PROGRAM || node->type >= AST_MAX_TYPE) {
-        fprintf(stderr, "DEBUG astFree: WARNING - invalid node type %d, skipping\n", node->type);
+        fprintf(stderr, "DEBUG ast_free: WARNING - invalid node type %d, skipping\n", node->type);
         free(node);
         return;
     }
 
     switch (node->type) {
         case AST_PROGRAM:
-            astFreeList(node->ast.program.functions);
+            ast_free_list(node->ast.program.functions);
             break;
 
         case AST_FUNC:
             if (node->ast.func.name) free(node->ast.func.name);
-            astFreeList(node->ast.func.params);
-            astFree(node->ast.func.body);
+            ast_free_list(node->ast.func.params);
+            ast_free(node->ast.func.body);
             break;
 
         case AST_GETTER:
             if (node->ast.getter.name) free(node->ast.getter.name);
-            astFree(node->ast.getter.body);
+            ast_free(node->ast.getter.body);
             break;
 
         case AST_SETTER:
             if (node->ast.setter.name) free(node->ast.setter.name);
             if (node->ast.setter.param) free(node->ast.setter.param);
-            astFree(node->ast.setter.body);
+            ast_free(node->ast.setter.body);
             break;
 
         case AST_BLOCK:
-            astFreeList(node->ast.block.statements);
+            ast_free_list(node->ast.block.statements);
             break;
 
         case AST_ST_VAR:
@@ -420,27 +420,27 @@ void astFree(Ast *node) {
             break;
 
         case AST_ST_RETURN:
-            astFree(node->ast.st_return.ex);
+            ast_free(node->ast.st_return.ex);
             break;
 
         case AST_ST_IF:
-            astFree(node->ast.st_if.condition);
-            astFree(node->ast.st_if.ifBlock);
-            astFree(node->ast.st_if.elseBlock);
+            ast_free(node->ast.st_if.condition);
+            ast_free(node->ast.st_if.ifBlock);
+            ast_free(node->ast.st_if.elseBlock);
             break;
 
         case AST_ST_WHILE:
-            astFree(node->ast.st_while.condition);
-            astFree(node->ast.st_while.body);
+            ast_free(node->ast.st_while.condition);
+            ast_free(node->ast.st_while.body);
             break;
 
         case AST_ST_ASSIGN:
             if (node->ast.st_assign.name) free(node->ast.st_assign.name);
-            astFree(node->ast.st_assign.ex);
+            ast_free(node->ast.st_assign.ex);
             break;
 
         case AST_ST_EX:
-            astFree(node->ast.st_ex.ex);
+            ast_free(node->ast.st_ex.ex);
             break;
 
         case AST_EX_BOOL:
@@ -462,23 +462,23 @@ void astFree(Ast *node) {
             break;
 
         case AST_EX_BINOP:
-            astFree(node->ast.ex_binop.left);
-            astFree(node->ast.ex_binop.right);
+            ast_free(node->ast.ex_binop.left);
+            ast_free(node->ast.ex_binop.right);
             break;
 
         case AST_EX_FUNC_CALL:
             if (node->ast.ex_func_call.name) free(node->ast.ex_func_call.name);
-            astFreeList(node->ast.ex_func_call.args);
+            ast_free_list(node->ast.ex_func_call.args);
             break;
 
         case AST_EX_NEG:
-            astFree(node->ast.ex_neg.ex);
+            ast_free(node->ast.ex_neg.ex);
             break;
 
         case AST_EX_TERNARY:
-            astFree(node->ast.ex_ternary.condition);
-            astFree(node->ast.ex_ternary.trueExpr);
-            astFree(node->ast.ex_ternary.falseExpr);
+            ast_free(node->ast.ex_ternary.condition);
+            ast_free(node->ast.ex_ternary.trueExpr);
+            ast_free(node->ast.ex_ternary.falseExpr);
             break;
 
         default:
@@ -494,19 +494,19 @@ void astFree(Ast *node) {
 * @brief Pomocna funkcia na pridanie odsadenia
 * @param n Pocet odsadeni
 */
-static void addTab(int n) {
+static void add_tab(int n) {
     while (n--) fputs("  ", stderr);
 }
 
 /**
 * @brief Vrati textovu reprezentaciu typu uzla
 *
-* Vyuziva sa pre ladiaci vypis v astPrint
+* Vyuziva sa pre ladiaci vypis v ast_print
 *
 * @param type Typ uzla
 * @return Retazec reprezentujuci typ uzla
 */
-static const char *typeName(AstType type) {
+static const char *type_name(AstType type) {
     switch (type) {
         case AST_PROGRAM:
             return "PROGRAM";
@@ -556,12 +556,12 @@ static const char *typeName(AstType type) {
 /**
 * @brief Vrati textovu reprezentaciu operatora
 *
-* Vyuziva sa pre ladiaci vypis v astPrint
+* Vyuziva sa pre ladiaci vypis v ast_print
 *
 * @param op Operator
 * @return Retazec reprezentujuci operator
 */
-static const char *opName(int op) {
+static const char *op_name(int op) {
     switch (op) {
         case TOKEN_PLUS:
             return "+";
@@ -593,12 +593,12 @@ static const char *opName(int op) {
 /**
 * @brief Vrati textovu reprezentaciu datoveho typu
 *
-* Vyuziva sa pre ladiaci vypis v astPrint
+* Vyuziva sa pre ladiaci vypis v ast_print
 *
 * @param type Datovy typ
 * @return Retazec reprezentujuci datovy typ
 */
-static const char *typeIsName(AstTypeIs type) {
+static const char *type_is_name(AstTypeIs type) {
     switch (type) {
         case TYPE_NUM:
             return "NUM";
@@ -620,21 +620,21 @@ static const char *typeIsName(AstTypeIs type) {
 * @param node Ukazovatel na koren AST
 * @param ind Pocet odsadeni
 */
-void astPrint(const Ast *node, int ind) {
+void ast_print(const Ast *node, int ind) {
     if (node == NULL) {
-        addTab(ind);
+        add_tab(ind);
         fputs("NULL\n", stderr);
         return;
     }
 
-    addTab(ind);
-    fprintf(stderr, "%s", typeName(node->type));
+    add_tab(ind);
+    fprintf(stderr, "%s", type_name(node->type));
 
     switch (node->type) {
         case AST_PROGRAM:
             fputc('\n', stderr);
             for (AstList *it = node->ast.program.functions; it != NULL; it = it->next) {
-                astPrint(it->node, ind + 1);
+                ast_print(it->node, ind + 1);
             }
             break;
 
@@ -643,35 +643,35 @@ void astPrint(const Ast *node, int ind) {
                     (int)node->ast.func.isStatic, node->ast.func.functionDepth);
             // parametre
             for (AstList *it = node->ast.func.params; it != NULL; it = it->next) {
-                addTab(ind + 1);
+                add_tab(ind + 1);
                 fputs("param:\n", stderr);
-                astPrint(it->node, ind + 2);
+                ast_print(it->node, ind + 2);
             }
             // telo funkcie
-            addTab(ind + 1);
+            add_tab(ind + 1);
             fputs("body:\n", stderr);
-            astPrint(node->ast.func.body, ind + 2);
+            ast_print(node->ast.func.body, ind + 2);
             break;
         case AST_GETTER:
             fprintf(stderr, " name='%s' static=%d\n", node->ast.getter.name ? node->ast.getter.name : "(null)",
                     (int)node->ast.getter.isStatic);
-            addTab(ind + 1);
+            add_tab(ind + 1);
             fputs("body:\n", stderr);
-            astPrint(node->ast.getter.body, ind + 2);
+            ast_print(node->ast.getter.body, ind + 2);
             break;
 
         case AST_SETTER:
             fprintf(stderr, " name='%s' static=%d param='%s'\n", node->ast.setter.name ? node->ast.setter.name : "(null)",
                     (int)node->ast.setter.isStatic, node->ast.setter.param ? node->ast.setter.param : "(null)");
-            addTab(ind + 1);
+            add_tab(ind + 1);
             fputs("body:\n", stderr);
-            astPrint(node->ast.setter.body, ind + 2);
+            ast_print(node->ast.setter.body, ind + 2);
             break;
 
         case AST_BLOCK:
             fputc('\n', stderr);
             for (AstList *it = node->ast.block.statements; it != NULL; it = it->next) {
-                astPrint(it->node, ind + 1);
+                ast_print(it->node, ind + 1);
             }
             break;
 
@@ -682,9 +682,9 @@ void astPrint(const Ast *node, int ind) {
         case AST_ST_RETURN:
             if (node->ast.st_return.ex) {
                 fputc('\n', stderr);
-                addTab(ind + 1);
+                add_tab(ind + 1);
                 fputs("expr:\n", stderr);
-                astPrint(node->ast.st_return.ex, ind + 2);
+                ast_print(node->ast.st_return.ex, ind + 2);
             } else {
                 fprintf(stderr, " (void)\n");
             }
@@ -693,39 +693,39 @@ void astPrint(const Ast *node, int ind) {
         case AST_ST_ASSIGN:
             fprintf(stderr, " name='%s' depth=%d\n", node->ast.st_assign.name ? node->ast.st_assign.name : "(null)",
                     node->ast.st_assign.varDepth);
-            addTab(ind + 1);
+            add_tab(ind + 1);
             fputs("expr:\n", stderr);
-            astPrint(node->ast.st_assign.ex, ind + 2);
+            ast_print(node->ast.st_assign.ex, ind + 2);
             break;
 
         case AST_ST_IF:
             fputs("\n", stderr);
-            addTab(ind + 1);
+            add_tab(ind + 1);
             fputs("condition:\n", stderr);
-            astPrint(node->ast.st_if.condition, ind + 2);
-            addTab(ind + 1);
+            ast_print(node->ast.st_if.condition, ind + 2);
+            add_tab(ind + 1);
             fputs("ifBlock:\n", stderr);
-            astPrint(node->ast.st_if.ifBlock, ind + 2);
+            ast_print(node->ast.st_if.ifBlock, ind + 2);
             if (node->ast.st_if.elseBlock) {
-                addTab(ind + 1);
+                add_tab(ind + 1);
                 fputs("elseBlock:\n", stderr);
-                astPrint(node->ast.st_if.elseBlock, ind + 2);
+                ast_print(node->ast.st_if.elseBlock, ind + 2);
             }
             break;
 
         case AST_ST_WHILE:
             fputs("\n", stderr);
-            addTab(ind + 1);
+            add_tab(ind + 1);
             fputs("condition:\n", stderr);
-            astPrint(node->ast.st_while.condition, ind + 2);
-            addTab(ind + 1);
+            ast_print(node->ast.st_while.condition, ind + 2);
+            add_tab(ind + 1);
             fputs("body:\n", stderr);
-            astPrint(node->ast.st_while.body, ind + 2);
+            ast_print(node->ast.st_while.body, ind + 2);
             break;
 
         case AST_ST_EX:
             fputc('\n', stderr);
-            astPrint(node->ast.st_ex.ex, ind + 1);
+            ast_print(node->ast.st_ex.ex, ind + 1);
             break;
 
         case AST_EX_BOOL:
@@ -749,13 +749,13 @@ void astPrint(const Ast *node, int ind) {
             break;
 
         case AST_EX_BINOP:
-            fprintf(stderr, " %s\n", opName(node->ast.ex_binop.op));
-            addTab(ind + 1);
+            fprintf(stderr, " %s\n", op_name(node->ast.ex_binop.op));
+            add_tab(ind + 1);
             fputs("left:\n", stderr);
-            astPrint(node->ast.ex_binop.left, ind + 2);
-            addTab(ind + 1);
+            ast_print(node->ast.ex_binop.left, ind + 2);
+            add_tab(ind + 1);
             fputs("right:\n", stderr);
-            astPrint(node->ast.ex_binop.right, ind + 2);
+            ast_print(node->ast.ex_binop.right, ind + 2);
             break;
 
         case AST_EX_NULL:
@@ -766,34 +766,34 @@ void astPrint(const Ast *node, int ind) {
             fprintf(stderr, " name='%s' isGid=%d\n", node->ast.ex_func_call.name ? node->ast.ex_func_call.name : "(null)",
                     (int)node->ast.ex_func_call.isGid);
             for (AstList *it = node->ast.ex_func_call.args; it != NULL; it = it->next) {
-                addTab(ind + 1);
+                add_tab(ind + 1);
                 fputs("arg:\n", stderr);
-                astPrint(it->node, ind + 2);
+                ast_print(it->node, ind + 2);
             }
             break;
 
         case AST_EX_TYPE:
-            fprintf(stderr, " %s\n", typeIsName(node->ast.ex_type.type));
+            fprintf(stderr, " %s\n", type_is_name(node->ast.ex_type.type));
             break;
 
         case AST_EX_NEG:  // unarne minus
             fputc('\n', stderr);
-            addTab(ind + 1);
+            add_tab(ind + 1);
             fputs("expr:\n", stderr);
-            astPrint(node->ast.ex_neg.ex, ind + 2);
+            ast_print(node->ast.ex_neg.ex, ind + 2);
             break;
 
         case AST_EX_TERNARY:  // ternarny operator
             fputc('\n', stderr);
-            addTab(ind + 1);
+            add_tab(ind + 1);
             fputs("condition:\n", stderr);
-            astPrint(node->ast.ex_ternary.condition, ind + 2);
-            addTab(ind + 1);
+            ast_print(node->ast.ex_ternary.condition, ind + 2);
+            add_tab(ind + 1);
             fputs("trueExpr:\n", stderr);
-            astPrint(node->ast.ex_ternary.trueExpr, ind + 2);
-            addTab(ind + 1);
+            ast_print(node->ast.ex_ternary.trueExpr, ind + 2);
+            add_tab(ind + 1);
             fputs("falseExpr:\n", stderr);
-            astPrint(node->ast.ex_ternary.falseExpr, ind + 2);
+            ast_print(node->ast.ex_ternary.falseExpr, ind + 2);
             break;
 
         default:
