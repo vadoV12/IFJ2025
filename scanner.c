@@ -29,7 +29,7 @@ void scanner_init(FILE *in) {  // Iniciaizácia lexikálnej analýzy
     g_first_token = 1;
 }
 
-void scanner_deinit(void) {
+void scanner_deinit(void) {  // Deinicializácia lexikálnej analýzy
     g_in = NULL;
 }
 
@@ -61,19 +61,16 @@ void token_free(Token *t) {  // Uvoľnenie použitého dynamicky alokováneho ob
 
 typedef enum {
 
-    STATE_START,                 // uvodný stav
-    STATE_ID,                    // identifikátor
-    STATE_GID,                   // globál. identifikátor
-    STATE_INT,                   // celé číslo
-    STATE_HEX,                   // hexadecimálne číslo
-    STATE_FLOAT,                 // desatinné číslo
-    STATE_EXPONENT,              // exponent
-    STATE_STRING,                // reťazec
-    STATE_MLSTRING,              // viacriadkový reťazec
-    STATE_STRING_ESCAPE,         // sekvencia v reťazci
-    STATE_COMMENT_LINE,          // riadkový komentár
-    STATE_COMMENT_BLOCK,         // blok. komentár
-    STATE_COMMENT_BLOCK_NESTED,  // uroveň zanorenia
+    STATE_START,          // uvodný stav
+    STATE_ID,             // identifikátor
+    STATE_INT,            // celé číslo
+    STATE_HEX,            // hexadecimálne číslo
+    STATE_FLOAT,          // desatinné číslo
+    STATE_EXPONENT,       // exponent
+    STATE_STRING,         // reťazec
+    STATE_MLSTRING,       // viacriadkový reťazec
+    STATE_COMMENT_LINE,   // riadkový komentár
+    STATE_COMMENT_BLOCK,  // blok. komentár
 
 } ScannerState;
 
@@ -260,7 +257,7 @@ typedef struct {
 
 } lexeme_buffer;
 
-int lexbuf_init(lexeme_buffer *buf, size_t cap) {  // inicializácia bufferu pre aktuálny lexém
+int lexbuf_init(lexeme_buffer *buf, size_t cap) {  // Inicializácia bufferu pre aktuálny lexém
     if (buf == NULL) {
         return 0;
     }
@@ -290,7 +287,7 @@ void lexbuf_free(lexeme_buffer *buf) {  // uvoľnenie alokovaných prostriedkov
     buf->capacity = 0;
 }
 
-void lexbuf_clear(lexeme_buffer *buf) {
+void lexbuf_clear(lexeme_buffer *buf) {  // Vyčistenie obsahu bufferu - nealokuje novú pamäť
     if (buf == NULL) {
         return;
     }
@@ -298,13 +295,14 @@ void lexbuf_clear(lexeme_buffer *buf) {
     buf->length = 0;
 }
 
-int lexbuf_push(lexeme_buffer *buf, char c) {  //
+int lexbuf_push(lexeme_buffer *buf,
+                char c) {  // Pridá znak do bufferu, ak je  buffer plný, automaticky zväčší svoju kapacitu
     if (buf == NULL) {
         return 0;
     }
 
     if (buf->length >= buf->capacity) {
-        size_t newcap = buf->capacity ? buf->capacity * 2 : 16;  /////
+        size_t newcap = buf->capacity ? buf->capacity * 2 : 16;
         char *lexeme_copy = (char *)realloc(buf->data, newcap);
 
         if (lexeme_copy == NULL) {
@@ -318,7 +316,7 @@ int lexbuf_push(lexeme_buffer *buf, char c) {  //
     return 1;
 }
 
-char *lexbuf_to_str(const lexeme_buffer *buf) {  // vytvorí kópiu obsahu bufferu
+char *lexbuf_to_str(const lexeme_buffer *buf) {  // Vytvorí kópiu obsahu bufferu
     if (buf == NULL) {
         return NULL;
     }
@@ -394,8 +392,9 @@ error_code set_int_from_buf(Token *out, const lexeme_buffer *buf) {  // Zvaliduj
     return NO_ERROR;
 }
 
-error_code set_float_from_buf(
-    Token *out, const lexeme_buffer *buf) {  // Zvaliduj float literál, možný exponent, vykonáva kontrolu formátu
+error_code set_float_from_buf(Token *out,
+                              const lexeme_buffer *buf) {  // Zvaliduj float literál, možný exponent, vykonáva kontrolu
+                                                           // formátu (jedna bodka, exponent, číslice atd.)
     if (!out || !buf) {
         return INTERNAL_ERROR;
     }
@@ -409,7 +408,7 @@ error_code set_float_from_buf(
         return INTERNAL_ERROR;
     }
 
-    int has_digit = 0;  // Existencia aspon jednej cislice po . alebo e
+    int has_digit = 0;  // Existencia aspon jednej číslice po . alebo e
     int has_point_or_exp = 0;
 
     for (size_t i = 0; i < buf->length; ++i) {
@@ -578,23 +577,6 @@ error_code set_string_from_buf(Token *out, const lexeme_buffer *buf) {  // Dekó
     return NO_ERROR;
 }
 
-error_code finalize_string_token(
-    Token *out, const lexeme_buffer *buf) {  // Finalizuje reťzazový token, skopíruje obsah bufferu do tokenu
-    if (out == NULL || buf == NULL) {
-        return INTERNAL_ERROR;
-    }
-
-    char *string = lexbuf_to_str(buf);
-    if (string == NULL) {
-        return INTERNAL_ERROR;
-    }
-
-    out->type = TOKEN_STRING;
-    out->content.str_val = string;
-
-    return NO_ERROR;
-}
-
 error_code set_identifier_from_buf(Token *out, const lexeme_buffer *buf) {  // Z obsahu  bufferu vytvorí identifikátor
     if (out == NULL || buf == NULL) {
         return INTERNAL_ERROR;
@@ -746,6 +728,8 @@ error_code scanner_next(Token *out) {  // Načíta ďalší token zo vstupu g_in
     int escaped = 0;     // Pre STRING
     int nest = 0;        // Pre blokové komentáre
     int hex_digits = 0;  // Pre HEX
+    int has_dot = 0;     // Pre FLOAT
+    int has_exp = 0;     // Pre FLOAT
 
     for (;;) {  // Hlavný cyklus lex. analýzy - čítame znaky a prechádzame do stavov FSM
         curr_ch = fgetc(g_in);
@@ -814,7 +798,7 @@ error_code scanner_next(Token *out) {  // Načíta ďalší token zo vstupu g_in
                     continue;
                 }
 
-                if (isdigit((unsigned char)curr_ch)) {  // čís: INT/HEX/prechod do FLOAT
+                if (isdigit((unsigned char)curr_ch)) {  // Čís: INT/HEX/prechod do FLOAT
                     lexbuf_clear(&buf);
                     if (!lexbuf_push(&buf, (char)curr_ch)) {
                         lexbuf_free(&buf);
@@ -841,20 +825,11 @@ error_code scanner_next(Token *out) {  // Načíta ďalší token zo vstupu g_in
                     continue;
                 }
 
-                if (curr_ch == '.') {  // bodka: float zapis alebo len DOT
+                if (curr_ch == '.') {  // Bodka: float zápis alebo len DOT (čislo nemôže začínať bodkou)
                     int next_ch = fgetc(g_in);
                     if (isdigit((unsigned char)next_ch)) {
-                        lexbuf_clear(&buf);
-                        if (!lexbuf_push(&buf, '.')) {
-                            lexbuf_free(&buf);
-                            return INTERNAL_ERROR;
-                        }
-                        if (!lexbuf_push(&buf, (char)next_ch)) {
-                            lexbuf_free(&buf);
-                            return INTERNAL_ERROR;
-                        }
-                        state = STATE_FLOAT;
-                        continue;
+                        lexbuf_free(&buf);
+                        exit(LEXICAL_ERROR);
                     } else {
                         if (next_ch != EOF) {
                             ungetc(next_ch, g_in);
@@ -1114,12 +1089,45 @@ error_code scanner_next(Token *out) {  // Načíta ďalší token zo vstupu g_in
                     }
                     continue;
                 }
-                if (curr_ch == '.' || curr_ch == 'e' || curr_ch == 'E') {  // Exponenciálna alebo desatinná časť
+                if (curr_ch == '.') {
+                    int next_ch = fgetc(g_in);
+                    if (isdigit((unsigned char)next_ch)) {  // Ak nasleduje číslica, je to float
+                        if (!lexbuf_push(&buf, '.')) {
+                            lexbuf_free(&buf);
+                            return INTERNAL_ERROR;
+                        }
+                        if (!lexbuf_push(&buf, (char)next_ch)) {
+                            lexbuf_free(&buf);
+                            return INTERNAL_ERROR;
+                        }
+                        state = STATE_FLOAT;
+                        has_dot = 1;
+                        continue;
+                    } else {  // Ak nenasleduje číslica, bodka patrí ďalšiemu tokenu
+                        if (next_ch != EOF) {
+                            ungetc(next_ch, g_in);
+                        }
+                        if (curr_ch != EOF) {
+                            ungetc(curr_ch, g_in);
+                        }
+                        // Ukončíme INT token
+                        error_code status = set_int_from_buf(out, &buf);
+                        lexbuf_free(&buf);
+                        if (status == NO_ERROR) {
+                            last_significant_token = out->type;
+                            g_first_token = 0;
+                        } else {
+                            last_significant_token = TOKEN_INVALID;
+                        }
+                        return status;
+                    }
+                } else if (curr_ch == 'e' || curr_ch == 'E') {  // Exponenciálna časť
                     if (!lexbuf_push(&buf, (char)curr_ch)) {
                         lexbuf_free(&buf);
                         return INTERNAL_ERROR;
                     }
                     state = STATE_FLOAT;
+                    has_exp = 1;
                     continue;
                 }
                 if (curr_ch != EOF) {
@@ -1198,7 +1206,7 @@ error_code scanner_next(Token *out) {  // Načíta ďalší token zo vstupu g_in
                 return NO_ERROR;
             }
 
-            case STATE_FLOAT: {
+            case STATE_FLOAT: {                          // Spracovanie desatinných čísel vrátane exponentu
                 if (curr_ch == '+' || curr_ch == '-') {  // Špecifiká
                     size_t lexeme_len = buf.length;
                     if (lexeme_len > 0 &&
@@ -1214,11 +1222,35 @@ error_code scanner_next(Token *out) {  // Načíta ďalší token zo vstupu g_in
                         }
                     }
                 } else if (isdigit((unsigned char)curr_ch) || curr_ch == '.' || curr_ch == 'e' || curr_ch == 'E') {
-                    if (!lexbuf_push(&buf, (char)curr_ch)) {
-                        lexbuf_free(&buf);
-                        return INTERNAL_ERROR;
+                    if (curr_ch == '.') {
+                        if (has_dot || has_exp) {  // Už máme bodku alebo exponent -> koniec floatu
+                            if (curr_ch != EOF) ungetc(curr_ch, g_in);
+                        } else {
+                            if (!lexbuf_push(&buf, (char)curr_ch)) {
+                                lexbuf_free(&buf);
+                                return INTERNAL_ERROR;
+                            }
+                            has_dot = 1;
+                            continue;
+                        }
+                    } else if (curr_ch == 'e' || curr_ch == 'E') {
+                        if (has_exp) {
+                            if (curr_ch != EOF) ungetc(curr_ch, g_in);
+                        } else {
+                            if (!lexbuf_push(&buf, (char)curr_ch)) {
+                                lexbuf_free(&buf);
+                                return INTERNAL_ERROR;
+                            }
+                            has_exp = 1;
+                            continue;
+                        }
+                    } else {
+                        if (!lexbuf_push(&buf, (char)curr_ch)) {
+                            lexbuf_free(&buf);
+                            return INTERNAL_ERROR;
+                        }
+                        continue;
                     }
-                    continue;
                 } else {
                     if (curr_ch != EOF) {
                         ungetc(curr_ch, g_in);
@@ -1243,7 +1275,7 @@ error_code scanner_next(Token *out) {  // Načíta ďalší token zo vstupu g_in
                     lexbuf_free(&buf);
                     exit(LEXICAL_ERROR);
                 }
-                if (escaped == 0 && curr_ch == '"') {  //
+                if (escaped == 0 && curr_ch == '"') {
                     error_code status = set_string_from_buf(out, &buf);
                     lexbuf_free(&buf);
                     if (status != NO_ERROR) {
@@ -1375,7 +1407,7 @@ error_code scanner_next(Token *out) {  // Načíta ďalší token zo vstupu g_in
                 continue;
             }
 
-            case STATE_COMMENT_BLOCK: {  // blokový komentár - podporuje vnorenie cez počítadlo 'nest'
+            case STATE_COMMENT_BLOCK: {  // Blokový komentár - podporuje vnorenie cez počítadlo 'nest'
                 if (curr_ch == EOF) {
                     out->type = TOKEN_INVALID;  // Neukončený blokový komentár
                     lexbuf_free(&buf);
