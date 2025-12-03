@@ -72,7 +72,6 @@ error_code check_getter_call(Parser *p, const char *getterName);
  * @param argCount Pocet poskytnutych argumentov
  * @return error_code NO_ERROR pri uspesnej kontrole, prislusny error kod inak
  */
-
 error_code check_setter_call(Parser *p, const char *setterName, int argCount);
 
 /**
@@ -97,7 +96,6 @@ error_code check_parameter_count(Parser *p, const char *funcName, int argCount);
  * @param p Ukazatel na parser s kompletnym AST stromom
  * @return error_code NO_ERROR ak su vsetky kontroly uspesne, prislusny error kod pri chybe
  */
-
 error_code check_all_function_calls(Parser *p);
 
 /**
@@ -108,5 +106,4 @@ error_code check_all_function_calls(Parser *p);
  * @param error Kod chyby (SEM_UNDEFINED_ERROR, STATIC_SEM_PARAM_ERROR, atd.)
  * @param details Textovy retazec s doplnujucimi informaciami (nazov symbolu, funkcie, atd.)
  */
-
 void semantic_print_error(error_code error, const char *details);

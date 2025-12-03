@@ -1,6 +1,13 @@
 // - - - ---------------- utils.c -------------------- - - -
-// Projekt: Implementácia kompilátoru
+// Projekt: Implementacia kompilatora pre jazyk IFJ25
 // Autor: Filip Krajcovic (xkrajcf00)
+
+/**
+ * Pomocne utility funkcie pre pracu s retazcami
+ *
+ * Tento modul poskytuje nahradne implementacie funkcii strdup a asprintf,
+ * ktore nie su sucastou standardu C99
+ */
 
 #include "utils.h"
 #include <string.h>
