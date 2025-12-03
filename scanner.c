@@ -18,7 +18,11 @@ static FILE *g_in = NULL;
 static int g_first_token = 1;
 static char g_last_err[128] = {0};
 
-void scanner_init(FILE *in) {  // Iniciaizácia lexikálnej analýzy
+/**
+ * @brief Inicializacia lexikalnej analyzy.
+ * @param in Ukazatel na vstupny subor.
+ */
+void scanner_init(FILE *in) {
     if (in) {
         g_in = in;
     } else {
@@ -29,7 +33,10 @@ void scanner_init(FILE *in) {  // Iniciaizácia lexikálnej analýzy
     g_first_token = 1;
 }
 
-void scanner_deinit(void) {  // Deinicializácia lexikálnej analýzy
+/**
+ * @brief Deinicializacia lexikalnej analyzy.
+ */
+void scanner_deinit(void) {
     g_in = NULL;
 }
 
@@ -37,7 +44,12 @@ const char *scanner_last_error(void) {
     return g_last_err;
 }
 
-void token_free(Token *t) {  // Uvoľnenie použitého dynamicky alokováneho obsahu tokenu
+/**
+ * @brief Uvolnenie pouziteho dynamicky alokovaneho obsahu tokenu.
+ *
+ * @param t Ukazatel na token, ktoreho obsah sa ma uvolnit.
+ */
+void token_free(Token *t) {
     if (t == NULL) {
         return;
     }
@@ -59,6 +71,9 @@ void token_free(Token *t) {  // Uvoľnenie použitého dynamicky alokováneho ob
     }
 }
 
+/**
+ * @brief Stavy deterministickeho konecneho automatu scanneru.
+ */
 typedef enum {
 
     STATE_START,          // uvodný stav
@@ -257,7 +272,17 @@ typedef struct {
 
 } lexeme_buffer;
 
-int lexbuf_init(lexeme_buffer *buf, size_t cap) {  // Inicializácia bufferu pre aktuálny lexém
+
+/**
+ * @brief Inicializacia bufferu pre aktualny lexem.
+ *
+ * Alokuje pamat s danou kapacitou
+ *
+ * @param buf Ukazatel na buffer.
+ * @param cap Pociatocna kapacita.
+ * @return 1 pri uspechu, 0 pri chybe alebo ak je buf NULL.
+ */
+int lexbuf_init(lexeme_buffer *buf, size_t cap) {
     if (buf == NULL) {
         return 0;
     }
@@ -276,7 +301,14 @@ int lexbuf_init(lexeme_buffer *buf, size_t cap) {  // Inicializácia bufferu pre
     return 1;
 }
 
-void lexbuf_free(lexeme_buffer *buf) {  // uvoľnenie alokovaných prostriedkov
+/**
+ * @brief Uvolnenie alokovanych prostriedkov bufferu.
+ *
+ * Uvolni pole znakov a vynuluje ukazatel, dlzku a kapacitu.
+ *
+ * @param buf Ukazatel na buffer.
+ */
+void lexbuf_free(lexeme_buffer *buf) {
     if (buf == NULL) {
         return;
     }
@@ -287,7 +319,14 @@ void lexbuf_free(lexeme_buffer *buf) {  // uvoľnenie alokovaných prostriedkov
     buf->capacity = 0;
 }
 
-void lexbuf_clear(lexeme_buffer *buf) {  // Vyčistenie obsahu bufferu - nealokuje novú pamäť
+/**
+ * @brief Vycistenie obsahu bufferu bez realokacie.
+ *
+ * Nastavi dlzku na 0, kapacita zostava zachovana.
+ *
+ * @param buf Ukazatel na buffer.
+ */
+void lexbuf_clear(lexeme_buffer *buf) {
     if (buf == NULL) {
         return;
     }
@@ -295,8 +334,17 @@ void lexbuf_clear(lexeme_buffer *buf) {  // Vyčistenie obsahu bufferu - nealoku
     buf->length = 0;
 }
 
+/**
+ * @brief Prida znak do bufferu, pri potrebe zvacsi kapacitu.
+ *
+ * Ak je buffer plny, automaticky zdvojnasobi kapacitu.
+ *
+ * @param buf Ukazatel na buffer.
+ * @param c   Znak, ktory sa ma pridat.
+ * @return 1 pri uspechu, 0 pri chybe alokacie alebo ak je buf NULL.
+ */
 int lexbuf_push(lexeme_buffer *buf,
-                char c) {  // Pridá znak do bufferu, ak je  buffer plný, automaticky zväčší svoju kapacitu
+                char c) {
     if (buf == NULL) {
         return 0;
     }
@@ -316,7 +364,15 @@ int lexbuf_push(lexeme_buffer *buf,
     return 1;
 }
 
-char *lexbuf_to_str(const lexeme_buffer *buf) {  // Vytvorí kópiu obsahu bufferu
+/**
+ * @brief Vytvori kopiu obsahu bufferu ako retezec.
+ *
+ * Alokuje nove pole, skopiruje data a prida '\0'.
+ *
+ * @param buf Ukazatel na buffer.
+ * @return Ukazatel na novy retezec, alebo NULL pri chybe.
+ */
+char *lexbuf_to_str(const lexeme_buffer *buf) {
     if (buf == NULL) {
         return NULL;
     }
@@ -348,12 +404,22 @@ static int hex_digit_to_value(unsigned char curr_ch) {
 error_code setting_type_of_token(Token *const current_token, TokenType new_type) {
     if (current_token == NULL) {
         return INTERNAL_ERROR;
-    }  // Nastavujeme typ tokenu
+    } 
     current_token->type = new_type;
     return NO_ERROR;
 }
 
-error_code set_int_from_buf(Token *out, const lexeme_buffer *buf) {  // Zvaliduje desiatkový integer literál v buf
+/**
+ * @brief Zvaliduje desiatkovy integer literal v buffri.
+ *
+ * Kontroluje prazdny literal.
+ * Pri lexikalnej chybe vola exit(LEXICAL_ERROR).
+ *
+ * @param out Ukazatel na vystupny token.
+ * @param buf Ukazatel na lexeme_buffer s obsahom literalu.
+ * @return NO_ERROR pri uspechu, INTERNAL_ERROR pri chybe alokacie.
+ */
+error_code set_int_from_buf(Token *out, const lexeme_buffer *buf) {
     if (!out || !buf) {
         return INTERNAL_ERROR;
     }
@@ -392,9 +458,17 @@ error_code set_int_from_buf(Token *out, const lexeme_buffer *buf) {  // Zvaliduj
     return NO_ERROR;
 }
 
-error_code set_float_from_buf(Token *out,
-                              const lexeme_buffer *buf) {  // Zvaliduj float literál, možný exponent, vykonáva kontrolu
-                                                           // formátu (jedna bodka, exponent, číslice atd.)
+/**
+ * @brief Zvaliduje float literal (pripadne s exponentom) z bufferu.
+ *
+ * Kontroluje pritomnost cislic, bodky alebo exponentu, spravny tvar.
+ * Pri lexikalnej chybe vola exit(LEXICAL_ERROR).
+ *
+ * @param out Ukazatel na vystupny token.
+ * @param buf Ukazatel na buffer s textom float literalu.
+ * @return NO_ERROR pri uspechu, INTERNAL_ERROR pri chybe alokacie.
+ */
+error_code set_float_from_buf(Token *out, const lexeme_buffer *buf) {
     if (!out || !buf) {
         return INTERNAL_ERROR;
     }
@@ -490,7 +564,16 @@ error_code set_float_from_buf(Token *out,
     return NO_ERROR;
 }
 
-error_code set_string_from_buf(Token *out, const lexeme_buffer *buf) {  // Dekóduj obsah stringu
+/**
+ * @brief Dekoduje obsah stringu z bufferu do tokenu.
+ *
+ * Pri neplatnom znaku alebo escape sekvencii vola exit(LEXICAL_ERROR).
+ *
+ * @param out Ukazatel na vystupny token.
+ * @param buf Ukazatel na buffer s obsahom stringu.
+ * @return NO_ERROR pri uspechu, INTERNAL_ERROR pri chybe alokacie.
+ */
+error_code set_string_from_buf(Token *out, const lexeme_buffer *buf) {
     if (out == NULL || buf == NULL) {
         return INTERNAL_ERROR;
     }
@@ -577,7 +660,16 @@ error_code set_string_from_buf(Token *out, const lexeme_buffer *buf) {  // Dekó
     return NO_ERROR;
 }
 
-error_code set_identifier_from_buf(Token *out, const lexeme_buffer *buf) {  // Z obsahu  bufferu vytvorí identifikátor
+/**
+ * @brief Z obsahu bufferu vytvori identifikator (ID alebo GID).
+ *
+ * Pri chybe vola exit(LEXICAL_ERROR).
+ *
+ * @param out Ukazatel na vystupny token.
+ * @param buf Ukazatel na buffer s textom identifikatora.
+ * @return NO_ERROR pri uspechu, INTERNAL_ERROR pri chybe alokacie.
+ */
+error_code set_identifier_from_buf(Token *out, const lexeme_buffer *buf) {
     if (out == NULL || buf == NULL) {
         return INTERNAL_ERROR;
     }
@@ -632,8 +724,17 @@ error_code set_identifier_from_buf(Token *out, const lexeme_buffer *buf) {  // Z
     return NO_ERROR;
 }
 
-error_code handle_keywords(Token *out) {  // Ošetrenie klúčových slov, ak lexém vyzerá ako ident. najprv ho
-                                          // vytvoríme ako TOKEN_ID a kontrolujeme, či sa jeho text zhoduje s KW
+/**
+ * @brief Osetrenie klucovych slov po nacitani identifikatora.
+ *
+ * Ak token typu TOKEN_ID zodpoveda niektoremu z klucovych slov,
+ * pretypuje token a uvolni povodny retazec.
+ *
+ * @param out Ukazatel na token, ktory moze byt pretypovany.
+ * @return NO_ERROR pri uspechu alebo ak nejde o keyword,
+ *         INTERNAL_ERROR ak je out NULL.
+ */
+error_code handle_keywords(Token *out) {
     if (out == NULL) {
         return INTERNAL_ERROR;
     }
@@ -702,7 +803,16 @@ error_code handle_keywords(Token *out) {  // Ošetrenie klúčových slov, ak le
     return NO_ERROR;
 }
 
-error_code scanner_next(Token *out) {  // Načíta ďalší token zo vstupu g_in pomocou FSM, rešpektuje EOL pravidlá
+/**
+ * @brief Nacita dalsi token zo vstupu.
+ *
+ * Implementuje hlavnu lexikalnu analyzu
+ * Pri lexikalnej chybe vola exit(LEXICAL_ERROR).
+ *
+ * @param out Ukazatel na vystupny token.
+ * @return NO_ERROR pri uspechu, INTERNAL_ERROR pri pametovej chybe.
+ */
+error_code scanner_next(Token *out) {
 
     EOLRule rule = EOL_REQUIRED;  //  Pravidlo, či je nutné generovať TOKEN_EOL
 
