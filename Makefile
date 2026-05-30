@@ -101,3 +101,4 @@ clean:
 	rm -f $(TARGET) $(OBJS)
 
 .PHONY: all run run-lex test-one semantic moodle test-ok test-err test clean
+
